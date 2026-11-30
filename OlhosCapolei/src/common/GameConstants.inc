@@ -197,6 +197,10 @@ CAMERA_SCROLL_LEFT_EDGE  = 80           ; Se o herói recuar abaixo de X=80 na t
     Current_Weapon_ID   .byte   ; Endereco da arma atualmente equipada (0 a 6)
     HP                 .byte    ; Pontos de vida do herói (0 a 255)
     Max_HP              .byte   ; Pontos de vida máximos do herói (0 a 255)
+    State               .byte   ; STATE_WALKING, STATE_DYING, STATE_DEAD
+    Dying_Timer         .byte   ; Timer total da animação de morte
+    Dying_Anim_Timer    .byte   ; Velocidade de troca de frame na morte
+    Dying_Anim_Frame    .byte   ; Frame atual da morte (0 ou 1)
 .endstruct
 
 

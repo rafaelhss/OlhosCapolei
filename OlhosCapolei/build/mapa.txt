@@ -16,38 +16,38 @@ Vector.s.o:
     HEADER            Offs=000000  Size=000020  Align=00001  Fill=0000
     VECTOR            Offs=000000  Size=00001C  Align=00001  Fill=0000
 Init.s.o:
-    CODE              Offs=0001D6  Size=00029D  Align=00001  Fill=0000
+    CODE              Offs=0001D6  Size=0002B0  Align=00001  Fill=0000
 Input.s.o:
-    CODE              Offs=000473  Size=000123  Align=00001  Fill=0000
+    CODE              Offs=000486  Size=000123  Align=00001  Fill=0000
 BigHero.s.o:
-    CODE              Offs=000596  Size=0003F4  Align=00001  Fill=0000
-    RODATA            Offs=0000A0  Size=000140  Align=00001  Fill=0000
+    CODE              Offs=0005A9  Size=00044D  Align=00001  Fill=0000
+    RODATA            Offs=0000A0  Size=000180  Align=00001  Fill=0000
 Weapon2.s.o:
-    CODE              Offs=00098A  Size=0004B4  Align=00001  Fill=0000
-    RODATA            Offs=0001E0  Size=0001DA  Align=00001  Fill=0000
+    CODE              Offs=0009F6  Size=0004B4  Align=00001  Fill=0000
+    RODATA            Offs=000220  Size=0001DA  Align=00001  Fill=0000
 Bullet.s.o:
-    CODE              Offs=000E3E  Size=0000F6  Align=00001  Fill=0000
+    CODE              Offs=000EAA  Size=0000F6  Align=00001  Fill=0000
 MeleeCrab.s.o:
-    CODE              Offs=000F34  Size=00068C  Align=00001  Fill=0000
-    RODATA            Offs=0003BA  Size=000ADA  Align=00001  Fill=0000
+    CODE              Offs=000FA0  Size=00068C  Align=00001  Fill=0000
+    RODATA            Offs=0003FA  Size=000ADA  Align=00001  Fill=0000
 Stage.s.o:
-    CODE              Offs=0015C0  Size=0000D8  Align=00001  Fill=0000
-    RODATA            Offs=000E94  Size=0000A2  Align=00001  Fill=0000
+    CODE              Offs=00162C  Size=0000D8  Align=00001  Fill=0000
+    RODATA            Offs=000ED4  Size=0000A2  Align=00001  Fill=0000
 PPU.s.o:
-    CODE              Offs=001698  Size=000067  Align=00001  Fill=0000
+    CODE              Offs=001704  Size=000067  Align=00001  Fill=0000
 Main.s.o:
-    CODE              Offs=0016FF  Size=00097C  Align=00001  Fill=0000
-    BSS               Offs=000002  Size=000151  Align=00001  Fill=0000
+    CODE              Offs=00176B  Size=0009F9  Align=00001  Fill=0000
+    BSS               Offs=000002  Size=000155  Align=00001  Fill=0000
 
 
 Segment list:
 -------------
 Name                   Start     End    Size  Align
 ----------------------------------------------------
-BSS                   001000  001152  000153  00001
-CODE                  008000  00A07A  00207B  00001
-RODATA                00A07B  00AFB0  000F36  00001
-SPRITEDATA            00AFB1  00EFD2  004022  00001
+BSS                   001000  001156  000157  00001
+CODE                  008000  00A163  002164  00001
+RODATA                00A164  00B0D9  000F76  00001
+SPRITEDATA            00B0DA  00F0FB  004022  00001
 HEADER                00FFC0  00FFDF  000020  00001
 VECTOR                00FFE4  00FFFF  00001C  00001
 
@@ -55,64 +55,64 @@ VECTOR                00FFE4  00FFFF  00001C  00001
 Exports list by name:
 ---------------------
 BigHero                   001002 RLA    BuildTestBackgrounds      008000 RLA    
-Bullet                    001140 RLA    Bullet2                   001146 RLA    
-Camera_X                  00114D RLA    ClearCGRAM                00813E RLA    
-ClearOAMRAM               008167 RLA    ClearProjectilePool       00898A RLA    
+Bullet                    001144 RLA    Bullet2                   00114A RLA    
+Camera_X                  001151 RLA    ClearCGRAM                00813E RLA    
+ClearOAMRAM               008167 RLA    ClearProjectilePool       0089F6 RLA    
 ClearRegisters            0080A1 RLA    ClearVRAM                 00810F RLA    
-ColorData                 00EFB1 RLA    Current_Stage             001152 RLA    
-DengueCrab                001078 RLA    DrawBigHero               008596 RLA    
-DrawBullet                008E3E RLA    DrawBullet2               008E84 RLA    
-DrawDroppedWeapon         008C16 RLA    DrawMeleeCrab             009413 RLA    
-FrameCounter              00114C RLA    InitDemo                  0081D6 RLA    
-InitRNG                   0081B9 RLA    LoadActiveWeaponToY       008D73 RLA    
-LoadVRAM                  009698 RLA    MoveBigHero               008688 RLA    
-MoveBullet                008ECA RLA    MoveBullet2               008EFF RLA    
-MoveMeleeCrab             008F34 RLA    NMIHandler                00A04D RLA    
-ProcessFireAttack         008DBA RLA    ProcessMeleeAttack        008E2E RLA    
-ProcessWeaponAttack       008AB5 RLA    RapaNuiCrab               0010AA RLA    
-ReadJoypad1               008195 RLA    ResetHandler              0096FF RLA    
-SetupPreSpawnMeleeStats   0083EE RLA    SetupWeaponStats          008456 RLA    
-SpriteData                00AFB1 RLA    Stage2_Sky_Color          00AFAF RLA    
-Stage_Script_Ptr          00114F RLA    Stage_Scripts_Table       00AFAB RLA    
-Test_BG_Palettes          00A07B RLA    Test_BG_Tiles             00A0BB RLA    
-UpdateOAMRAM              0096DB RLA    UpdateProjectiles         008AE1 RLA    
-UpdateStageDirector       0095C0 RLA    UpdateTargetSector        009208 RLA    
-VaderCrab                 001046 RLA    VaderData                 00CFB1 RLA    
-WeaponA                   0010DC RLA    WeaponB                   0010F0 RLA    
-WeaponC                   001104 RLA    WeaponD                   001118 RLA    
-WeaponE                   00112C RLA    rand                      0081C4 RLA    
+ColorData                 00F0DA RLA    Current_Stage             001156 RLA    
+DengueCrab                00107C RLA    DrawBigHero               0085A9 RLA    
+DrawBullet                008EAA RLA    DrawBullet2               008EF0 RLA    
+DrawDroppedWeapon         008C82 RLA    DrawMeleeCrab             00947F RLA    
+FrameCounter              001150 RLA    InitDemo                  0081D6 RLA    
+InitRNG                   0081B9 RLA    LoadActiveWeaponToY       008DDF RLA    
+LoadVRAM                  009704 RLA    MoveBigHero               0086DE RLA    
+MoveBullet                008F36 RLA    MoveBullet2               008F6B RLA    
+MoveMeleeCrab             008FA0 RLA    NMIHandler                00A136 RLA    
+ProcessFireAttack         008E26 RLA    ProcessMeleeAttack        008E9A RLA    
+ProcessWeaponAttack       008B21 RLA    RapaNuiCrab               0010AE RLA    
+ReadJoypad1               008195 RLA    ResetHandler              00976B RLA    
+SetupPreSpawnMeleeStats   008401 RLA    SetupWeaponStats          008469 RLA    
+SpriteData                00B0DA RLA    Stage2_Sky_Color          00B0D8 RLA    
+Stage_Script_Ptr          001153 RLA    Stage_Scripts_Table       00B0D4 RLA    
+Test_BG_Palettes          00A164 RLA    Test_BG_Tiles             00A1A4 RLA    
+UpdateOAMRAM              009747 RLA    UpdateProjectiles         008B4D RLA    
+UpdateStageDirector       00962C RLA    UpdateTargetSector        009274 RLA    
+VaderCrab                 00104A RLA    VaderData                 00D0DA RLA    
+WeaponA                   0010E0 RLA    WeaponB                   0010F4 RLA    
+WeaponC                   001108 RLA    WeaponD                   00111C RLA    
+WeaponE                   001130 RLA    rand                      0081C4 RLA    
 
 
 
 Exports list by value:
 ----------------------
-BigHero                   001002 RLA    VaderCrab                 001046 RLA    
-DengueCrab                001078 RLA    RapaNuiCrab               0010AA RLA    
-WeaponA                   0010DC RLA    WeaponB                   0010F0 RLA    
-WeaponC                   001104 RLA    WeaponD                   001118 RLA    
-WeaponE                   00112C RLA    Bullet                    001140 RLA    
-Bullet2                   001146 RLA    FrameCounter              00114C RLA    
-Camera_X                  00114D RLA    Stage_Script_Ptr          00114F RLA    
-Current_Stage             001152 RLA    BuildTestBackgrounds      008000 RLA    
+BigHero                   001002 RLA    VaderCrab                 00104A RLA    
+DengueCrab                00107C RLA    RapaNuiCrab               0010AE RLA    
+WeaponA                   0010E0 RLA    WeaponB                   0010F4 RLA    
+WeaponC                   001108 RLA    WeaponD                   00111C RLA    
+WeaponE                   001130 RLA    Bullet                    001144 RLA    
+Bullet2                   00114A RLA    FrameCounter              001150 RLA    
+Camera_X                  001151 RLA    Stage_Script_Ptr          001153 RLA    
+Current_Stage             001156 RLA    BuildTestBackgrounds      008000 RLA    
 ClearRegisters            0080A1 RLA    ClearVRAM                 00810F RLA    
 ClearCGRAM                00813E RLA    ClearOAMRAM               008167 RLA    
 ReadJoypad1               008195 RLA    InitRNG                   0081B9 RLA    
 rand                      0081C4 RLA    InitDemo                  0081D6 RLA    
-SetupPreSpawnMeleeStats   0083EE RLA    SetupWeaponStats          008456 RLA    
-DrawBigHero               008596 RLA    MoveBigHero               008688 RLA    
-ClearProjectilePool       00898A RLA    ProcessWeaponAttack       008AB5 RLA    
-UpdateProjectiles         008AE1 RLA    DrawDroppedWeapon         008C16 RLA    
-LoadActiveWeaponToY       008D73 RLA    ProcessFireAttack         008DBA RLA    
-ProcessMeleeAttack        008E2E RLA    DrawBullet                008E3E RLA    
-DrawBullet2               008E84 RLA    MoveBullet                008ECA RLA    
-MoveBullet2               008EFF RLA    MoveMeleeCrab             008F34 RLA    
-UpdateTargetSector        009208 RLA    DrawMeleeCrab             009413 RLA    
-UpdateStageDirector       0095C0 RLA    LoadVRAM                  009698 RLA    
-UpdateOAMRAM              0096DB RLA    ResetHandler              0096FF RLA    
-NMIHandler                00A04D RLA    Test_BG_Palettes          00A07B RLA    
-Test_BG_Tiles             00A0BB RLA    Stage_Scripts_Table       00AFAB RLA    
-Stage2_Sky_Color          00AFAF RLA    SpriteData                00AFB1 RLA    
-VaderData                 00CFB1 RLA    ColorData                 00EFB1 RLA    
+SetupPreSpawnMeleeStats   008401 RLA    SetupWeaponStats          008469 RLA    
+DrawBigHero               0085A9 RLA    MoveBigHero               0086DE RLA    
+ClearProjectilePool       0089F6 RLA    ProcessWeaponAttack       008B21 RLA    
+UpdateProjectiles         008B4D RLA    DrawDroppedWeapon         008C82 RLA    
+LoadActiveWeaponToY       008DDF RLA    ProcessFireAttack         008E26 RLA    
+ProcessMeleeAttack        008E9A RLA    DrawBullet                008EAA RLA    
+DrawBullet2               008EF0 RLA    MoveBullet                008F36 RLA    
+MoveBullet2               008F6B RLA    MoveMeleeCrab             008FA0 RLA    
+UpdateTargetSector        009274 RLA    DrawMeleeCrab             00947F RLA    
+UpdateStageDirector       00962C RLA    LoadVRAM                  009704 RLA    
+UpdateOAMRAM              009747 RLA    ResetHandler              00976B RLA    
+NMIHandler                00A136 RLA    Test_BG_Palettes          00A164 RLA    
+Test_BG_Tiles             00A1A4 RLA    Stage_Scripts_Table       00B0D4 RLA    
+Stage2_Sky_Color          00B0D8 RLA    SpriteData                00B0DA RLA    
+VaderData                 00D0DA RLA    ColorData                 00F0DA RLA    
 
 
 

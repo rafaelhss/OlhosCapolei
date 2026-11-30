@@ -131,6 +131,17 @@ NaoRespawn:
         JSR MoveBigHero
         ; Atualiza a posição central do herói (X em 16-bit, Y em 8-bit)
 
+
+        ; Verifica se o herói terminou a animação de morte
+        lda BigHero + BigHeroStruct::State
+        cmp #STATE_DEAD
+        bne @HeroAlive
+        stz Game_State                  ; Volta para o menu (GAME_STATE_MENU)
+        jsr InitMenuScreen
+        jmp GameLoop
+@HeroAlive:
+
+
         rep #$20
         .a16
         lda BigHero + BigHeroStruct::X_Pos
@@ -393,7 +404,7 @@ Finish:
         jsr DrawMeleeCrabHP
         ply                     ; Tentativa Param: reset stack pointer
 
-
+        jsr DrawHeroHP
 
 @LimpezaFantasmas:
         cpx #512                        ; Chegou no fim da tabela de 128 sprites?
@@ -758,106 +769,144 @@ MeleeExit:
 ;   ApplyDamageToHero (Versão Arcade Premium Parametrizada via Pilha)
 ;-------------------------------------------------------------------------------
 .proc ApplyDamageToHero
-        ; 1. Recupera o endereco de 16-bit da Struct do inimigo enviado via pilha
-        rep #$20
-        .a16
-        lda 3,s
-        tay                             ; Y agora aponta para o inimigo atual (Vader ou Dengue)
-        sep #$20
-        .a8
+    ; 1. Recupera o endereço de 16-bit da Struct do inimigo enviado via pilha
+    rep #$20
+    .a16
+    lda 3,s
+    tay                             ; Y aponta para o inimigo atual
+    sep #$20
+    .a8
 
-        ; =====================================================================
-        ; FILTROS PRELIMINARES DE HARDWARE (8-bit)
-        ; =====================================================================
-        ; 1. Se o Herói está em Hitstun/Recuperacão, aborta imediatamente!
-        lda BigHero + BigHeroStruct::HurtTimer
-        beq CheckEnemyHitbox
-        jmp AbortDamage
+    jsr CanHeroTakeDamage
+    bcs @Abort                      ; Carry Set = imunidade ou hitbox desligada
 
-CheckEnemyHitbox:
-        ; 2. Se a hitbox deste caranguejo específico não está ativa, aborta
-        lda MeleeCrabStruct::Hitbox_Active, y
-        bne CheckHeroHurtbox
-        jmp AbortDamage
+    jsr CheckCrabHeroAABB
+    bcs @Abort                      ; Carry Set = sem sobreposição (AABB)
 
-CheckHeroHurtbox:
-        ; 3. Se a hurtbox do herói foi desligada, aborta
-        lda BigHero + BigHeroStruct::Hurtbox_Active
-        bne @StartAABB
-        jmp AbortDamage
+    jsr ExecuteHeroHit              ; Colisão confirmada: aplica dano ou morte
 
-        ; =====================================================================
-        ; MOTOR MATEMÁTICO POR EXCLUSÃO (AABB Dinâmico 16-bit)
-        ; =====================================================================
-@StartAABB:
-        rep #$20                        ; Transiciona o Acumulador para 16 bits
-        .a16
+@Abort:
+    rts
+.endproc
 
-        ; --- TESTE DO EIXO X ---
-        lda MeleeCrabStruct::Hitbox_X2, y
-        and #$00FF              
-        sta $00                 
-        lda BigHero + BigHeroStruct::Hurtbox_X1
-        and #$00FF
-        cmp $00
-        bcs @NoCollision        
+; Entrada: Y = ponteiro para MeleeCrabStruct
+; Saída:   Carry Clear = elegível para dano | Carry Set = abortar
+.proc CanHeroTakeDamage
+    ; 1. Herói morrendo ou morto?
+    lda BigHero + BigHeroStruct::State
+    cmp #STATE_DYING
+    beq @Invalid
+    cmp #STATE_DEAD
+    beq @Invalid
 
-        lda MeleeCrabStruct::Hitbox_X1, y
-        and #$00FF
-        sta $00
-        lda BigHero + BigHeroStruct::Hurtbox_X2
-        and #$00FF
-        cmp $00
-        bcc @NoCollision        
-        beq @NoCollision
+    ; 2. Herói em invulnerabilidade (HurtTimer > 0)?
+    lda BigHero + BigHeroStruct::HurtTimer
+    bne @Invalid
 
-        ; --- TESTE DO EIXO Y ---
-        lda MeleeCrabStruct::Hitbox_Y2, y
-        and #$00FF
-        sta $00
-        lda BigHero + BigHeroStruct::Hurtbox_Y1
-        and #$00FF
-        cmp $00
-        bcs @NoCollision        
+    ; 3. Hitbox do inimigo ativa?
+    lda MeleeCrabStruct::Hitbox_Active, y
+    beq @Invalid
 
-        lda MeleeCrabStruct::Hitbox_Y1, y
-        and #$00FF
-        sta $00
-        lda BigHero + BigHeroStruct::Hurtbox_Y2
-        and #$00FF
-        cmp $00
-        bcc @NoCollision        
-        beq @NoCollision
+    ; 4. Hurtbox do herói ativa?
+    lda BigHero + BigHeroStruct::Hurtbox_Active
+    beq @Invalid
 
-        ; =====================================================================
-        ; COLISÃO CONFIRMADA: IMPACTO REALIZADO!
-        ; =====================================================================
-        sep #$20                        ; Restaura o Acumulador para 8 bits
-        .a8
+    clc                             ; Tudo válido
+    rts
+
+@Invalid:
+    sec                             ; Abortar verificação
+    rts
+.endproc
+
+; Entrada: Y = ponteiro para MeleeCrabStruct
+; Saída:   Carry Clear = colidiu | Carry Set = não colidiu (A retorna em 8-bit)
+.proc CheckCrabHeroAABB
+    rep #$20
+    .a16
+
+    ; --- TESTE DO EIXO X (16-bit completo por causa do scroll!) ---
+    lda MeleeCrabStruct::Hitbox_X2, y
+    sta $00
+    lda BigHero + BigHeroStruct::Hurtbox_X1
+    cmp $00
+    bcs @Miss
+
+    lda MeleeCrabStruct::Hitbox_X1, y
+    sta $00
+    lda BigHero + BigHeroStruct::Hurtbox_X2
+    cmp $00
+    bcc @Miss
+    beq @Miss
+
+    ; --- TESTE DO EIXO Y (8-bit com máscara) ---
+    lda MeleeCrabStruct::Hitbox_Y2, y
+    and #$00FF
+    sta $00
+    lda BigHero + BigHeroStruct::Hurtbox_Y1
+    and #$00FF
+    cmp $00
+    bcs @Miss
+
+    lda MeleeCrabStruct::Hitbox_Y1, y
+    and #$00FF
+    sta $00
+    lda BigHero + BigHeroStruct::Hurtbox_Y2
+    and #$00FF
+    cmp $00
+    bcc @Miss
+    beq @Miss
+
+@Hit:
+    sep #$20
+    .a8
+    clc                             ; Colisão confirmada
+    rts
+
+@Miss:
+    sep #$20
+    .a8
+    sec                             ; Sem colisão
+    rts
+.endproc
 
 
-        
-        ; Liga o Hitstun imediatamente no Herói (30 frames)
-        lda #30
-        sta BigHero + BigHeroStruct::HurtTimer
-        
-        ; Desativa as flags para isolamento total do frame
-        stz BigHero + BigHeroStruct::Hurtbox_Active
-        
-        lda #0
-        sta MeleeCrabStruct::Hitbox_Active, y
+; Entrada: Y = ponteiro para MeleeCrabStruct | Acumulador em 8-bit (.a8)
+.proc ExecuteHeroHit
+    ; Desativa flags de colisão do frame
+    stz BigHero + BigHeroStruct::Hurtbox_Active
+    lda #0
+    sta MeleeCrabStruct::Hitbox_Active, y
 
-        ; Empilha o ponteiro do caranguejo agressor para empurrar o herói certo
-        phy
-        jsr TriggerHeroDamageEffect
-        ply
-        rts
+    ; --- DESCONTA HP (SUBTRAÇÃO SATURADA) ---
+    lda BigHero + BigHeroStruct::HP
+    sec
+    sbc #1                          ; Dano padrão = 1
+    bcs @SaveHP
+    lda #0                          ; Evita underflow (< 0)
 
-@NoCollision:
-        sep #$20                        ; Restaura o Acumulador para 8 bits
-        .a8
-AbortDamage:
-        rts
+@SaveHP:
+    sta BigHero + BigHeroStruct::HP
+    beq @StartHeroDeath             ; Se HP == 0, inicia sequência de morte
+
+    ; --- SOBREVIVEU: APLICA HITSTUN E KNOCKBACK ---
+    lda #30
+    sta BigHero + BigHeroStruct::HurtTimer
+
+    phy
+    jsr TriggerHeroDamageEffect
+    ply
+    rts
+
+@StartHeroDeath:
+    lda #STATE_DYING
+    sta BigHero + BigHeroStruct::State
+    stz BigHero + BigHeroStruct::HurtTimer
+    stz BigHero + BigHeroStruct::Dying_Timer
+    stz BigHero + BigHeroStruct::Dying_Anim_Frame
+    lda #15
+    sta BigHero + BigHeroStruct::Dying_Anim_Timer
+    rts
 .endproc
 
 
@@ -871,23 +920,16 @@ AbortDamage:
 ;   e respeita os limites visíveis da Câmera (Camera_X)
 ;-------------------------------------------------------------------------------
 .proc TriggerHeroDamageEffect
-        ; 1. Recupera o endereço do caranguejo enviado da pilha para Y
-        rep #$20
-        .a16
-        lda 3,s                         
-        tay
-        sep #$20
-        .a8
-
         HURT_TIME       = 30 
         KNOCKBACK_FORCE = 8
 
         lda #HURT_TIME
         sta BigHero + BigHeroStruct::HurtTimer
 
-        ; 2. Verifica a direção do caranguejo atual parametrizado em Y
+        ; Verifica a direção do caranguejo atual já carregado em Y
         lda MeleeCrabStruct::Facing, y
-        bne @PushToRight        
+        bne @PushToRight
+        
 
 @PushToLeft:
         rep #$20
@@ -1077,6 +1119,66 @@ IniciaMorte:
         sta a:MeleeCrabStruct::Dying_Anim_Timer, y
 
 Finish:
+        rts
+.endproc
+
+;-------------------------------------------------------------------------------
+;   DrawHeroHP
+;   Desenha o indicador fixo (HUD) de pontos de vida do herói no topo esquerdo
+;   Entrada: X = Offset atual no OAMMIRROR (em bytes, múltiplo de 4)
+;   Saída:   X atualizado (+4 bytes se desenhou o sprite)
+;-------------------------------------------------------------------------------
+.proc DrawHeroHP
+        sep #$20
+        .a8
+
+        ; Não desenha o HUD de vida se o herói já estiver morto
+        lda BigHero + BigHeroStruct::State
+        cmp #STATE_DEAD
+        beq @Done
+
+        ; Lê o HP atual e seleciona o tile correspondente (igual ao MeleeCrab)
+        lda BigHero + BigHeroStruct::HP
+        beq @Done                       ; Se HP == 0, não desenha
+        cmp #1
+        beq @Hp1
+        cmp #2
+        beq @Hp2
+        cmp #3
+        beq @Hp3
+
+@Hp4:   lda #$0E                        ; Tile: 4 barras de vida (cheio)
+        bra @WriteOAM
+@Hp3:   lda #$2E                        ; Tile: 3 barras de vida
+        bra @WriteOAM
+@Hp2:   lda #$20                        ; Tile: 2 barras de vida
+        bra @WriteOAM
+@Hp1:   lda #$8A                        ; Tile: 1 barra de vida (crítico)
+
+@WriteOAM:
+        sta z:DP_TEMP_00                ; Salva o Tile ID temporariamente
+
+        ; 1. Posição X fixa na tela (16px da borda esquerda)
+        lda #16
+        sta OAMMIRROR, x
+        inx
+
+        ; 2. Posição Y fixa na tela (16px do topo)
+        lda #16
+        sta OAMMIRROR, x
+        inx
+
+        ; 3. Tile ID do indicador de HP
+        lda z:DP_TEMP_00
+        sta OAMMIRROR, x
+        inx
+
+        ; 4. Atributos OAM ($31 = Prioridade 3, Paleta 0, sem flip, bit alto X = 0)
+        lda #$31
+        sta OAMMIRROR, x
+        inx
+
+@Done:
         rts
 .endproc
 

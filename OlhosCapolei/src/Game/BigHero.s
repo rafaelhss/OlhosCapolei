@@ -105,17 +105,52 @@ BigHero_Layout_Attack_Frame2:
     .byte 0,32,$8C,$30, 16,32,$8E,$30
     .byte 0,48,$60,$30, 16,48,$62,$30
 
+; FRAME: Morte 0 (Herói atingido / colapso)
+BigHero_Layout_Dead0:
+    .byte 0, 0,$80,$30, 16, 0,$82,$30
+    .byte 0,16,$20,$30, 16,16,$22,$30
+    .byte 0,32,$40,$30, 16,32,$42,$30
+    .byte 0,48,$60,$30, 16,48,$62,$30
+
+; FRAME: Morte 1 (Explosão/Desaparecimento estilo arcade, usando tile $EE)
+BigHero_Layout_Dead1:
+    .byte 0, 0,$EE,$30, 16, 0,$EE,$30
+    .byte 0,16,$EE,$30, 16,16,$EE,$30
+    .byte 0,32,$EE,$30, 16,32,$EE,$30
+    .byte 0,48,$EE,$30, 16,48,$EE,$30
+
+
 .segment "CODE"
 
 ;-------------------------------------------------------------------------------
 ;   DrawBigHero
 ;-------------------------------------------------------------------------------
 ;-------------------------------------------------------------------------------
-;   DrawBigHero (Versão Atualizada com Sincronismo de Ataque)
-;-------------------------------------------------------------------------------
 .proc DrawBigHero
+        ; --- 0. PRIORIDADE ABSOLUTA: MORTE ---
+        lda BigHero + BigHeroStruct::State
+        cmp #STATE_DEAD
+        bne @CheckDying
+        rts                             ; Morto: não desenha o herói na OAM
+
+@CheckDying:
+        cmp #STATE_DYING
+        bne @CheckHurtState
+
+        lda BigHero + BigHeroStruct::Dying_Anim_Frame
+        beq @DrawDeadFrame0
+        ldy #.loword(BigHero_Layout_Dead1)
+        sty z:DP_HERO_LAYOUT_PTR
+        jmp @StartDraw
+
+@DrawDeadFrame0:
+        ldy #.loword(BigHero_Layout_Dead0)
+        sty z:DP_HERO_LAYOUT_PTR
+        jmp @StartDraw
+
+@CheckHurtState:
         ; --- PIPELINE DE SELEÇÃO DE ANIMAÇÃO HIERÁRQUICA ---
-        ; 1. Prioridade Máxima: Estado de Dano / Hitstun
+        ; 1. Estado de Dano / Hitstun
         lda BigHero + BigHeroStruct::HurtTimer
         beq @CheckAttackState
 
@@ -292,15 +327,59 @@ DrawLoop:
         rts
 .endproc
 
+
+;-------------------------------------------------------------------------------
+;   UpdateHeroDyingState (Espelho exato de UpdateDyingState do MeleeCrab.s)
+;-------------------------------------------------------------------------------
+.proc UpdateHeroDyingState
+        ; 1. Alterna animação de morte (Frames 0 e 1)
+        dec BigHero + BigHeroStruct::Dying_Anim_Timer
+        bne @CheckTotalTime
+
+        lda #10                         ; Velocidade da animação de morte
+        sta BigHero + BigHeroStruct::Dying_Anim_Timer
+
+        lda BigHero + BigHeroStruct::Dying_Anim_Frame
+        eor #$01
+        sta BigHero + BigHeroStruct::Dying_Anim_Frame
+
+@CheckTotalTime:
+        ; 2. Conta tempo total até desaparecer
+        inc BigHero + BigHeroStruct::Dying_Timer
+        lda BigHero + BigHeroStruct::Dying_Timer
+        cmp #60                         ; 60 frames (~1 segundo) de animação de morte
+        bcc @StillDying
+
+        lda #STATE_DEAD
+        sta BigHero + BigHeroStruct::State
+
+@StillDying:
+        rts
+.endproc
+
 ;-------------------------------------------------------------------------------
 ;   MoveBigHero
 ;-------------------------------------------------------------------------------
-;-------------------------------------------------------------------------------
-;   MoveBigHero (Versão Arcade Premium - Filtro Atômico de Trava de Ataque)
-;-------------------------------------------------------------------------------
 .proc MoveBigHero
-        stz z:DP_TEMP_02               ; Rascunho na DP ($02): 0 = Parado, 1 = Em movimento
+        ; =====================================================================
+        ; 0. FILTRO DE ESTADO DE MORTE (Bloqueia controles, física e hurtbox)
+        ; =====================================================================
+        lda BigHero + BigHeroStruct::State
+        cmp #STATE_DEAD
+        bne @CheckHeroDying
+        stz BigHero + BigHeroStruct::Hurtbox_Active
+        rts
 
+@CheckHeroDying:
+        cmp #STATE_DYING
+        bne @HeroAlive
+        stz BigHero + BigHeroStruct::Hurtbox_Active
+        jsr UpdateHeroDyingState
+        rts
+
+@HeroAlive:
+        stz z:DP_TEMP_02               ; Rascunho na DP ($02): 0 = Parado, 1 = Em movimento
+   
         ; =====================================================================
         ; ⚔️ FILTRO DE SEGURANÇA: SE ESTIVER BATENDO, BLOQUEIA ENTRADA DO D-PAD
         ; =====================================================================

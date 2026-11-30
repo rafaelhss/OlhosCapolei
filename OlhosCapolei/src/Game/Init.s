@@ -202,7 +202,16 @@
  ;       sta BigHero + BigHeroStruct::HurtState
         
         lda #$01
-        sta BigHero + BigHeroStruct::Hurtbox_Active
+        STA BigHero + BigHeroStruct::Hurtbox_Active
+        
+        LDA #STATE_WALKING
+        sta BigHero + BigHeroStruct::State
+        stz BigHero + BigHeroStruct::Dying_Timer
+        stz BigHero + BigHeroStruct::Dying_Anim_Timer
+        stz BigHero + BigHeroStruct::Dying_Anim_Frame
+
+        LDA #08
+        sta BigHero + BigHeroStruct::HP
 
 ; =========== FIM BIGHERO
 
