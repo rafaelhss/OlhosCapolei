@@ -437,7 +437,11 @@
         sta a:MeleeCrabStruct::State, x
 
         lda #04
-        sta a:MeleeCrabStruct::HP, x
+        STA a:MeleeCrabStruct::HP, x
+        
+
+        LDA #MOVE_MODE_AIR
+        sta a:MeleeCrabStruct::Movement_Mode, x
 
         rts
 .endproc
