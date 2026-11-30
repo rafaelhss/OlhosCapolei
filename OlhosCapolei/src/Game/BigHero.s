@@ -246,6 +246,12 @@ BigHero_Layout_Dead1:
         sty z:DP_HERO_LAYOUT_PTR
 
 @StartDraw:
+        ; --- FLICKER DE INVENCIBILIDADE (Pisca a cada frame durante HurtTimer) ---
+        lda BigHero + BigHeroStruct::HurtTimer
+        beq @DrawHeroBody
+        and #%00000001
+        beq SkipHeroDraw               ; Em frames pares do HurtTimer, pula o desenho!
+
 @DrawHeroBody:
 
         ; Calcula Screen_X base do herói em 16-bit: World_X - Camera_X
@@ -324,6 +330,7 @@ DrawLoop:
 
         cpy #32
         bne DrawLoop
+SkipHeroDraw:
         rts
 .endproc
 

@@ -38,11 +38,40 @@
 .import Stage_Scripts_Table
 .import Stage2_Sky_Color
 .import Stage_Script_Ptr
+.import HUD_Dirty_Flag, HUD_Last_Enemy_Ptr
 
 .import Weapon_Data_Table
 
 
 .segment "RODATA"
+
+HUD_BG3_Tiles:
+        ; Tile $00: Transparente
+        .byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+        ; Tile $01: Bloco de Vida CHEIO
+        .byte $7E,$00,$FF,$00,$FF,$00,$FF,$00,$FF,$00,$FF,$00,$7E,$00,$00,$00
+        ; Tile $02: Bloco de Vida VAZIO (Contorno)
+        .byte $7E,$00,$81,$00,$81,$00,$81,$00,$81,$00,$81,$00,$7E,$00,$00,$00
+        ; Tile $03: Letra 'H'
+        .byte $66,$00,$66,$00,$66,$00,$7E,$00,$66,$00,$66,$00,$66,$00,$00,$00
+        ; Tile $04: Letra 'E'
+        .byte $7E,$00,$60,$00,$60,$00,$7C,$00,$60,$00,$60,$00,$7E,$00,$00,$00
+        ; Tile $05: Letra 'R'
+        .byte $7C,$00,$66,$00,$66,$00,$7C,$00,$6C,$00,$66,$00,$66,$00,$00,$00
+        ; Tile $06: Letra 'O'
+        .byte $3C,$00,$66,$00,$66,$00,$66,$00,$66,$00,$66,$00,$3C,$00,$00,$00
+        ; Tile $07: Letra 'C'
+        .byte $3C,$00,$66,$00,$60,$00,$60,$00,$60,$00,$66,$00,$3C,$00,$00,$00
+        ; Tile $08: Letra 'A'
+        .byte $18,$00,$3C,$00,$66,$00,$66,$00,$7E,$00,$66,$00,$66,$00,$00,$00
+        ; Tile $09: Letra 'B'
+        .byte $7C,$00,$66,$00,$66,$00,$7C,$00,$66,$00,$66,$00,$7C,$00,$00,$00
+        ; Tile $0A: Letra 'V'
+        .byte $66,$00,$66,$00,$66,$00,$66,$00,$66,$00,$3C,$00,$18,$00,$00,$00
+        ; Tile $0B: Letra 'D'
+        .byte $78,$00,$6C,$00,$66,$00,$66,$00,$66,$00,$6C,$00,$78,$00,$00,$00
+        ; Tile $0C: Letra 'Y'
+        .byte $66,$00,$66,$00,$3C,$00,$18,$00,$18,$00,$18,$00,$18,$00,$00,$00
 
 
 
@@ -64,6 +93,15 @@
         stz Camera_X + 1
 
 
+        rep #$20
+        .a16
+        lda #$FFFF
+        sta HUD_Last_Enemy_Ptr
+        sep #$20
+        .a8
+
+        LDA #1
+        sta HUD_Dirty_Flag
         ; --- 1. LIMPEZA ESTRITA DA OAMMIRROR EM HARDWARE REAL ---
         ; Joga todos os 128 sprites para fora da tela (Y = $E0) para evitar lixo visual
         ldx #0
@@ -358,11 +396,41 @@
         cpx #96                         ; 3 tiles x 32 bytes = 96 bytes
         bcc @LoadTilesLoop
 
+
+        ; --- 2B. CARGA DOS TILES DO HUD (BG3) PARA VRAM ($6000) ---
+        lda #$80
+        sta VMAINC
+        ldx #$6000
+        stx VMADDL
+
+        ldx #0
+@LoadHUDTilesLoop:
+        lda f:HUD_BG3_Tiles, x
+        sta VMDATAL
+        inx
+        lda f:HUD_BG3_Tiles, x
+        sta VMDATAH
+        inx
+        cpx #(13 * 16)                  ; 12 tiles 2bpp * 16 bytes = 192 bytes
+        bcc @LoadHUDTilesLoop
+
+        ; Limpa o Tilemap do BG3 ($5000 a $53FF) com Tile $00 (Transparente)
+        ldx #$5000
+        stx VMADDL
+        ldx #0
+@ClearBG3Map:
+        stz VMDATAL
+        stz VMDATAH
+        inx
+        cpx #1024                       ; 32x32 tiles = 1024 entries
+        bcc @ClearBG3Map
+
+
         ; --- 3. GERA OS MAPAS DE TELA NA VRAM ---
         jsr BuildTestBackgrounds
 
         ; --- 4. CONFIGURAÇÃO DE MODO DE VÍDEO E CAMADAS ---
-        lda #$01                        ; BG Mode 1
+        lda #$09                        ; BG Mode 1 + Bit 3 ligado ($08) = BG3 com PRIORIDADE MÁXIMA!
         sta BGMODE
 
         lda #$41                        ; Tilemap BG1 em $4000 (64x32)
@@ -371,10 +439,16 @@
         lda #$49                        ; Tilemap BG2 em $4800 (64x32)
         sta BG2SC
 
+        lda #$50                        ; Tilemap BG3 em $5000 (32x32) -> 5000 >> 8 = $50
+        sta BG3SC
+
         lda #$22                        ; Tilesets de BG1 e BG2 apontam para VRAM $2000
         sta BG12NBA
 
-        ; Zera o scroll inicial das duas camadas
+        lda #$06                        ; Tileset do BG3 aponta para VRAM $6000 -> ($6000 >> 12) = $06
+        sta BG34NBA
+
+        ; Zera o scroll inicial das TRÊS camadas (BG3 nunca vai se mexer!)
         stz BG1HOFS
         stz BG1HOFS
         stz BG1VOFS
@@ -385,9 +459,15 @@
         stz BG2VOFS
         stz BG2VOFS
 
-        ; --- 5. ATIVA SPRITES + BG1 + BG2 ---
-        lda #$13                        ; OBJ ($10) + BG2 ($02) + BG1 ($01)
+        stz BG3HOFS
+        stz BG3HOFS
+        stz BG3VOFS
+        stz BG3VOFS
+
+        ; --- 5. ATIVA SPRITES + BG1 + BG2 + BG3 ---
+        lda #$17                        ; OBJ ($10) + BG3 ($04) + BG2 ($02) + BG1 ($01) = $17
         sta TM
+
 
         plp
         rts

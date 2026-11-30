@@ -388,23 +388,8 @@ Finish:
         ply                     ; Tentativa Param: reset stack pointer
 
 
+        JSR DrawHUDPortraits ;mostra os life la em cima usando bg3
 
-
-        pea .loword(VaderCrab)          ; Empilha o endereco de 16-bit diretamente (Y fica livre!)
-        jsr DrawMeleeCrabHP
-        ply                     ; Tentativa Param: reset stack pointer
-
-
-        pea .loword(DengueCrab)          ; Empilha o endereco de 16-bit diretamente (Y fica livre!)
-        jsr DrawMeleeCrabHP
-        ply                     ; Tentativa Param: reset stack pointer
-
-
-        pea .loword(RapaNuiCrab)          ; Empilha o endereco de 16-bit diretamente (Y fica livre!)
-        jsr DrawMeleeCrabHP
-        ply                     ; Tentativa Param: reset stack pointer
-
-        jsr DrawHeroHP
 
 @LimpezaFantasmas:
         cpx #512                        ; Chegou no fim da tabela de 128 sprites?
@@ -885,8 +870,14 @@ MeleeExit:
     bcs @SaveHP
     lda #0                          ; Evita underflow (< 0)
 
+
 @SaveHP:
-    sta BigHero + BigHeroStruct::HP
+    STA BigHero + BigHeroStruct::HP
+       ; Avisa o NMI para redesenhar a barra de vida do herói (seja HP > 0 ou HP == 0)
+    lda #1
+    sta HUD_Dirty_Flag
+
+    lda BigHero + BigHeroStruct::HP ; Recarrega HP para checar flag Z (zero)
     beq @StartHeroDeath             ; Se HP == 0, inicia sequência de morte
 
     ; --- SOBREVIVEU: APLICA HITSTUN E KNOCKBACK ---
@@ -1056,8 +1047,12 @@ CollisionDone:
 ;     z:DP_TEMP_02          = Força do Knockback (pixels)
 ;     z:DP_TEMP_03          = Direção (0 = Direita, Negativo/$80 = Esquerda)
 ;-------------------------------------------------------------------------------
+
 .proc ApplyEnemyHit
         ldy z:DP_ENEMY_STRUCT_PTR       ; Y = Inimigo atingido
+        sty HUD_Last_Enemy_Ptr          ; Guarda último inimigo atingido para o HUD
+        lda #1
+        sta HUD_Dirty_Flag              ; Avisa o NMI para atualizar a barra de HP
 
         ; 1. Aplica o HurtTimer parametrizado
         lda z:DP_TEMP_00
@@ -1121,166 +1116,137 @@ IniciaMorte:
 Finish:
         rts
 .endproc
-
-;-------------------------------------------------------------------------------
-;   DrawHeroHP
-;   Desenha o indicador fixo (HUD) de pontos de vida do herói no topo esquerdo
-;   Entrada: X = Offset atual no OAMMIRROR (em bytes, múltiplo de 4)
-;   Saída:   X atualizado (+4 bytes se desenhou o sprite)
-;-------------------------------------------------------------------------------
-.proc DrawHeroHP
+.proc DrawHUDPortraits
         sep #$20
         .a8
 
-        ; Não desenha o HUD de vida se o herói já estiver morto
+        ; --- 1. CABEÇA DO HEROI NO CANTO SUPERIOR ESQUERDO (X = 8 e 24, Y = 16) ---
         lda BigHero + BigHeroStruct::State
-        cmp #STATE_DEAD
-        beq @Done
+        cmp #STATE_DYING
+        beq @CheckEnemyPortrait
 
-        ; Lê o HP atual e seleciona o tile correspondente (igual ao MeleeCrab)
-        lda BigHero + BigHeroStruct::HP
-        beq @Done                       ; Se HP == 0, não desenha
-        cmp #1
-        beq @Hp1
-        cmp #2
-        beq @Hp2
-        cmp #3
-        beq @Hp3
+        ; Se estiver em HurtTimer, mostra a cara amassada ($80/$82), senão normal ($00/$02)
+        lda BigHero + BigHeroStruct::HurtTimer
+        bne @HeroHurtFace
+        lda #$00
+        sta z:DP_TEMP_00
+        lda #$02
+        sta z:DP_TEMP_01
+        bra @DrawHeroHeadTiles
 
-@Hp4:   lda #$0E                        ; Tile: 4 barras de vida (cheio)
-        bra @WriteOAM
-@Hp3:   lda #$2E                        ; Tile: 3 barras de vida
-        bra @WriteOAM
-@Hp2:   lda #$20                        ; Tile: 2 barras de vida
-        bra @WriteOAM
-@Hp1:   lda #$8A                        ; Tile: 1 barra de vida (crítico)
+@HeroHurtFace:
+        lda #$80
+        sta z:DP_TEMP_00
+        lda #$82
+        sta z:DP_TEMP_01
 
-@WriteOAM:
-        sta z:DP_TEMP_00                ; Salva o Tile ID temporariamente
-
-        ; 1. Posição X fixa na tela (16px da borda esquerda)
+@DrawHeroHeadTiles:
+        ; Metade esquerda da cabeça (X = 8, Y = 16)
+        lda #8
+        sta OAMMIRROR, x
+        inx
         lda #16
         sta OAMMIRROR, x
         inx
-
-        ; 2. Posição Y fixa na tela (16px do topo)
-        lda #16
-        sta OAMMIRROR, x
-        inx
-
-        ; 3. Tile ID do indicador de HP
         lda z:DP_TEMP_00
         sta OAMMIRROR, x
         inx
-
-        ; 4. Atributos OAM ($31 = Prioridade 3, Paleta 0, sem flip, bit alto X = 0)
-        lda #$31
+        lda #$30                        ; Paleta 0, Prioridade 3
         sta OAMMIRROR, x
         inx
 
-@Done:
-        rts
-.endproc
+        ; Metade direita da cabeça (X = 24, Y = 16)
+        lda #24
+        sta OAMMIRROR, x
+        inx
+        lda #16
+        sta OAMMIRROR, x
+        inx
+        lda z:DP_TEMP_01
+        sta OAMMIRROR, x
+        inx
+        lda #$30
+        sta OAMMIRROR, x
+        inx
 
-
-
-;
-;-------------------------------------------------------------------------------
-;   DrawMeleeCrabHP
-;   Desenha o indicador de HP acima do inimigo respeitando o clipping da câmera
-;-------------------------------------------------------------------------------
-.proc DrawMeleeCrabHP
-        ; 1. Recupera o endereço do caranguejo enviado da pilha para Y
+        ; --- 2. CABEÇA DO ÚLTIMO INIMIGO ATINGIDO NO CANTO SUPERIOR DIREITO ---
+@CheckEnemyPortrait:
         rep #$20
         .a16
-        lda 3,s                         
+        lda HUD_Last_Enemy_Ptr
+        cmp #$FFFF
+        beq @Done16
         tay
         sep #$20
         .a8
 
-        ; 2. Ignora inimigos já mortos
-        LDA a:MeleeCrabStruct::State, y
+        lda a:MeleeCrabStruct::State, y
         cmp #STATE_DEAD
-        beq @HideHP
-        cmp #STATE_PRE_SPAWN
-        beq @HideHP
-        bra @CheckClip
-@HideHP:
+        beq @Done
+
+        ; Seleciona os 2 tiles da cabeça conforme Enemy_Type
+        lda a:MeleeCrabStruct::Enemy_Type, y
+        cmp #ENEMY_TYPE_DENGUE
+        beq @HeadDengue
+        cmp #ENEMY_TYPE_RAPA
+        beq @HeadRapa
+
+@HeadVader:
+        lda #$02
+        sta z:DP_TEMP_00
+        lda #$04
+        sta z:DP_TEMP_01
+        bra @DrawEnemyHeadTiles
+
+@HeadDengue:
+        lda #$06
+        sta z:DP_TEMP_00
+        lda #$08
+        sta z:DP_TEMP_01
+        bra @DrawEnemyHeadTiles
+
+@HeadRapa:
+        lda #$E2
+        sta z:DP_TEMP_00
+        lda #$E4
+        sta z:DP_TEMP_01
+
+@DrawEnemyHeadTiles:
+        ; Metade esquerda da cabeça do inimigo (X = 216, Y = 16)
+        lda #216
+        sta OAMMIRROR, x
+        inx
+        lda #16
+        sta OAMMIRROR, x
+        inx
+        lda z:DP_TEMP_00
+        sta OAMMIRROR, x
+        inx
+        lda #$31                        ; Página 1 (Vader) / Paleta 0, Prioridade 3
+        sta OAMMIRROR, x
+        inx
+
+        ; Metade direita da cabeça do inimigo (X = 232, Y = 16)
+        lda #232
+        sta OAMMIRROR, x
+        inx
+        lda #16
+        sta OAMMIRROR, x
+        inx
+        lda z:DP_TEMP_01
+        sta OAMMIRROR, x
+        inx
+        lda #$31
+        sta OAMMIRROR, x
+        inx
         rts
 
-
-@CheckClip:
-        ; 3. Calcula Screen_X (16-bit) = X_Pos - Camera_X
-        rep #$20
-        .a16
-        lda a:MeleeCrabStruct::X_Pos, y
-        sec
-        sbc Camera_X
-        sta z:DP_TEMP_02                ; Guarda Screen_X (16-bit)
-
-        ; Se Screen_X < 0 ($FFxx) ou Screen_X >= 256 ($01xx), está fora da tela!
-        and #$FF00
-        beq @InScreen
+@Done16:
         sep #$20
         .a8
-        rts
-
-@InScreen:
-        sep #$20
-        .a8
-
-        ; 4. Seleciona o Tile ID conforme o HP atual
-        lda a:MeleeCrabStruct::HP, y
-        beq @ZeroHp
-        cmp #1
-        beq @OneHp
-        cmp #2
-        beq @TwoHp
-        cmp #3
-        beq @ThreeHp
-        cmp #4
-        beq @FourHp
-
-@ZeroHp:
-        rts
-
-@OneHp:
-        lda #$8A                        ; Tile ID para 1 HP
-        bra @WriteOAM
-
-@TwoHp:
-        lda #$20                        ; Tile ID para 2 HP
-        bra @WriteOAM
-
-@ThreeHp:
-        lda #$2E                        ; Tile ID para 3 HP
-        bra @WriteOAM
-
-@FourHp:
-        lda #$0E                        ; Tile ID para 4 HP
-
-@WriteOAM:
-        sta z:DP_TEMP_00                ; Salva o Tile ID escolhido
-
-        lda z:DP_TEMP_02                ; Byte 0: Screen_X (já validado entre 0 e 255)
-        sta OAMMIRROR, x
-        inx
-
-        lda a:MeleeCrabStruct::Y_Pos, y ; Byte 1: Screen_Y
-        sta OAMMIRROR, x
-        inx
-
-        lda z:DP_TEMP_00                ; Byte 2: Tile ID
-        sta OAMMIRROR, x
-        inx
-
-        lda #$31                        ; Byte 3: Atributos (Prioridade / Paleta)
-        sta OAMMIRROR, x
-        inx
-
+@Done:
         rts
 .endproc
-
 
 ; =============================================================================
 ; InitMenuScreen: Liga a tela e exibe um fundo simples para seleção de fase
@@ -1936,9 +1902,208 @@ Finish:
         xba                     ; Passa byte alto para a parte baixa de A
         sta BG2HOFS             ; Byte alto
 
+        JSR UpdateBG3HUD ;atualiza os life no bg3
+
         plp
         rti
 .endproc
+
+
+.proc UpdateBG3HUD
+        lda HUD_Dirty_Flag
+        bne @RunUpdate
+        rts
+
+@RunUpdate:
+        stz HUD_Dirty_Flag
+        lda #$80
+        sta VMAINC
+
+        ; =====================================================================
+        ; 1. LADO ESQUERDO: TEXTO "HERO" + BARRA DE VIDA DO HERÓI (8 blocos)
+        ; =====================================================================
+        ; Linha 2, Coluna 5 do Tilemap BG3 -> $5000 + (2 * 32) + 5 = $5045
+        ldx #$5045
+        stx VMADDL
+
+        ; Escreve "BOY " (Tiles $09, $06, $0C, $00)
+        lda #$09                        ; 'B'
+        sta VMDATAL
+        stz VMDATAH
+        lda #$06                        ; 'O'
+        sta VMDATAL
+        stz VMDATAH
+        lda #$0C                        ; 'Y'
+        sta VMDATAL
+        stz VMDATAH
+        stz VMDATAL                     ; Espaço transparente ($00)
+        stz VMDATAH
+        
+
+        ; Linha 3, Coluna 5 do Tilemap BG3 -> $5000 + (3 * 32) + 5 = $5065
+        ldx #$5065
+        stx VMADDL
+
+        ldy #0                          ; Contador de 0 a 7 (Max_HP = 8)
+@HeroBarLoop:
+        tya
+        cmp BigHero + BigHeroStruct::HP
+        bcc @HeroFullBlock
+        lda #$02                        ; Tile $02 = Bloco Vazio
+        bra @WriteHeroBlock
+@HeroFullBlock:
+        lda #$01                        ; Tile $01 = Bloco Cheio
+@WriteHeroBlock:
+        sta VMDATAL
+        stz VMDATAH
+        iny
+        cpy #8
+        bcc @HeroBarLoop
+
+        ; =====================================================================
+        ; 2. LADO DIREITO: NOME E BARRA DO ÚLTIMO INIMIGO ATINGIDO (4 blocos)
+        ; =====================================================================
+        rep #$20
+        .a16
+        lda HUD_Last_Enemy_Ptr
+        cmp #$FFFF
+        bne @HasEnemyTarget             ; Se != $FFFF, continua
+        jmp @ClearEnemyHUD              ; Se == $FFFF, pula longe sem erro de range
+
+@HasEnemyTarget:
+        tay                             ; Y = Ponteiro para MeleeCrabStruct
+        sep #$20
+        .a8
+
+        ; Se o inimigo já morreu completamente (STATE_DEAD), limpa o lado direito
+        lda a:MeleeCrabStruct::State, y
+        cmp #STATE_DEAD
+        bne @EnemyStillAlive            ; Se != STATE_DEAD, continua
+        jmp @ClearEnemyHUD8             ; Se == STATE_DEAD, pula longe sem erro de range
+
+@EnemyStillAlive:
+
+
+        ; Linha 2, Coluna 20 do Tilemap BG3 -> $5000 + (2 * 32) + 20 = $5054
+        ldx #$5054
+        stx VMADDL
+
+        ; Escreve o nome conforme o Enemy_Type
+        lda a:MeleeCrabStruct::Enemy_Type, y
+        cmp #ENEMY_TYPE_DENGUE
+        beq @NameDengue
+        cmp #ENEMY_TYPE_RAPA
+        beq @NameRapa
+
+@NameVader:                             ; "VADER" ($0A, $08, $0B, $04, $05)
+        lda #$0A
+        sta VMDATAL
+        stz VMDATAH
+        lda #$08
+        sta VMDATAL
+        stz VMDATAH
+        lda #$0B
+        sta VMDATAL
+        stz VMDATAH
+        lda #$04
+        sta VMDATAL
+        stz VMDATAH
+        lda #$05
+        sta VMDATAL
+        stz VMDATAH
+        bra @DrawEnemyBar
+
+@NameDengue:                            ; "DENG" ($0B, $04, $06, $07 - usa letras disponíveis)
+        lda #$0B
+        sta VMDATAL
+        stz VMDATAH
+        lda #$04
+        sta VMDATAL
+        stz VMDATAH
+        lda #$07
+        sta VMDATAL
+        stz VMDATAH
+        lda #$05
+        sta VMDATAL
+        stz VMDATAH
+        stz VMDATAL
+        stz VMDATAH
+        bra @DrawEnemyBar
+
+@NameRapa:                              ; "RAPA " ($05, $08, $03, $08, $00)
+        lda #$05
+        sta VMDATAL
+        stz VMDATAH
+        lda #$08
+        sta VMDATAL
+        stz VMDATAH
+        lda #$07
+        sta VMDATAL
+        stz VMDATAH
+        lda #$08
+        sta VMDATAL
+        stz VMDATAH
+        stz VMDATAL
+        stz VMDATAH
+
+@DrawEnemyBar:
+        ; Linha 3, Coluna 20 -> $5000 + (3 * 32) + 20 = $5074
+        ldx #$5074
+        stx VMADDL
+
+        lda a:MeleeCrabStruct::HP, y
+        sta z:DP_TEMP_00                ; Guarda HP atual do inimigo
+
+        ldy #0                          ; Contador de 0 a 3 (Max_HP = 4)
+@EnemyBarLoop:
+        tya
+        cmp z:DP_TEMP_00
+        bcc @EnemyFullBlock
+        lda #$02                        ; Bloco Vazio
+        bra @WriteEnemyBlock
+@EnemyFullBlock:
+        lda #$01                        ; Bloco Cheio
+@WriteEnemyBlock:
+        sta VMDATAL
+        stz VMDATAH
+        iny
+        cpy #4
+        bcc @EnemyBarLoop
+        rts
+
+@ClearEnemyHUD:
+        sep #$20
+        .a8
+@ClearEnemyHUD8:
+        ; Apaga texto (Linha 2, Coluna 20) e barra (Linha 3, Coluna 20) com tile $00
+        rep #$20
+        .a16
+        lda #$FFFF
+        sta HUD_Last_Enemy_Ptr
+        sep #$20
+        .a8
+        ldx #$5054
+        stx VMADDL
+        ldy #0
+@ClearLine1:
+        stz VMDATAL
+        stz VMDATAH
+        iny
+        cpy #6
+        bcc @ClearLine1
+
+        ldx #$5074
+        stx VMADDL
+        ldy #0
+@ClearLine2:
+        stz VMDATAL
+        stz VMDATAH
+        iny
+        cpy #6
+        bcc @ClearLine2
+        rts
+.endproc
+
 
 
 ;-------------------------------------------------------------------------------
@@ -1999,3 +2164,7 @@ Current_Stage:   .res 1                 ; 0 = Fase 1, 1 = Fase 2
 .export Current_Stage
 
 
+HUD_Last_Enemy_Ptr: .res 2              ; Ponteiro ($FFFF = nenhum inimigo atingido ainda)
+.export HUD_Last_Enemy_Ptr
+HUD_Dirty_Flag:     .res 1              ; 1 = NMI precisa redesenhar barras de HP no BG3
+.export HUD_Dirty_Flag

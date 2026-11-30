@@ -49,6 +49,7 @@ WING_TILE_DOWN  = $88           ; Tile ID da asa abaixada
 .import FrameCounter
 .import VaderCrab
 .import Camera_X
+.import HUD_Dirty_Flag
 
 
 .segment "CODE"
@@ -346,7 +347,11 @@ Done:
 
         ; Acabou o tempo de morte -> Transiciona para DEAD definitivo
         lda #STATE_DEAD
-        sta a:MeleeCrabStruct::State, y
+        STA a:MeleeCrabStruct::State, y
+        
+        ; Avisa o NMI para limpar o HUD caso este inimigo estivesse exibido lá
+        lda #1
+        sta HUD_Dirty_Flag
         rts
 
 @Anim:
