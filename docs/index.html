@@ -1,0 +1,73 @@
+---
+---
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Olhos Capolei</title>
+</head>
+
+<body background="bg.jpg">
+    <center>
+    <h1>Bem vindo ao nosso site do Olhos Capolei!</h1>
+    <img src="logo.png">
+    <h2>Tudo esta em construção...</h2>
+    <img src="img/constr.gif">
+    <br><br>
+
+    <!-- SEÇÃO 1: BUILDS & PLAY (Lida automaticamente do _data/builds.yml) -->
+    <h3>Ultimos progressos (Builds & Play)</h3>
+    <table border="1px" bgcolor="#ffffff">
+        <thead>
+            <tr>
+                <th>Thumb</th>
+                <th>Comment</th>
+                <th>Data</th>
+                <th>Jogar</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for item in site.data.builds %}
+            <!-- commit:{{ item.commit }} -->
+            <tr>
+                <td><img src="{{ item.thumb }}" width="200px" height="200px"></td>
+                <td>{{ item.comment }}</td>
+                <td>{{ item.date }}</td>
+                <td><a href="play.html?rom={{ item.rom }}" target="_blank">Play</a></td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    <br><hr width="60%"><br>
+
+    <!-- SEÇÃO 2: DEVLOG TÉCNICO (Lido automaticamente da pasta _posts) -->
+    <h3>Diário de Desenvolvimento (Assembly 65816 / SNES)</h3>
+    <p><i>Nota: Os textos técnicos abaixo foram estruturados com auxílio de IA a partir das sessões reais de depuração do projeto.</i></p>
+
+    <table border="1px" bgcolor="#ffffff" width="700px" cellpadding="10">
+        <thead>
+            <tr>
+                <th>Data</th>
+                <th>Aprendizado / Bug Resolvido</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for post in site.posts %}
+            <tr>
+                <td width="120px" align="center">{{ post.date | date: "%d/%m/%Y" }}</td>
+                <td>
+                    {% if post.image %}
+                        <img src="{{ post.image | relative_url }}" width="80px" align="left" style="margin-right: 10px;">
+                    {% endif %}
+                    <a href="{{ post.url | relative_url }}"><b>{{ post.title }}</b></a>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    <br><br>
+    </center>
+</body>
+</html>
