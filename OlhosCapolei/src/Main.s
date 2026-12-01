@@ -1912,9 +1912,17 @@ Finish:
 
 
 .proc UpdateBG3HUD
+        ; Nunca desenha HUD de gameplay ou Game Over enquanto estiver no Menu!
+        lda Game_State
+        cmp #GAME_STATE_PLAYING
+        bne @SkipHUDUpdate
+
         lda HUD_Dirty_Flag
         bne @RunUpdate
+
+@SkipHUDUpdate:
         rts
+
 
 @RunUpdate:
         stz HUD_Dirty_Flag
@@ -2322,4 +2330,6 @@ HUD_Dirty_Flag:     .res 1              ; 1 = NMI precisa redesenhar barras de H
 
 
 SlowMo_Counter:     .res 1          ; Contador de frames para câmera lenta na morte
+.export SlowMo_Counter
 GameOver_Shown:     .res 1          ; 1 = Texto GAME OVER já foi escrito no BG3
+.export GameOver_Shown

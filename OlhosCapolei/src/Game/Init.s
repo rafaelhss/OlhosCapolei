@@ -40,6 +40,7 @@
 .import Stage2_Sky_Color
 .import Stage_Script_Ptr
 .import HUD_Dirty_Flag, HUD_Last_Enemy_Ptr
+.import GameOver_Shown, SlowMo_Counter
 
 .import Weapon_Data_Table
 
@@ -105,6 +106,11 @@ HUD_BG3_Tiles:
         ; No InitDemo (Init.s):
         stz Camera_X
         stz Camera_X + 1
+
+        stz GameOver_Shown
+        stz SlowMo_Counter
+        stz HUD_Dirty_Flag
+
 
 
         rep #$20
