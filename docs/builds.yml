@@ -1,0 +1,11 @@
+- commit: b84d5cf
+  thumb: img/thumb21.png
+  comment: "Tem game over, escolhe fase com letras, slow motion ao morrer."
+  date: "01-12-2026 00:07"
+  rom: "capolei0112260007.smc"
+
+- commit: 999db91
+  thumb: img/thumb20.png
+  comment: "Life aparecendo com BG3"
+  date: "30-11-2026 19:47"
+  rom: "capolei3011261947.smc"
