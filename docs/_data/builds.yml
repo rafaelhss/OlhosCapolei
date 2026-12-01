@@ -1,11 +1,104 @@
-- commit: b84d5cf
-  thumb: img/thumb21.png
+- thumb: img/thumb21.png
   comment: "Tem game over, escolhe fase com letras, slow motion ao morrer."
   date: "01-12-2026 00:07"
   rom: "capolei0112260007.smc"
 
-- commit: 999db91
-  thumb: img/thumb20.png
+- thumb: img/thumb20.png
   comment: "Life aparecendo com BG3"
   date: "30-11-2026 19:47"
   rom: "capolei3011261947.smc"
+
+- thumb: img/thumb19.png
+  comment: "Inimigos que voam têm asas. Os que nao voam nao passam da tela."
+  date: "30-11-2026 08:34"
+  rom: "capolei3011260834.smc"
+
+- thumb: img/thumb18.png
+  comment: "Armas agora gerenciadas tambem por slots livres. Fase noite e fase dia."
+  date: "29-11-2026 22:53"
+  rom: "capolei2911262253.smc"
+
+- thumb: img/thumb17.png
+  comment: "Animacoes pre spawn e spawn + diretor de fase + rachadura no chao"
+  date: "26-11-2026 16:24"
+  rom: "capolei2611261624.smc"
+
+- thumb: img/thumb16.png
+  comment: "Ajustes no site. A tela rola pra direita e os inimigos perseguem."
+  date: "15-11-2026 02:48"
+  rom: "capolei1511260248.smc"
+
+- thumb: img/thumb14.png
+  comment: "Movimentação mais orgaica, aproximando legal. Falta ajustar distancia de ataque"
+  date: "09-11-2026 16:19"
+  rom: "capolei1311260045.smc"
+
+- thumb: img/thumb13.png
+  comment: "Movimentação mais legal dos enemy"
+  date: "08-11-2026 16:02"
+  rom: "capolei1211262354.smc"
+
+- thumb: img/thumb12.png
+  comment: "add outro enemy. visual ok, mas toma dano, e causa. enemy lento. muito linda essa versao"
+  date: "07-11-2026 23:56"
+  rom: "capolei0911261619.smc"
+
+- thumb: img/thumb11.png
+  comment: "abaixa que eh tiiiro. Crab sente"
+  date: "04-11-2026 22:55"
+  rom: "capolei0411262255.smc"
+
+- thumb: img/thumb10.png
+  comment: "minor bugfixes."
+  date: "03-11-2026 22:30"
+  rom: "capolei0311262230.smc"
+
+- thumb: img/thumb9.png
+  comment: "Paulada em 3 tempos"
+  date: "02-11-2026 23:12"
+  rom: "capolei0211262312.smc"
+
+- thumb: img/thumb8.png
+  comment: "versao 100% sem bug"
+  date: "31-10-2026 21:44"
+  rom: "capolei3110262144.smc"
+
+- thumb: img/thumb7.png
+  comment: "andando com os pesl"
+  date: "30-10-2026 19:23"
+  rom: "capolei3010261923.smc"
+
+- thumb: img/thumb6.png
+  comment: "versao boa no hardware. mas podia ser melhor. enfim. that is life."
+  date: "29-10-2026 12:52"
+  rom: "capolei2910261252.smc"
+
+- thumb: img/thumb5.png
+  comment: "hitbox com reaçao do menino"
+  date: "25-10-2026 16:01"
+  rom: "capolei2510261601.smc"
+
+- thumb: img/thumb4.png
+  comment: "Quando ataca, no ultimo frame, cria a hitbox. Tem rotina de debug para desenha-la na tela"
+  date: "24-10-2026 17:25"
+  rom: "capolei2410261725.smc"
+
+- thumb: img/thumb3.png
+  comment: "Animacoes funcionando prepare e attack. Falta arrumar sprites"
+  date: "23-10-2026 21:55"
+  rom: "capolei2310262155.smc"
+
+- thumb: img/thumb2.png
+  comment: "deus, obrigado. funciona no snes"
+  date: "22-10-2026 02:32"
+  rom: "capolei2210260232.smc"
+
+- thumb: img/thumb1.png
+  comment: "com pyton para gerar paleta boa a partr da ruim do yychr"
+  date: "21-10-2026 21:44"
+  rom: "capolei2110262144.smc"
+
+- thumb: img/thumb0.png
+  comment: "com pyton para gerar paleta boa a partr da ruim do yychr"
+  date: "21-10-2026 21:44"
+  rom: "capolei2110262144.smc"
