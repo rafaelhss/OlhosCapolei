@@ -9,6 +9,24 @@
 </head>
 
 <body background="bg.jpg">
+    <!-- Player Retrô MP3 -->
+<div style="background: #c0c0c0; border: 2px outset #ffffff; padding: 6px 12px; display: inline-block; margin-top: 10px; font-family: monospace;">
+    <b>🎵 Trilha Sonora:</b><br>
+    <audio id="bgMusic" src="musica.mp3" loop controls style="height: 28px; margin-top: 4px;"></audio>
+</div>
+
+<script>
+  // Inicia a música automaticamente no primeiro clique do visitante na página
+  document.addEventListener('click', function iniciarAudio() {
+    const audio = document.getElementById('bgMusic');
+    if (audio && audio.paused) {
+      audio.volume = 0.5; // Começa em 50% para não assustar o visitante
+      audio.play().catch(() => {});
+    }
+    document.removeEventListener('click', iniciarAudio);
+  });
+</script>
+
     <center>
     <h1>Bem vindo ao nosso site do Olhos Capolei!</h1>
     <img src="logo.png">
