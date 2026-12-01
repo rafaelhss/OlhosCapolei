@@ -1,6 +1,6 @@
 ---
 layout: post
-title: "Dessincronização entre Diretivas do ca65 e CPU Gerando BRK #\$00"
+title: "Dessincronização entre Diretivas do ca65 e CPU Gerando BRK #$00"
 date: 2026-11-14
 categories: snes 65816
 ---
