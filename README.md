@@ -1,5 +1,8 @@
-# OlhosCapolei
 OlhosCapolei - Frightened Boy
+# Olhos Capolei (SNES Homebrew)
+
+🕹️ **[Jogue no navegador e leia o Devlog Técnico (Assembly 65816)](https://rafaelhss.github.io/OlhosCapolei/)**
+
 
 Once there was a little boy.
 He lived in a place where bad things happened.
