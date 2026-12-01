@@ -5,7 +5,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Olhos Capolei</title>
+    <title>OLhos Capolei</title>
 </head>
 
 <body background="bg.jpg">
@@ -16,20 +16,19 @@
     <img src="img/constr.gif">
     <br><br>
 
-    <!-- SEÇÃO 1: BUILDS & PLAY (Lida automaticamente do _data/builds.yml) -->
-    <h3>Ultimos progressos (Builds & Play)</h3>
+    <!-- SEÇÃO 1: BUILDS & PLAY -->
+    <h3>Ultimos progressos</h3>
     <table border="1px" bgcolor="#ffffff">
         <thead>
             <tr>
-                <th>Thumb</th>
-                <th>Comment</th>
-                <th>Data</th>
-                <th>Jogar</th>
+                <td>Thumb</td>
+                <td>Comment</td>
+                <td>Data</td>
+                <td><a href="play.html" target="_blank">Play</a></td>
             </tr>
         </thead>
         <tbody>
         {% for item in site.data.builds %}
-            <!-- commit:{{ item.commit }} -->
             <tr>
                 <td><img src="{{ item.thumb }}" width="200px" height="200px"></td>
                 <td>{{ item.comment }}</td>
@@ -42,7 +41,7 @@
 
     <br><hr width="60%"><br>
 
-    <!-- SEÇÃO 2: DEVLOG TÉCNICO (Lido automaticamente da pasta _posts) -->
+    <!-- SEÇÃO 2: DEVLOG TÉCNICO -->
     <h3>Diário de Desenvolvimento (Assembly 65816 / SNES)</h3>
     <p><i>Nota: Os textos técnicos abaixo foram estruturados com auxílio de IA a partir das sessões reais de depuração do projeto.</i></p>
 
@@ -67,6 +66,12 @@
         {% endfor %}
         </tbody>
     </table>
+
+    <br><br>
+    <!-- RODAPÉ ORIGINAL -->
+    <img src="img/constr2.gif">
+    <br>
+    <img src="img/rodape.jpeg">
     <br><br>
     </center>
 </body>
