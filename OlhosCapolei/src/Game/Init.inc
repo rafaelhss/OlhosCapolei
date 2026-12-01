@@ -9,6 +9,7 @@ INIT_INC = 1
 .import     InitDemo
 .import     SetupDefaultMeleeStats
 .import     SetupPreSpawnMeleeStats
+.import     initBG
 ;-------------------------------------------------------------------------------
 
 .endif

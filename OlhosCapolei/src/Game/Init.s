@@ -9,6 +9,7 @@
 .export SetupDefaultMeleeStats
 .export SetupPreSpawnMeleeStats
 .export SetupWeaponStats
+.export initBG
 ;-------------------------------------------------------------------------------
 
 
@@ -72,6 +73,20 @@ HUD_BG3_Tiles:
         .byte $78,$00,$6C,$00,$66,$00,$66,$00,$66,$00,$6C,$00,$78,$00,$00,$00
         ; Tile $0C: Letra 'Y'
         .byte $66,$00,$66,$00,$3C,$00,$18,$00,$18,$00,$18,$00,$18,$00,$00,$00
+        ; Tile $0D: Letra 'G'
+        .byte $3C,$00,$66,$00,$60,$00,$6E,$00,$66,$00,$66,$00,$3E,$00,$00,$00
+        ; Tile $0E: Letra 'M'
+        .byte $63,$00,$77,$00,$7F,$00,$6B,$00,$63,$00,$63,$00,$63,$00,$00,$00
+        ; Tile $0F: Bloco Sólido Preto (Cor 2 = Bitplane 1 todo $FF)
+        .byte $00,$FF,$00,$FF,$00,$FF,$00,$FF,$00,$FF,$00,$FF,$00,$FF,$00,$FF
+         ; Tile $10: Letra 'F'
+        .byte $7E,$00,$60,$00,$60,$00,$7C,$00,$60,$00,$60,$00,$60,$00,$00,$00
+        ; Tile $11: Letra 'S'
+        .byte $3C,$00,$66,$00,$60,$00,$3C,$00,$06,$00,$66,$00,$3C,$00,$00,$00
+        ; Tile $12: Número '1'
+        .byte $18,$00,$38,$00,$18,$00,$18,$00,$18,$00,$18,$00,$7E,$00,$00,$00
+        ; Tile $13: Número '2'
+        .byte $3C,$00,$66,$00,$06,$00,$0C,$00,$30,$00,$60,$00,$7E,$00,$00,$00
 
 
 .segment "CODE"
@@ -355,7 +370,7 @@ HUD_BG3_Tiles:
         .a8
         .i16
 
-        ; --- 1. CARGA DIRETA DAS PALETAS DE BG (ÍNDICE $00 DA CGRAM) ---
+             ; --- 1. CARGA DIRETA DAS PALETAS DE BG (ÍNDICE $00 DA CGRAM) ---
         stz CGADD                       ; Começa no índice 0 da CGRAM
         ldx #0
 @LoadPalLoop:
@@ -365,7 +380,14 @@ HUD_BG3_Tiles:
         cpx #64                         ; 64 bytes (Paleta 0 e Paleta 1)
         bcc @LoadPalLoop
 
-        ; Se Current_Stage == 1 (Fase 2), pinta o céu (Cor $00) com cor de anoitecer
+        ; Pinta o céu padrão da Fase 1 (Cor $00 = Azul claro)
+        stz CGADD
+        lda #$90
+        sta CGDATA
+        lda #$F2
+        sta CGDATA
+
+        ; Se Current_Stage == 1 (Fase 2), sobrescreve o céu (Cor $00) com cor de anoitecer
         lda Current_Stage
         cmp #1
         bne @SkipNightSky
@@ -375,7 +397,6 @@ HUD_BG3_Tiles:
         lda f:Stage2_Sky_Color + 1
         sta CGDATA
 @SkipNightSky:
-
 
 
         ; --- 2. CARGA DIRETA DOS TILES DE BG PARA VRAM ($2000) ---
@@ -410,7 +431,7 @@ HUD_BG3_Tiles:
         lda f:HUD_BG3_Tiles, x
         sta VMDATAH
         inx
-        cpx #(13 * 16)                  ; 12 tiles 2bpp * 16 bytes = 192 bytes
+        cpx #(20 * 16)                  ; 20 tiles 2bpp * 16 bytes = 192 bytes
         bcc @LoadHUDTilesLoop
 
         ; Limpa o Tilemap do BG3 ($5000 a $53FF) com Tile $00 (Transparente)
@@ -424,7 +445,14 @@ HUD_BG3_Tiles:
         cpx #1024                       ; 32x32 tiles = 1024 entries
         bcc @ClearBG3Map
 
+        ; ; Limpa os Tilemaps de BG1 e BG2 ($4000 a $4FFF) antes de construir o cenário
+        ; lda #$80
+        ; sta VMAINC
+        ; ldx #$4000
+        ; stx VMADDL
 
+
+        
         ; --- 3. GERA OS MAPAS DE TELA NA VRAM ---
         jsr BuildTestBackgrounds
 

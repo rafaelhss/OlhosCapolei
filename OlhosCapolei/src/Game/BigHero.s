@@ -339,22 +339,41 @@ SkipHeroDraw:
 ;   UpdateHeroDyingState (Espelho exato de UpdateDyingState do MeleeCrab.s)
 ;-------------------------------------------------------------------------------
 .proc UpdateHeroDyingState
-        ; 1. Alterna animação de morte (Frames 0 e 1)
+        ; Desliza suavemente para trás enquanto morre (efeito arremesso)
+        lda BigHero + BigHeroStruct::Facing
+        bne @SlideRight                 ; Se olhando para esquerda (1), desliza para direita
+
+@SlideLeft:
+        rep #$20
+        .a16
+        lda BigHero + BigHeroStruct::X_Pos
+        beq @DoneSlide
+        dec BigHero + BigHeroStruct::X_Pos
+        bra @DoneSlide
+
+@SlideRight:
+        rep #$20
+        .a16
+        inc BigHero + BigHeroStruct::X_Pos
+
+@DoneSlide:
+        sep #$20
+        .a8
+
+        ; Alterna animação de morte
         dec BigHero + BigHeroStruct::Dying_Anim_Timer
         bne @CheckTotalTime
 
-        lda #10                         ; Velocidade da animação de morte
+        lda #6
         sta BigHero + BigHeroStruct::Dying_Anim_Timer
-
         lda BigHero + BigHeroStruct::Dying_Anim_Frame
         eor #$01
         sta BigHero + BigHeroStruct::Dying_Anim_Frame
 
 @CheckTotalTime:
-        ; 2. Conta tempo total até desaparecer
         inc BigHero + BigHeroStruct::Dying_Timer
         lda BigHero + BigHeroStruct::Dying_Timer
-        cmp #60                         ; 60 frames (~1 segundo) de animação de morte
+        cmp #25                         ; 25 ticks em slow-mo (~1.6s reais)
         bcc @StillDying
 
         lda #STATE_DEAD
@@ -363,6 +382,7 @@ SkipHeroDraw:
 @StillDying:
         rts
 .endproc
+
 
 ;-------------------------------------------------------------------------------
 ;   MoveBigHero

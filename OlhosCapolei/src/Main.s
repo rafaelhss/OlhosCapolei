@@ -81,20 +81,16 @@ _ResetAlign:
 .endproc
 ;-------------------------------------------------------------------------------
 
-;-------------------------------------------------------------------------------
-;   ENGINE GAME LOOP (Pipeline Limpo de Alta Performance)
-;-------------------------------------------------------------------------------
-; (Mantenha o topo, ResetHandler e as primeiras linhas do GameLoop idênticas)
-
 ; -------------------------------------------------------------------------------
 ;   ENGINE GAME LOOP (Pipeline Limpo de Alta Performance)
 ; -------------------------------------------------------------------------------
 .proc   GameLoop
         wai                     
 
- ; === INCREMENTA O CONTADOR GLOBAL DE FRAMES ===
+        ; === INCREMENTA O CONTADOR GLOBAL DE FRAMES ===
         inc FrameCounter
-   ; 1. INPUT PIPELINE
+
+        ; 1. INPUT PIPELINE
         JSR ReadJoypad1 
 
         lda Game_State
@@ -104,52 +100,66 @@ _ResetAlign:
         jmp GameLoop
 
 @RunGameplay:
-
-        ; 1.5 DIRETOR DE FASE (Spawna rachaduras conforme Camera_X avança)
-        JSR UpdateStageDirector
-        
-
-;TODO melhorar a inteligencia de respawn
-        ; LDA #00
-        ; CMP FrameCounter
-        ; bne NaoRespawn
-        ; ;so teste 
-        ; pea .loword(VaderCrab)
-        ; jsr RespawnEnemy
-        ; ply 
-        ; pea .loword(DengueCrab)
-        ; jsr RespawnEnemy
-        ; ply 
-        ; pea .loword(RapaNuiCrab)
-        ; jsr RespawnEnemy
-        ; ply 
-
-
-NaoRespawn:
-        ; 2. SESSÃO DE FÍSICA E MOVIMENTAcÃO
-
-        JSR MoveBigHero
-        ; Atualiza a posição central do herói (X em 16-bit, Y em 8-bit)
-
-
-        ; Verifica se o herói terminou a animação de morte
+        ; =====================================================================
+        ; A. SE O HERÓI MORREU (STATE_DEAD): CONGELA A TELA E MOSTRA GAME OVER
+        ; =====================================================================
         lda BigHero + BigHeroStruct::State
         cmp #STATE_DEAD
-        bne @HeroAlive
-        stz Game_State                  ; Volta para o menu (GAME_STATE_MENU)
+        bne @CheckHeroDyingSlowMo
+
+        ; Pede ao NMI para escrever "GAME OVER" no BG3 apenas uma vez
+        lda GameOver_Shown
+        bne @WaitStartOnGameOver
+        lda #1
+        sta GameOver_Shown
+        sta HUD_Dirty_Flag
+
+@WaitStartOnGameOver:
+        rep #$20
+        .a16
+        lda JOYTRIGGER1
+        bit #START_BUTTON               ; Se apertar START no Game Over, volta ao menu
+        sep #$20
+        .a8
+        beq @FreezeScreen
+        stz Game_State                  ; Volta para GAME_STATE_MENU
         jsr InitMenuScreen
         jmp GameLoop
-@HeroAlive:
 
+@FreezeScreen:
+        jmp GameLoop                    ; Congela a ação (o wai no topo espera o NMI)
 
+        ; =====================================================================
+        ; B. SE O HERÓI ESTÁ MORRENDO (STATE_DYING): CÂMERA LENTA (1/4 VELOCIDADE)
+        ; =====================================================================
+@CheckHeroDyingSlowMo:
+        cmp #STATE_DYING
+        bne @NormalGameSpeed
+
+        inc SlowMo_Counter
+        lda SlowMo_Counter
+        and #%00000011                  ; Só executa a lógica a cada 4 frames
+        beq @NormalGameSpeed
+        jmp GameLoop
+
+        ; =====================================================================
+        ; C. FLUXO NORMAL DO JOGO (Todas as suas rotinas originais intocadas)
+        ; =====================================================================
+@NormalGameSpeed:
+        ; 1.5 DIRETOR DE FASE (Spawna rachaduras conforme Camera_X avança)
+        JSR UpdateStageDirector
+
+NaoRespawn:
+        ; 2. SESSÃO DE FÍSICA E MOVIMENTAÇÃO
+        JSR MoveBigHero
+
+        ; Atualiza a posição central do herói (X em 16-bit, Y em 8-bit)
         rep #$20
         .a16
         lda BigHero + BigHeroStruct::X_Pos
-        ; sec
-        ; sbc Camera_X
         CLC
         adc #16
-        sta z:DP_HERO_CENTER_X                ; DP_TEMP_06_WORD (2 bytes) = Screen_X do herói!
+        sta z:DP_HERO_CENTER_X          ; DP_TEMP_06_WORD (2 bytes) = Screen_X do herói!
         sep #$20
         .a8
 
@@ -157,9 +167,7 @@ NaoRespawn:
         clc
         adc #32
         STA z:DP_HERO_CENTER_Y
-        
 
-        
         pea .loword(VaderCrab)
         jsr UpdateTargetSector
         ply 
@@ -171,26 +179,21 @@ NaoRespawn:
         pea .loword(DengueCrab)
         jsr UpdateTargetSector
         ply  
-        
 
-
-
-
-        ; ; --- MOVIMENTAcÃO DO VADERCRAB ---
+        ; --- MOVIMENTAÇÃO DO VADERCRAB ---
         pea .loword(VaderCrab)
         jsr MoveMeleeCrab
         ply                             ; Limpa 2 bytes da pilha (.i16 ativo)
 
-        ; --- MOVIMENTAcÃO DO DengueCRAB ---
+        ; --- MOVIMENTAÇÃO DO DENGUECRAB ---
         pea .loword(DengueCrab)
         jsr MoveMeleeCrab
         ply                             ; Limpa 2 bytes da pilha
        
-        ; ; --- MOVIMENTAcÃO DO RapaNUiCRAB ---
+        ; --- MOVIMENTAÇÃO DO RAPANUICRAB ---
         pea .loword(RapaNuiCrab)
         jsr MoveMeleeCrab
         ply                             ; Limpa 2 bytes da pilha
-
 
         ldy #.loword(WeaponA)
         jsr UpdateProjectiles
@@ -210,12 +213,10 @@ NaoRespawn:
         jsr MoveBullet
         jsr MoveBullet2
 
-
         ; 3. FILTRO DE COLISÕES & REGRAS DE GAMEPLAY
         jsr ApplyEdgeCollisions
 
-
-        ; --- DETECcÃO DE DANO AO HERÓI PARAMETRIZADA VIA PILHA ---
+        ; --- DETECÇÃO DE DANO AO HERÓI PARAMETRIZADA VIA PILHA ---
         pea .loword(VaderCrab)
         jsr ApplyDamageToHero
         ply                             ; Limpa 2 bytes da pilha
@@ -228,26 +229,20 @@ NaoRespawn:
         jsr ApplyDamageToHero
         ply                             ; Limpa 2 bytes da pilha
 
-
-
-        
         ; === TESTES CONTRA O VADERCRAB ===
         ldy #.loword(VaderCrab)
         sty z:DP_ENEMY_STRUCT_PTR       ; Salva o alvo atual na Direct Page!
         
-        ; Checa colisões de pedradas (Slots A..E) contra o Vader
         .repeat 5, I
             ldy #.loword(.ident(.sprintf("Weapon%c", $41 + I)))
             jsr ApplyWeaponCollisions
         .endrepeat
         
-        ; Checa colisões de porretadas (Slots A..E) contra o Vader
         .repeat 5, I
             ldy #.loword(.ident(.sprintf("Weapon%c", $41 + I)))
             jsr ApplyMeleeWeaponCollisions
         .endrepeat
 
-        ; --- CHECA COLISÃO DE BALAS/TIROS ---
         pea .loword(VaderCrab)
         jsr ApplyBulletCollisions
         ply
@@ -255,19 +250,15 @@ NaoRespawn:
         jsr ApplyBullet2Collisions
         ply
 
-
-
-        ; === TESTES CONTRA O DengueCRAB ===
+        ; === TESTES CONTRA O DENGUECRAB ===
         ldy #.loword(DengueCrab)
         sty z:DP_ENEMY_STRUCT_PTR       ; Muda o alvo atual na Direct Page!
         
-        ; Checa colisões de pedradas (Slots A..E) contra o Dengue
         .repeat 5, I
             ldy #.loword(.ident(.sprintf("Weapon%c", $41 + I)))
             jsr ApplyWeaponCollisions
         .endrepeat
         
-        ; Checa colisões de porretadas (Slots A..E) contra o Dengue
         .repeat 5, I
             ldy #.loword(.ident(.sprintf("Weapon%c", $41 + I)))
             jsr ApplyMeleeWeaponCollisions
@@ -279,19 +270,16 @@ NaoRespawn:
         pea .loword(DengueCrab)
         jsr ApplyBullet2Collisions
         ply
-        
 
-        ; === TESTES CONTRA O RapaNuiCrab ===
+        ; === TESTES CONTRA O RAPANUICRAB ===
         LDY #.loword(RapaNuiCrab)
         sty z:DP_ENEMY_STRUCT_PTR       ; Muda o alvo atual na Direct Page!
         
-        ; Checa colisões de pedradas (Slots A..E) contra o Dengue
         .repeat 5, I
             ldy #.loword(.ident(.sprintf("Weapon%c", $41 + I)))
             jsr ApplyWeaponCollisions
         .endrepeat
         
-        ; Checa colisões de porretadas (Slots A..E) contra o Dengue
         .repeat 5, I
             ldy #.loword(.ident(.sprintf("Weapon%c", $41 + I)))
             jsr ApplyMeleeWeaponCollisions
@@ -303,61 +291,37 @@ NaoRespawn:
         pea .loword(RapaNuiCrab)
         jsr ApplyBullet2Collisions
         ply
-        
 
-
-        ; 4. SISTEMA DE RENDERIZAcÃO FINAL
+        ; 4. SISTEMA DE RENDERIZAÇÃO FINAL
         ldx #$0000     
 
-        
-        ;  JSR drawHeroCenterDebug
-        ; ; JSR drawHeroHitBoxDebug
-        ; ; ;JSR DrawDengueHitboxDebug
-        ; ; jsr DrawHitboxDebug
-        ;  JSR DrawtargetEnemyXYDebug
-        ; ; jsr drawDengueXYDebug
-        ; JSR drawVaderXYDebug
-        ; jsr drawDP_ENEMY_DRAW_XYDebug
-        ; ; ;jsr DrawDengueAttackSectorDebug
-        ; ;jsr logEnemyXYonMemory
-        
-        
-   
         jsr DrawBullet
         jsr DrawBullet2
-
 
         lda BigHero + BigHeroStruct::Current_Weapon_ID
         cmp #WEAPON_ID_UNARMED
         beq DrawHeroOverWeapons
-
-        
         bra Draweapons
 
- DrawHeroOverWeapons:  
+DrawHeroOverWeapons:  
         jsr DrawBigHero          
         bra Draweapons
 
 Draweapons:
-
-        ldy #.loword(WeaponA)            ; Garante que aponta para a WeaponA padrão
+        ldy #.loword(WeaponA)
         jsr DrawDroppedWeapon     
         
-        ldy #.loword(WeaponB)     ; Passa o endereco de WRAM da WeaponB por parâmetro
-        jsr DrawDroppedWeapon     ; Desenha reutilizando o mesmo código!
+        ldy #.loword(WeaponB)
+        jsr DrawDroppedWeapon     
 
-        ldy #.loword(WeaponC)     ; Passa o endereco de WRAM da WeaponC por parâmetro
-        jsr DrawDroppedWeapon     ; Desenha reutilizando o mesmo código!
+        ldy #.loword(WeaponC)
+        jsr DrawDroppedWeapon     
 
-        ldy #.loword(WeaponD)     ; Passa o endereco de WRAM da WeaponC por parâmetro
-        jsr DrawDroppedWeapon     ; Desenha reutilizando o mesmo código!
+        ldy #.loword(WeaponD)
+        jsr DrawDroppedWeapon     
 
-
-        ldy #.loword(WeaponE)     ; Passa o endereco de WRAM da WeaponC por parâmetro
-        jsr DrawDroppedWeapon     ; Desenha reutilizando o mesmo código!
-        ;lda z:$00
-        ;eor #$40                        
-        ;sta z:$00
+        ldy #.loword(WeaponE)
+        jsr DrawDroppedWeapon     
 
         lda BigHero + BigHeroStruct::Current_Weapon_ID
         cmp #WEAPON_ID_UNARMED
@@ -366,30 +330,22 @@ Draweapons:
         jsr DrawBigHero          
         
 Finish:
-
-
-
-; TODO Decidir a ordem com base no Y para nao ficar estranho a nocao de 3d
-     ; --- RENDERIZAcÃO DO VADERCRAB ---
-        pea .loword(VaderCrab)          ; Empilha o endereco de 16-bit diretamente (Y fica livre!)
+        ; --- RENDERIZAÇÃO DO VADERCRAB ---
+        pea .loword(VaderCrab)
         jsr DrawMeleeCrab
-        ply                     ; Tentativa Param: reset stack pointer
+        ply
 
-
-        ; --- RENDERIZAcÃO DO VADERCRAB ---
-        pea .loword(DengueCrab)          ; Empilha o endereco de 16-bit diretamente (Y fica livre!)
+        ; --- RENDERIZAÇÃO DO DENGUECRAB ---
+        pea .loword(DengueCrab)
         jsr DrawMeleeCrab
-        ply                     ; Tentativa Param: reset stack pointer
+        ply
 
-
-        ; --- RENDERIZAcÃO DO VADERCRAB ---
-        pea .loword(RapaNuiCrab)          ; Empilha o endereco de 16-bit diretamente (Y fica livre!)
+        ; --- RENDERIZAÇÃO DO RAPANUICRAB ---
+        pea .loword(RapaNuiCrab)
         jsr DrawMeleeCrab
-        ply                     ; Tentativa Param: reset stack pointer
+        ply
 
-
-        JSR DrawHUDPortraits ;mostra os life la em cima usando bg3
-
+        JSR DrawHUDPortraits            ; Mostra os retratos lá em cima na OAM
 
 @LimpezaFantasmas:
         cpx #512                        ; Chegou no fim da tabela de 128 sprites?
@@ -404,10 +360,8 @@ Finish:
         bra @LimpezaFantasmas
 
 @TerminouLimpeza:
-
         jmp GameLoop
 .endproc
-
 ;-------------------------------------------------------------------------------
 ;   ApplyBulletCollisions (Leitura de Direct Page Direta)
 ;-------------------------------------------------------------------------------
@@ -1254,181 +1208,229 @@ Finish:
 .proc InitMenuScreen
         sep #$20
         .a8
-        lda #$8F
-        sta INIDISP                     ; Desliga tela (Force Blank)
+        rep #$10
+        .i16
 
-        jsr ClearOAMRAM
-        ; Pinta o fundo (Cor $00) de azul-petróleo escuro para diferenciar do jogo
-        stz CGADD
-        lda #$20
-        sta CGDATA
-        lda #$14
-        sta CGDATA
+        lda #$80                        ; Forced Blank (desliga a tela para mexer na VRAM/CGRAM)
+        sta INIDISP
 
-        ; Carrega a paleta dos sprites ($80) para desenhar o cursor de seleção
+        ; --- LIMPA O TILEMAP DO BG3 ($5000 a $53FF) ---
         lda #$80
-        sta CGADD
-        ldx #0
-@PalLoop:
-        lda f:ColorData, x
-        sta CGDATA
-        inx
-        cpx #32
-        bcc @PalLoop
+        sta VMAINC
+        ldx #$5000
+        stx VMADDL
 
-        ; Carrega os sprites básicos na VRAM ($0000) para ter ícones no menu
-        tsx
-        pea $0000
-        pea SpriteData
+        ldx #0
+@ClearBG3MenuLoop:
+        stz VMDATAL
+        stz VMDATAH
+        inx
+        cpx #1024                       ; 32x32 tiles = 1024 entries
+        bcc @ClearBG3MenuLoop
+
+        ; Reseta flags de Game Over, Slow-Mo e HUD
+        stz GameOver_Shown
+        stz SlowMo_Counter
+        stz HUD_Dirty_Flag
+        stz Current_Stage
+
         rep #$20
         .a16
-        lda #$2000
-        pha
+        lda #$FFFF
+        sta HUD_Last_Enemy_Ptr
         sep #$20
         .a8
-        jsr LoadVRAM
-        txs
 
-        lda #%01100000                  ; Sprites 16x16 e 32x32
-        sta OBJSEL
-        lda #$10                        ; Ativa apenas camada de Sprites (OBJ)
+        ; --- CONFIGURA BG3 + OBJ PARA A TELA DE MENU ---
+        lda #$09                        ; Mode 1 + BG3 Priority
+        sta BGMODE
+        lda #$50                        ; Tilemap BG3 em $5000
+        sta BG3SC
+        lda #$06                        ; Tiles BG3 em $6000
+        sta BG34NBA
+        stz BG3HOFS
+        stz BG3HOFS
+        stz BG3VOFS
+        stz BG3VOFS
+
+        ; --- PALETA DO MENU (Cor 0 = Azul escuro de fundo, Cor 1 = Amarelo/Ouro do texto) ---
+        stz CGADD
+        lda #$00                        ; Fundo azul escuro ($3000)
+        sta CGDATA
+        lda #$30
+        sta CGDATA
+
+        lda #$FF                        ; Cor 1 do BG3: Amarelo claro ($03FF)
+        sta CGDATA
+        lda #$03
+        sta CGDATA
+
+        ; --- ESCREVE "FASE 1" NA LINHA 12, COLUNA 13 ($518D) ---
+        ldx #$518D
+        stx VMADDL
+
+        lda #$10                        ; 'F'
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+        lda #$08                        ; 'A'
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+        lda #$11                        ; 'S'
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+        lda #$04                        ; 'E'
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+        stz VMDATAL                     ; ' ' (espaço transparente)
+        stz VMDATAH
+        lda #$12                        ; '1'
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+
+        ; --- ESCREVE "FASE 2" NA LINHA 15, COLUNA 13 ($51ED) ---
+        ldx #$51ED
+        stx VMADDL
+
+        lda #$10                        ; 'F'
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+        lda #$08                        ; 'A'
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+        lda #$11                        ; 'S'
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+        lda #$04                        ; 'E'
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+        stz VMDATAL                     ; ' ' (espaço transparente)
+        stz VMDATAH
+        lda #$13                        ; '2'
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+
+        ; --- ATIVA APENAS OBJ ($10) + BG3 ($04) = $14 NO MENU ---
+        lda #$14
         sta TM
 
-        lda #$0F                        ; Liga a tela!
+        lda #$0F                        ; Liga a tela com brilho máximo
         sta INIDISP
         rts
 .endproc
 
-; =============================================================================
-; UpdateMenu: Alterna entre Fase 1 (Up) e Fase 2 (Down) e inicia com Start
-; =============================================================================
 .proc UpdateMenu
-        ; --- Checa UP / DOWN no JOYTRIGGER1 (16-bit) ---
+        sep #$20
+        .a8
+        rep #$10
+        .i16
+
+        ; --- 1. LEITURA DE CONTROLE PARA ALTERNAR ENTRE FASE 1 (0) E FASE 2 (1) ---
         rep #$20
         .a16
         lda JOYTRIGGER1
-        bit #UP_BUTTON
-        beq @CheckDown
+        bit #(UP_BUTTON | DOWN_BUTTON)
+        beq @CheckStartMenu
         sep #$20
         .a8
-        stz Current_Stage               ; Seleciona Fase 1 (0)
-        bra @CheckStart
+        lda Current_Stage
+        eor #$01                        ; Alterna entre 0 (Fase 1) e 1 (Fase 2)
+        sta Current_Stage
+        bra @DrawMenuCursor
 
-@CheckDown:
-        rep #$20
-        .a16
-        bit #DOWN_BUTTON
-        beq @CheckStart16
-        sep #$20
-        .a8
-        lda #1
-        sta Current_Stage               ; Seleciona Fase 2 (1)
-        bra @CheckStart
-
-@CheckStart16:
-        sep #$20
-        .a8
-
-@CheckStart:
+@CheckStartMenu:
         rep #$20
         .a16
         lda JOYTRIGGER1
         bit #START_BUTTON
         sep #$20
         .a8
-        beq @DrawMenuSprites
+        beq @DrawMenuCursor
 
-        ; --- START PRESSIONADO: INICIA A FASE ESCOLHIDA! ---
-        stz NMITIMEN                    ; ◄ Desliga NMI para não interromper o load da VRAM!
-        lda #$8F
-        sta INIDISP                     ; Desliga a tela antes de recarregar VRAM/CGRAM
-        jsr ClearVRAM
-        jsr ClearOAMRAM
-        jsr InitDemo                    ; Carrega a fase baseada em Current_Stage!
+        ; --- APERTOU START: DESLIGA TELA E NMI ANTES DE REINICIALIZAR A FASE ---
+        lda #$80                        ; Forced Blank (desliga a tela)
+        sta INIDISP
+        stz NMITIMEN                    ; DESLIGA O NMI para não interromper o InitDemo!
+
         lda #GAME_STATE_PLAYING
         sta Game_State
-        LDA #$81
-        sta NMITIMEN                    ; ◄ Religa NMI + Auto-joypad!
+        jsr InitDemo                    ; InitDemo já liga INIDISP=$0F e NMITIMEN=$81 no final!
+
+        lda #1
+        sta HUD_Dirty_Flag              ; Pede ao próximo NMI para desenhar "BOY" e a barra!
         rts
 
-@DrawMenuSprites:
-        ; Limpa OAMMIRROR antes de desenhar
-        ldx #0
-@ClearOAM:
+
+        ; --- 2. DESENHA APENAS O CURSOR (CABEÇA DO BIGHERO) NA OAM ---
+@DrawMenuCursor:
+        sep #$20
+        .a8
+        ldx #0                          ; Ponteiro OAM = 0
+
+        ; Calcula Y do cursor conforme a opção selecionada:
+        ; FASE 1 (Linha 12 * 8 = 96 -> Y = 92) | FASE 2 (Linha 15 * 8 = 120 -> Y = 116)
+        lda Current_Stage
+        beq @CursorFase1
+        lda #116
+        bra @SetCursorY
+@CursorFase1:
+        lda #92
+@SetCursorY:
+        sta z:DP_TEMP_00                ; Salva Y do cursor
+
+        ; Metade esquerda da cabeça do BigHero (Tile $00, X = 68)
+        lda #68
+        sta OAMMIRROR, x
+        inx
+        lda z:DP_TEMP_00
+        sta OAMMIRROR, x
+        inx
+        lda #$00                        ; Tile esquerdo da cabeça
+        sta OAMMIRROR, x
+        inx
+        lda #$30                        ; Paleta 0, Prioridade 3
+        sta OAMMIRROR, x
+        inx
+
+        ; Metade direita da cabeça do BigHero (Tile $02, X = 84)
+        lda #84
+        sta OAMMIRROR, x
+        inx
+        lda z:DP_TEMP_00
+        sta OAMMIRROR, x
+        inx
+        lda #$02                        ; Tile direito da cabeça
+        sta OAMMIRROR, x
+        inx
+        lda #$30                        ; Paleta 0, Prioridade 3
+        sta OAMMIRROR, x
+        inx
+
+        ; Esconde o restante dos 128 sprites da OAM
+@HideMenuUnusedOAM:
+        cpx #512
+        bcs @DoneMenu
         inx
         lda #$E0
         sta OAMMIRROR, x
         inx
         inx
         inx
-        cpx #512
-        bcc @ClearOAM
+        bra @HideMenuUnusedOAM
 
-        ; Desenha 1 ícone para Fase 1 (Y = 80) e 2 ícones para Fase 2 (Y = 120)
-        ldx #0
-        ; Ícone Fase 1 (X = 110, Y = 80)
-        lda #110
-        sta OAMMIRROR, x
-        inx
-        lda #80
-        sta OAMMIRROR, x
-        inx
-        lda #$0E                        ; Tile do indicador (ex: bola/HP)
-        sta OAMMIRROR, x
-        inx
-        lda #$31
-        sta OAMMIRROR, x
-        inx
-
-        ; Ícone Fase 2 - Primeiro (X = 110, Y = 120)
-        lda #110
-        sta OAMMIRROR, x
-        inx
-        lda #120
-        sta OAMMIRROR, x
-        inx
-        lda #$0E
-        sta OAMMIRROR, x
-        inx
-        lda #$31
-        sta OAMMIRROR, x
-        inx
-
-        ; Ícone Fase 2 - Segundo (X = 126, Y = 120)
-        lda #126
-        sta OAMMIRROR, x
-        inx
-        lda #120
-        sta OAMMIRROR, x
-        inx
-        lda #$0E
-        sta OAMMIRROR, x
-        inx
-        lda #$31
-        sta OAMMIRROR, x
-        inx
-
-        ; Cursor seletor (X = 88, Y = 80 se Fase 1, ou Y = 120 se Fase 2)
-        lda #88
-        sta OAMMIRROR, x
-        inx
-        lda Current_Stage
-        bne @CursorStage2
-        lda #80
-        bra @WriteCursorY
-@CursorStage2:
-        lda #120
-@WriteCursorY:
-        sta OAMMIRROR, x
-        inx
-        lda #$84                        ; Tile da bala/seta apontando para a fase
-        sta OAMMIRROR, x
-        inx
-        lda #$31
-        sta OAMMIRROR, x
-        inx
+@DoneMenu:
         rts
 .endproc
+
 
 
 
@@ -1929,15 +1931,23 @@ Finish:
         ; Escreve "BOY " (Tiles $09, $06, $0C, $00)
         lda #$09                        ; 'B'
         sta VMDATAL
-        stz VMDATAH
+        LDA #$20
+sta VMDATAH
+
         lda #$06                        ; 'O'
         sta VMDATAL
-        stz VMDATAH
+        LDA #$20
+sta VMDATAH
+
         lda #$0C                        ; 'Y'
         sta VMDATAL
-        stz VMDATAH
+        LDA #$20
+sta VMDATAH
+
         stz VMDATAL                     ; Espaço transparente ($00)
-        stz VMDATAH
+        LDA #$20
+sta VMDATAH
+
         
 
         ; Linha 3, Coluna 5 do Tilemap BG3 -> $5000 + (3 * 32) + 5 = $5065
@@ -1955,7 +1965,9 @@ Finish:
         lda #$01                        ; Tile $01 = Bloco Cheio
 @WriteHeroBlock:
         sta VMDATAL
-        stz VMDATAH
+        LDA #$20
+sta VMDATAH
+
         iny
         cpy #8
         bcc @HeroBarLoop
@@ -1998,53 +2010,83 @@ Finish:
 @NameVader:                             ; "VADER" ($0A, $08, $0B, $04, $05)
         lda #$0A
         sta VMDATAL
-        stz VMDATAH
+        LDA #$20
+sta VMDATAH
+
         lda #$08
         sta VMDATAL
-        stz VMDATAH
+        LDA #$20
+sta VMDATAH
+
         lda #$0B
         sta VMDATAL
-        stz VMDATAH
+        LDA #$20
+sta VMDATAH
+
         lda #$04
         sta VMDATAL
-        stz VMDATAH
+        LDA #$20
+sta VMDATAH
+
         lda #$05
         sta VMDATAL
-        stz VMDATAH
+        LDA #$20
+sta VMDATAH
+
         bra @DrawEnemyBar
 
 @NameDengue:                            ; "DENG" ($0B, $04, $06, $07 - usa letras disponíveis)
         lda #$0B
         sta VMDATAL
-        stz VMDATAH
+        LDA #$20
+sta VMDATAH
+
         lda #$04
         sta VMDATAL
-        stz VMDATAH
+        LDA #$20
+sta VMDATAH
+
         lda #$07
         sta VMDATAL
-        stz VMDATAH
+        LDA #$20
+sta VMDATAH
+
         lda #$05
         sta VMDATAL
-        stz VMDATAH
+        LDA #$20
+sta VMDATAH
+
         stz VMDATAL
-        stz VMDATAH
+        LDA #$20
+sta VMDATAH
+
         bra @DrawEnemyBar
 
 @NameRapa:                              ; "RAPA " ($05, $08, $03, $08, $00)
         lda #$05
         sta VMDATAL
-        stz VMDATAH
+        LDA #$20
+sta VMDATAH
+
         lda #$08
         sta VMDATAL
-        stz VMDATAH
+        LDA #$20
+sta VMDATAH
+
         lda #$07
         sta VMDATAL
-        stz VMDATAH
+        LDA #$20
+sta VMDATAH
+
         lda #$08
         sta VMDATAL
-        stz VMDATAH
+        LDA #$20
+sta VMDATAH
+
         stz VMDATAL
-        stz VMDATAH
+        LDA #$20
+sta VMDATAH
+
 
 @DrawEnemyBar:
         ; Linha 3, Coluna 20 -> $5000 + (3 * 32) + 20 = $5074
@@ -2065,17 +2107,18 @@ Finish:
         lda #$01                        ; Bloco Cheio
 @WriteEnemyBlock:
         sta VMDATAL
-        stz VMDATAH
+        LDA #$20
+sta VMDATAH
+
         iny
         cpy #4
         bcc @EnemyBarLoop
-        rts
+        bra @CheckGameOverText          ; <--- Vai checar se precisa escrever GAME OVER
 
 @ClearEnemyHUD:
         sep #$20
         .a8
 @ClearEnemyHUD8:
-        ; Apaga texto (Linha 2, Coluna 20) e barra (Linha 3, Coluna 20) com tile $00
         rep #$20
         .a16
         lda #$FFFF
@@ -2087,7 +2130,9 @@ Finish:
         ldy #0
 @ClearLine1:
         stz VMDATAL
-        stz VMDATAH
+        LDA #$20
+sta VMDATAH
+
         iny
         cpy #6
         bcc @ClearLine1
@@ -2097,10 +2142,116 @@ Finish:
         ldy #0
 @ClearLine2:
         stz VMDATAL
-        stz VMDATAH
+        LDA #$20
+sta VMDATAH
+
         iny
         cpy #6
         bcc @ClearLine2
+
+          ; =====================================================================
+        ; 3. FAIXA PRETA + TEXTO "GAME OVER" NO CENTRO DA TELA
+        ; =====================================================================
+@CheckGameOverText:
+        lda GameOver_Shown
+        bne @DrawGameOverBanner
+        jmp @EndUpdateHUD
+
+@DrawGameOverBanner:
+        ; --- LINHA SUPERIOR DA FAIXA PRETA (Linha 13, Colunas 9..22) ---
+        ldx #$51A9
+        stx VMADDL
+        ldy #0
+@TopBlackRow:
+        lda #$0F                        ; Bloco preto sólido
+        sta VMDATAL
+        lda #$20                        ; Prioridade máxima
+        sta VMDATAH
+        iny
+        cpy #14
+        bcc @TopBlackRow
+
+        ; --- LINHA CENTRAL COM "GAME OVER" (Linha 14, Colunas 9..22) ---
+        ldx #$51C9
+        stx VMADDL
+
+        ; 2 blocos pretos à esquerda
+        lda #$0F
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+        lda #$0F
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+
+        ; "GAME"
+        lda #$0D                        ; 'G'
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+        lda #$08                        ; 'A'
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+        lda #$0E                        ; 'M'
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+        lda #$04                        ; 'E'
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+
+        ; Espaço preto no meio (' ')
+        lda #$0F                        ; Bloco preto no lugar do espaço transparente!
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+
+        ; "OVER"
+        lda #$06                        ; 'O'
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+        lda #$0A                        ; 'V'
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+        lda #$04                        ; 'E'
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+        lda #$05                        ; 'R'
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+
+        ; 3 blocos pretos à direita
+        ldy #0
+@RightBlackPad:
+        lda #$0F
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+        iny
+        cpy #3
+        bcc @RightBlackPad
+
+        ; --- LINHA INFERIOR DA FAIXA PRETA (Linha 15, Colunas 9..22) ---
+        ldx #$51E9
+        stx VMADDL
+        ldy #0
+@BottomBlackRow:
+        lda #$0F                        ; Bloco preto sólido
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+        iny
+        cpy #14
+        bcc @BottomBlackRow
+
+@EndUpdateHUD:
         rts
 .endproc
 
@@ -2168,3 +2319,7 @@ HUD_Last_Enemy_Ptr: .res 2              ; Ponteiro ($FFFF = nenhum inimigo ating
 .export HUD_Last_Enemy_Ptr
 HUD_Dirty_Flag:     .res 1              ; 1 = NMI precisa redesenhar barras de HP no BG3
 .export HUD_Dirty_Flag
+
+
+SlowMo_Counter:     .res 1          ; Contador de frames para câmera lenta na morte
+GameOver_Shown:     .res 1          ; 1 = Texto GAME OVER já foi escrito no BG3
