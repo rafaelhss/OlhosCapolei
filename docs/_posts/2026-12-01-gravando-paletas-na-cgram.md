@@ -1,6 +1,6 @@
 ---
 layout: post
-title: "Gravando cores na CGRAM com os registradores \$2121 e \$2122"
+title: "Gravando cores na CGRAM com os registradores $2121 e $2122"
 date: 2026-12-01
 categories: snes 65816
 ---
