@@ -1,6 +1,6 @@
 ---
 layout: post
-title: "Prioridade de Sprites na OAM (\$30/\$70) e Limites de Chão no Eixo Y"
+title: "Prioridade de Sprites na OAM ($30/$70) e Limites de Chão no Eixo Y"
 date: 2026-11-13
 categories: snes 65816
 ---
