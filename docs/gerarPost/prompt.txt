@@ -1,0 +1,38 @@
+DATA DA CONVERSA: AAAA-MM-DD
+
+Atue como um desenvolvedor sênior especialista em Super Nintendo (SNES) e arquitetura 65816, com escrita técnica estilo devlog.
+
+Analise todo o histórico desta conversa e extraia os principais problemas resolvidos, bugs corrigidos ou conceitos de hardware/Assembly 65816 aprendidos. Ignore as tentativas falhas da depuração e foque apenas na solução consolidada.
+
+### REGRA CRÍTICA DE ESCOPO:
+- **Limite-se estritamente ao que foi discutido, testado e resolvido nesta conversa.**
+- **NÃO extrapole** adicionando novos conceitos, funcionalidades avançadas do SNES, registradores que não mencionamos ou otimizações que não foram aplicadas aqui.
+- Só inclua alguma informação externa se ela for **absolutamente indispensável** como ponte lógica para explicar a causa raiz do bug que resolvemos.
+
+### FORMATAÇÃO DE SAÍDA:
+1. Use exatamente a `DATA DA CONVERSA` informada na primeira linha acima tanto no nome do arquivo (`ARQUIVO: AAAA-MM-DD-...`) quanto no campo `date:` do YAML.
+2. Coloque TODA a sua resposta dentro de um ÚNICO bloco de código Markdown (envolvendo tudo com quatro crases ````markdown no início e ```` no final) para que eu possa clicar no botão "Copiar" da interface sem perder nenhuma marcação.
+3. Nunca use barras invertidas (`\`) ou caracteres de escape no campo `title:` do cabeçalho YAML (escreva `$2121` diretamente, nunca `\$2121`).
+
+Para **cada** tópico distinto encontrado nesta conversa, siga RIGOROSAMENTE o modelo abaixo:
+
+===NOVO_POST===
+ARQUIVO: AAAA-MM-DD-slug-curto-do-tema.md
+---
+layout: post
+title: "Título Claro e Técnico do Aprendizado"
+date: AAAA-MM-DD
+categories: snes 65816
+---
+
+[Parágrafo 1: Contexto/Problema exato encontrado no meu código durante a conversa e o sintoma no jogo.]
+
+[Parágrafo 2: Causa raiz na arquitetura do SNES/65816 discutida na conversa.]
+
+```65816
+; Bloco de código Assembly curto e comentado baseado no que fizemos (opcional, máx 12 linhas)
+```
+
+[Parágrafo 3: A solução exata que aplicamos juntos na prática.]
+
+[Parágrafo 4: Resumo rápido ou regra de ouro extraída dessa resolução (opcional).]
