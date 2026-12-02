@@ -1622,6 +1622,164 @@ Finish:
 .endproc
 
 
+.MACRO DRAW_ENEMY_HURTBOX_DEBUG enemy_addr
+    .local @SkipAll, @SkipSprite1, @CheckSprite2, @DoneMacro
+
+    ; Não desenha se o inimigo estiver morto (STATE_DEAD)
+    lda enemy_addr + MeleeCrabStruct::State
+    cmp #STATE_DEAD
+    beq @SkipAll
+
+    ; --- SPRITE 1 (X1, Y1) ---
+    rep #$20
+    .a16
+    lda enemy_addr + MeleeCrabStruct::Hurtbox_X1
+    sec
+    sbc Camera_X                        ; Converte World_X -> Screen_X
+    sta z:DP_TEMP_00
+    and #$FF00                          ; Verifica se está dentro de 0..255
+    bne @SkipSprite1                    ; Se estiver fora da tela, pula
+
+    sep #$20
+    .a8
+    lda z:DP_TEMP_00
+    sta a:OAMMIRROR, X
+    inx
+    lda enemy_addr + MeleeCrabStruct::Hurtbox_Y1
+    sta a:OAMMIRROR, X
+    inx
+    lda #$88
+    sta a:OAMMIRROR, X
+    inx
+    lda #$30
+    sta a:OAMMIRROR, X
+    inx
+    bra @CheckSprite2
+
+@SkipSprite1:
+    sep #$20
+    .a8
+
+@CheckSprite2:
+    ; --- SPRITE 2 (X2, Y2) ---
+    rep #$20
+    .a16
+    lda enemy_addr + MeleeCrabStruct::Hurtbox_X2
+    sec
+    sbc Camera_X                        ; Converte World_X -> Screen_X
+    sta z:DP_TEMP_00
+    and #$FF00
+    bne @DoneMacro
+
+    sep #$20
+    .a8
+    lda z:DP_TEMP_00
+    sta a:OAMMIRROR, X
+    inx
+    lda enemy_addr + MeleeCrabStruct::Hurtbox_Y2
+    sta a:OAMMIRROR, X
+    inx
+    lda #$88
+    sta a:OAMMIRROR, X
+    inx
+    lda #$30
+    sta a:OAMMIRROR, X
+    inx
+    bra @SkipAll
+
+@DoneMacro:
+    sep #$20
+    .a8
+@SkipAll:
+.endmacro
+
+.proc DrawHurtboxDebug
+    DRAW_ENEMY_HURTBOX_DEBUG VaderCrab
+    DRAW_ENEMY_HURTBOX_DEBUG DengueCrab
+    DRAW_ENEMY_HURTBOX_DEBUG RapaNuiCrab
+    rts
+.endproc
+
+.MACRO DRAW_HITBOX_DEBUG weapon_addr
+    .local @SkipAll, @SkipSprite1, @CheckSprite2, @DoneMacro
+
+    ; Só desenha se a hitbox desta arma estiver ativa no frame atual!
+;     lda weapon_addr + WeaponStruct::Hitbox_Active
+;     beq @SkipAll
+
+    ; --- SPRITE 1 (X1, Y1) ---
+    rep #$20
+    .a16
+    lda weapon_addr + WeaponStruct::Hitbox_X1
+    sec
+    sbc Camera_X                        ; Converte World_X -> Screen_X
+    sta z:DP_TEMP_00
+    and #$FF00                          ; Verifica se está entre 0 e 255
+    bne @SkipSprite1                    ; Se saiu da tela, pula este ponto
+
+    sep #$20
+    .a8
+    lda z:DP_TEMP_00
+    sta a:OAMMIRROR, X
+    inx
+    lda weapon_addr + WeaponStruct::Hitbox_Y1
+    sta a:OAMMIRROR, X
+    inx
+    lda #$88
+    sta a:OAMMIRROR, X
+    inx
+    lda #$30
+    sta a:OAMMIRROR, X
+    inx
+    bra @CheckSprite2
+
+@SkipSprite1:
+    sep #$20
+    .a8
+
+@CheckSprite2:
+    ; --- SPRITE 2 (X2, Y2) ---
+    rep #$20
+    .a16
+    lda weapon_addr + WeaponStruct::Hitbox_X2
+    sec
+    sbc Camera_X                        ; Converte World_X -> Screen_X
+    sta z:DP_TEMP_00
+    and #$FF00
+    bne @DoneMacro
+
+    sep #$20
+    .a8
+    lda z:DP_TEMP_00
+    sta a:OAMMIRROR, X
+    inx
+    lda weapon_addr + WeaponStruct::Hitbox_Y2
+    sta a:OAMMIRROR, X
+    inx
+    lda #$88
+    sta a:OAMMIRROR, X
+    inx
+    lda #$30
+    sta a:OAMMIRROR, X
+    inx
+    bra @SkipAll
+
+@DoneMacro:
+    sep #$20
+    .a8
+@SkipAll:
+.endmacro
+
+.proc DrawWeaponHitboxDebug
+    DRAW_HITBOX_DEBUG WeaponA
+    DRAW_HITBOX_DEBUG WeaponB
+    DRAW_HITBOX_DEBUG WeaponC
+    DRAW_HITBOX_DEBUG WeaponD
+    DRAW_HITBOX_DEBUG WeaponE
+    rts
+.endproc
+
+
 .proc DrawDengueHitboxDebug
         lda DengueCrab + MeleeCrabStruct::Hitbox_X1
         sta a:OAMMIRROR, X
