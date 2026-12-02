@@ -740,7 +740,7 @@ Draw:
         beq @SingleDefaultAttributes
 
 @SingleApplyFlip:
-        lda #$00                         ; Página 1 da VRAM
+        lda #$30                         ; Página 1 da VRAM
         eor #$40                         ; Injeta H-Flip via Hardware (Bit 6)
         sta OAMMIRROR, x
         inx

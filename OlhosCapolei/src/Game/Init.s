@@ -278,12 +278,12 @@ HUD_BG3_Tiles:
         ; BigHero X_Pos = 20 (16-bit)
         rep #$20
         .a16
-        lda #64
+        lda #364
         sta Bullet + BulletStruct::X_Pos
         sep #$20
         .a8
         
-        lda #100                        ; Nasce em uma altura boa de chão (eixo Z)
+        lda #250                        ; Nasce em uma altura boa de chão (eixo Z)
         sta Bullet + BulletStruct::Y_Pos
 
         lda #$01
@@ -302,12 +302,12 @@ HUD_BG3_Tiles:
 
         rep #$20
         .a16
-        lda #64
+        lda #364
         sta Bullet2 + BulletStruct::X_Pos
         sep #$20
         .a8
         
-        lda #100                        ; Nasce em uma altura boa de chão (eixo Z)
+        lda #250                        ; Nasce em uma altura boa de chão (eixo Z)
         sta Bullet2 + BulletStruct::Y_Pos
 
         lda #$01
