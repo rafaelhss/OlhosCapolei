@@ -561,7 +561,7 @@ HUD_BG3_Tiles:
         lda #STATE_DEAD
         sta a:MeleeCrabStruct::State, x
 
-        lda #04
+        lda #06
         STA a:MeleeCrabStruct::HP, x
         
 
@@ -603,7 +603,7 @@ HUD_BG3_Tiles:
         lda #STATE_PRE_SPAWN
         sta a:MeleeCrabStruct::State, x
 
-        lda #04
+        lda #06
         sta a:MeleeCrabStruct::HP, x
 
         rts

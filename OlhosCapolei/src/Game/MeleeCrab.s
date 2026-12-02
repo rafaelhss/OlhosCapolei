@@ -94,13 +94,59 @@ CheckHurt:
         ; Verifica se o inimigo está em animação de dano (Hurt)
         lda a:MeleeCrabStruct::HurtTimer, y
         beq @ProcessIA                  
-        
 
-        ; Se estiver em dano, decrementa o timer de dano com segurança
+        ; Decrementa o timer de dano
         sec
         sbc #1
         sta a:MeleeCrabStruct::HurtTimer, y
-        brl Done   
+        bne @ApplySlidingKnockback
+
+        ; Timer zerou: limpa velocidade de arremesso
+        lda #0
+        sta a:MeleeCrabStruct::Knockback_Vel_X, y
+        brl Done
+
+@ApplySlidingKnockback:
+        lda a:MeleeCrabStruct::Knockback_Vel_X, y
+        beq @DoneHurtSlide
+        bmi @SlideKnockLeft
+
+@SlideKnockRight:
+        rep #$20
+        .a16
+        and #$00FF
+        clc
+        adc a:MeleeCrabStruct::X_Pos, y
+        cmp #(WORLD_RIGHT - 48)         ; Limite físico do fim da fase (2000)
+        bcc @SaveSlideRight
+        lda #(WORLD_RIGHT - 48)
+@SaveSlideRight:
+        sta a:MeleeCrabStruct::X_Pos, y
+        sep #$20
+        .a8
+        brl Done
+
+@SlideKnockLeft:
+        eor #$FF
+        clc
+        adc #1
+        rep #$20
+        .a16
+        and #$00FF
+        sta z:DP_TEMP_00
+
+        lda a:MeleeCrabStruct::X_Pos, y
+        sec
+        sbc z:DP_TEMP_00
+        bcs @SaveSlideLeft              ; Se não deu underflow (< 0), salva direto (mesmo < Camera_X!)
+        lda #0                          ; Limite físico esquerdo da fase (0)
+@SaveSlideLeft:
+        sta a:MeleeCrabStruct::X_Pos, y
+        sep #$20
+        .a8
+
+@DoneHurtSlide:
+        brl Done
 
 @ProcessIA:
         ; --- RASTREAMENTO DINÂMICO DE FACING DURANTE O PREPARO [ eu acho que isso nao tinha que ser feito aqui e sim no UpdatePreparingState...]---
@@ -334,6 +380,60 @@ Done:
 .endproc
 
 .proc UpdateDyingState
+        ; --- APLICA O ARREMESSO DE 120PX DURANTE A MORTE ---
+        lda a:MeleeCrabStruct::HurtTimer, y
+        beq @AnimacaoMorte              ; Se já terminou os 20 frames de voo, só anima
+
+        sec
+        sbc #1
+        sta a:MeleeCrabStruct::HurtTimer, y
+        bne @MoveDyingKnockback
+
+        ; Zerou o timer: para o movimento horizontal
+        lda #0
+        sta a:MeleeCrabStruct::Knockback_Vel_X, y
+        bra @AnimacaoMorte
+
+@MoveDyingKnockback:
+        lda a:MeleeCrabStruct::Knockback_Vel_X, y
+        beq @AnimacaoMorte
+        bmi @DyingKnockLeft
+
+@DyingKnockRight:
+        rep #$20
+        .a16
+        and #$00FF
+        clc
+        adc a:MeleeCrabStruct::X_Pos, y
+        cmp #(WORLD_RIGHT - 48)
+        bcc @SaveDyingRight
+        lda #(WORLD_RIGHT - 48)
+@SaveDyingRight:
+        sta a:MeleeCrabStruct::X_Pos, y
+        sep #$20
+        .a8
+        bra @AnimacaoMorte
+
+@DyingKnockLeft:
+        eor #$FF
+        clc
+        adc #1
+        rep #$20
+        .a16
+        and #$00FF
+        sta z:DP_TEMP_00
+
+        lda a:MeleeCrabStruct::X_Pos, y
+        sec
+        sbc z:DP_TEMP_00
+        bcs @SaveDyingLeft
+        lda #0
+@SaveDyingLeft:
+        sta a:MeleeCrabStruct::X_Pos, y
+        sep #$20
+        .a8
+
+@AnimacaoMorte:
         ; 1. Timer total da morte
         lda a:MeleeCrabStruct::Dying_Timer, y
         clc
@@ -344,7 +444,7 @@ Done:
 
         ; Acabou o tempo de morte -> Transiciona para DEAD definitivo
         lda #STATE_DEAD
-        STA a:MeleeCrabStruct::State, y
+        sta a:MeleeCrabStruct::State, y
         
         ; Avisa o NMI para limpar o HUD caso este inimigo estivesse exibido lá
         lda #1
@@ -367,7 +467,7 @@ Done:
         adc #1
         cmp #DYING_MAX_FRAMES
         bcc @SaveFrame
-        lda #0                          ; Alterna entre frame 0 e 1 (ou trave no último)
+        lda #0
 @SaveFrame:
         sta a:MeleeCrabStruct::Dying_Anim_Frame, y
 @Done:
@@ -960,12 +1060,16 @@ CheckHurtTimer:
 
 
 .proc ResolveAnimationFrame
+        lda a:MeleeCrabStruct::State, y
+        cmp #STATE_DYING
+        beq @CheckDyingFrame            ; Prioridade máxima: se está morrendo, mostra sprite de morte!
+
         lda a:MeleeCrabStruct::HurtTimer, y
         beq @CheckStates
-        lda #4                          ; Se tiver HurtTimer ativo, força o frame de Hurt
+        lda #4                          ; Frame de Hurt normal (quando ainda está vivo)
         rts
 @CheckStates:
-        LDA a:MeleeCrabStruct::State, y
+        lda a:MeleeCrabStruct::State, y
         cmp #STATE_PRE_SPAWN
         bne @CheckSpawning
         lda a:MeleeCrabStruct::Anim_Frame, y

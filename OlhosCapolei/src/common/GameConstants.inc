@@ -261,6 +261,8 @@ CAMERA_SCROLL_LEFT_EDGE  = 80           ; Se o herói recuar abaixo de X=80 na t
     Spawn_Vel_Y     .byte   ; Velocidade vertical do pulo (com sinal)
     Spawn_Anim_Timer .byte  ; Timer para alternar frames de Pre-Spawn/Spawn
     Movement_Mode    .byte   ; 0 = Terrestre, 1 = Aéreo
+    Hit_Combo_Count     .byte   ; Conta pancadas consecutivas (1..4)
+    Knockback_Vel_X     .byte   ; Velocidade por frame durante arremesso (ex: +5 ou -5)
 
  
 .endstruct

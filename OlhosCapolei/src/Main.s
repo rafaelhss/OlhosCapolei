@@ -321,6 +321,8 @@ NaoRespawn:
         ; 4. SISTEMA DE RENDERIZAÇÃO FINAL
         ldx #$0000     
 
+        
+
         jsr DrawBullet
         jsr DrawBullet2
 
@@ -418,17 +420,24 @@ Finish:
 
 @StartAABB:
         ldy z:DP_ENEMY_STRUCT_PTR       
+
+        ; --- EIXO X EM 16-BIT COMPLETO ---
+        rep #$20
+        .a16
         lda Bullet + BulletStruct::X_Pos
         clc
         adc #16                 
         cmp MeleeCrabStruct::Hurtbox_X1, y
-        bcc @NoCollision
-        beq @NoCollision
+        bcc @NoCollision16
+        beq @NoCollision16
 
         lda Bullet + BulletStruct::X_Pos
         cmp MeleeCrabStruct::Hurtbox_X2, y
-        bcs @NoCollision
+        bcs @NoCollision16
 
+        ; --- VOLTA PARA 8-BIT PARA O EIXO Y ---
+        sep #$20
+        .a8
         lda Bullet + BulletStruct::Y_Pos
         clc
         adc #16                 
@@ -458,13 +467,14 @@ Finish:
         sta z:DP_TEMP_03                ; Direção direta pelo sinal do Speed_X
 
         JSR ApplyEnemyHit
+        rts
+
+@NoCollision16:
+        sep #$20
+        .a8
 @NoCollision:
         rts
 .endproc
-
-;-------------------------------------------------------------------------------
-;   ApplyBullet2Collisions (Física de Impacto para o Segundo Slot de Tiro)
-;-------------------------------------------------------------------------------
 .proc ApplyBullet2Collisions
         lda Bullet2 + BulletStruct::Active
         cmp #BULLET_STATE_ACTIVE
@@ -479,24 +489,30 @@ Finish:
         cmp #STATE_DYING
         bcs @NoCollision                ; Se estiver morrendo, morto, pulando ou na rachadura, sai!
 
-        ldy z:DP_ENEMY_STRUCT_PTR       
         lda MeleeCrabStruct::HurtTimer, y
         beq @StartAABB
         rts
 
 @StartAABB:
         ldy z:DP_ENEMY_STRUCT_PTR       
+
+        ; --- EIXO X EM 16-BIT COMPLETO ---
+        rep #$20
+        .a16
         lda Bullet2 + BulletStruct::X_Pos
         clc
         adc #16                 
         cmp MeleeCrabStruct::Hurtbox_X1, y
-        bcc @NoCollision
-        beq @NoCollision
+        bcc @NoCollision16
+        beq @NoCollision16
 
         lda Bullet2 + BulletStruct::X_Pos
         cmp MeleeCrabStruct::Hurtbox_X2, y
-        bcs @NoCollision
+        bcs @NoCollision16
 
+        ; --- VOLTA PARA 8-BIT PARA O EIXO Y ---
+        sep #$20
+        .a8
         lda Bullet2 + BulletStruct::Y_Pos
         clc
         adc #16                 
@@ -526,18 +542,16 @@ Finish:
         sta z:DP_TEMP_03                ; Direção direta pelo sinal do Speed_X
 
         JSR ApplyEnemyHit
+        rts
+
+@NoCollision16:
+        sep #$20
+        .a8
 @NoCollision:
         rts
 .endproc
 
 
-;-------------------------------------------------------------------------------
-;   ApplyWeaponCollisions (Leitura de Direct Page Direta)
-;   Entrada: Y = Endereco absoluto do slot da Arma
-;-------------------------------------------------------------------------------
-;-------------------------------------------------------------------------------
-;   ApplyWeaponCollisions (Física de Ricochete Corrigida e Blindada)
-;-------------------------------------------------------------------------------
 .proc ApplyWeaponCollisions
         lda a:WeaponStruct::Active, y
         cmp #WEAPON_STATE_THROWN
@@ -564,17 +578,23 @@ Finish:
         ldy z:DP_WEAPON_POOL_PTR        ; Y = Arma ativa
         ldx z:DP_ENEMY_STRUCT_PTR       ; X = Inimigo ativo
 
+        ; --- EIXO X EM 16-BIT COMPLETO ---
+        rep #$20
+        .a16
         lda a:WeaponStruct::X_Pos, y
         clc
         adc #16                 
         cmp a:MeleeCrabStruct::Hurtbox_X1, x
-        bcc @NoCollision
-        beq @NoCollision
+        bcc @NoCollision16
+        beq @NoCollision16
 
         lda a:WeaponStruct::X_Pos, y
         cmp a:MeleeCrabStruct::Hurtbox_X2, x
-        bcs @NoCollision
+        bcs @NoCollision16
 
+        ; --- VOLTA PARA 8-BIT PARA O EIXO Y ---
+        sep #$20
+        .a8
         lda a:WeaponStruct::Y_Pos, y
         clc
         adc #16                 
@@ -587,15 +607,12 @@ Finish:
         bcs @NoCollision
 
         ; =====================================================================
-        ; IMPACTO CONFIRMADO
-        ; =====================================================================
-        ; =====================================================================
         ; IMPACTO CONFIRMADO (Arma Arremessada)
         ; =====================================================================
         lda #30
         sta z:DP_TEMP_00                ; HurtTimer = 30
-        LDA #1
-        sta z:DP_TEMP_01                ; Dano = 2
+        lda #1
+        sta z:DP_TEMP_01                ; Dano = 1
         lda #VADER_KNOCKBACK
         sta z:DP_TEMP_02                ; Knockback = 12
 
@@ -613,10 +630,13 @@ Finish:
         adc #1
         sta a:WeaponStruct::Speed_X, y  ; Inverte o vetor horizontal
 
-        LDA #$FC                        ; Quique para cima (-4)
+        lda #$FC                        ; Quique para cima (-4)
         sta a:WeaponStruct::Speed_Y, y
         rts
 
+@NoCollision16:
+        sep #$20
+        .a8
 @NoCollision:
         ldy z:DP_WEAPON_POOL_PTR
         rts
@@ -660,19 +680,19 @@ MeleeStart:
         .a16
         
         lda a:WeaponStruct::Hitbox_X2, y
-        and #$00FF              
+        ;and #$00FF              
         sta $00                 
         lda a:MeleeCrabStruct::Hurtbox_X1, x
-        and #$00FF
+        ;and #$00FF
         cmp $00
         bcc :+
         jmp MeleeNoCollision    
 
 :       lda a:WeaponStruct::Hitbox_X1, y
-        and #$00FF
+        ;and #$00FF
         sta $00
         lda a:MeleeCrabStruct::Hurtbox_X2, x
-        and #$00FF
+        ;and #$00FF
         cmp $00
         bcs :+          
         jmp MeleeNoCollision        
@@ -1024,41 +1044,37 @@ CollisionDone:
 .endproc
 
 
-
-;-------------------------------------------------------------------------------
-;   ApplyEnemyHit (Centraliza Dano, HurtTimer, Pow, Knockback e Bordas)
-;   Entrada via Direct Page:
-;     z:DP_ENEMY_STRUCT_PTR = Ponteiro para o Inimigo atingido
-;     z:DP_TEMP_00          = Duração do HurtTimer (frames)
-;     z:DP_TEMP_01          = Dano a ser descontado do HP
-;     z:DP_TEMP_02          = Força do Knockback (pixels)
-;     z:DP_TEMP_03          = Direção (0 = Direita, Negativo/$80 = Esquerda)
-;-------------------------------------------------------------------------------
-
 .proc ApplyEnemyHit
         ldy z:DP_ENEMY_STRUCT_PTR       ; Y = Inimigo atingido
         sty HUD_Last_Enemy_Ptr          ; Guarda último inimigo atingido para o HUD
         lda #1
         sta HUD_Dirty_Flag              ; Avisa o NMI para atualizar a barra de HP
 
-        ; 1. Aplica o HurtTimer parametrizado
-        lda z:DP_TEMP_00
-        sta a:MeleeCrabStruct::HurtTimer, y
-
-       
-        ; 3. Aplica Dano com Subtração Saturada (Anti-Underflow)
+        ; 1. Aplica Dano com Subtração Saturada (Anti-Underflow)
         lda a:MeleeCrabStruct::HP, y
         sec
         sbc z:DP_TEMP_01
-        bcs @SalvaHP                    ; Se Carry = 1, HP >= 0
-        lda #0                          ; Satura em 0 se houve underflow
+        bcs @SalvaHP
+        lda #0
 @SalvaHP:
         sta a:MeleeCrabStruct::HP, y
-        bne @AplicaKnockback          ; <-- Quando criar a morte, descomente aqui!
-        jmp IniciaMorte
+        beq @GolpeDerradeiro            ; Se HP zerou, força arremesso de 120px + Morte!
 
-@AplicaKnockback:
-        lda z:DP_TEMP_03                ; Lê direção em 8-bit antes de mudar para .a16
+        ; 2. Inimigo sobreviveu: incrementa contador de combo
+        lda a:MeleeCrabStruct::Hit_Combo_Count, y
+        clc
+        adc #1
+        sta a:MeleeCrabStruct::Hit_Combo_Count, y
+        cmp #4
+        bcs @AtivaMegaKnockback         ; 4ª pancada: arremesso de 120px!
+
+        ; --- PANCADA NORMAL (1ª, 2ª ou 3ª) ---
+        lda #0
+        sta a:MeleeCrabStruct::Knockback_Vel_X, y
+        lda z:DP_TEMP_00
+        sta a:MeleeCrabStruct::HurtTimer, y
+
+        lda z:DP_TEMP_03                ; Direção (0 = Direita, $80 = Esquerda)
         bmi @EmpurraParaEsquerda
 
 @EmpurraParaDireita:
@@ -1080,7 +1096,7 @@ CollisionDone:
         sta a:MeleeCrabStruct::X_Pos, y
         sep #$20
         .a8
-        bra Finish
+        rts
 
 @EmpurraParaEsquerda:
         rep #$20
@@ -1101,23 +1117,38 @@ CollisionDone:
         sta a:MeleeCrabStruct::X_Pos, y
         sep #$20
         .a8
-        bra Finish
-IniciaMorte:
-        lda #STATE_DYING
-        sta a:MeleeCrabStruct::State, y
+        rts
 
-        lda #00
-        sta a:MeleeCrabStruct::Hitbox_Active, y  ; Garante que não dê dano póstumo
-        sta a:MeleeCrabStruct::HurtTimer, y      ; Zera HurtTimer (ou use para piscar)
+        ; --- MEGA KNOCKBACK DE 120PX (4ª PANCADA OU GOLPE FATAL) ---
+@GolpeDerradeiro:
+        lda #STATE_DYING                ; Já marca como morrendo (invulnerável a novos hits)
+        sta a:MeleeCrabStruct::State, y
+        lda #0
+        sta a:MeleeCrabStruct::Hitbox_Active, y
         sta a:MeleeCrabStruct::Dying_Timer, y
         sta a:MeleeCrabStruct::Dying_Anim_Frame, y
-
-        lda #15                                  ; Velocidade de troca dos frames de morte
+        lda #15
         sta a:MeleeCrabStruct::Dying_Anim_Timer, y
 
-Finish:
+@AtivaMegaKnockback:
+        lda #0
+        sta a:MeleeCrabStruct::Hit_Combo_Count, y
+        lda #20
+        sta a:MeleeCrabStruct::HurtTimer, y     ; 20 frames de voo
+
+        lda z:DP_TEMP_03                        ; Direção do golpe
+        bmi @SetMegaKnockLeft
+        lda #6                                  ; +6 px/frame * 20 = 120px
+        sta a:MeleeCrabStruct::Knockback_Vel_X, y
+        rts
+
+@SetMegaKnockLeft:
+        lda #<(-6)                              ; -6 px/frame * 20 = -120px
+        sta a:MeleeCrabStruct::Knockback_Vel_X, y
         rts
 .endproc
+
+
 .proc DrawHUDPortraits
         sep #$20
         .a8
@@ -2659,7 +2690,7 @@ sta VMDATAH
 sta VMDATAH
 
         iny
-        cpy #4
+        cpy #6
         bcc @EnemyBarLoop
         bra @CheckGameOverText          ; <--- Vai checar se precisa escrever GAME OVER
 
