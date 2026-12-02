@@ -43,7 +43,7 @@
     <td>
       <marquee behavior="scroll" direction="left" scrollamount="5" onmouseover="this.stop();" onmouseout="this.start();">
         <font color="#FFFF00" face="Courier New, monospace" size="3">
-          <b>*** BEM-VINDO AO SITE OFICIAL DO OLHOS CAPOLEI (SNES HOMEBREW) *** PROGRAMADO EM ASSEMBLY 65816 PURO ***</b>
+          <b>(SNES HOMEBREW) *** PROGRAMADO EM ASSEMBLY 65816 PURO <b>
         </font>
       </marquee>
     </td>
@@ -65,9 +65,9 @@
         {% for item in site.data.builds %}
             <tr>
                 <td><img src="{{ item.thumb }}" width="200px" height="200px"></td>
-                <td>{{ item.comment }}</td>
-                <td>{{ item.date }}</td>
                 <td><a href="play.html?rom={{ item.rom }}" target="_blank"><img src="img/play.gif"></a></td>
+                <td>{{ item.date }}</td>
+                <td>{{ item.comment }}</td>
             </tr>
         {% endfor %}
         </tbody>
