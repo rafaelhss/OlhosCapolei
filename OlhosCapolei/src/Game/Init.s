@@ -520,6 +520,9 @@ HUD_BG3_Tiles:
         jsr SetupDefaultMeleeStats
 
         ldx #.loword(RapaNuiCrab)
+        JSR SetupDefaultMeleeStats
+        
+        LDX #.loword(PennyCrab)
         jsr SetupDefaultMeleeStats
 
         plp

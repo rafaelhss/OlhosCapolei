@@ -168,32 +168,33 @@ NaoRespawn:
         adc #32
         STA z:DP_HERO_CENTER_Y
 
-        pea .loword(VaderCrab)
-        jsr UpdateTargetSector
-        ply 
-         
-        pea .loword(RapaNuiCrab)
-        jsr UpdateTargetSector
-        ply  
+        ; ---------------------------------------------------------
+        ; 3. IA E MOVIMENTAÇÃO DOS INIMIGOS (ESTILO TMNT)
+        ; ---------------------------------------------------------
+        jsr AssignEnemyRoles
 
-        pea .loword(DengueCrab)
-        jsr UpdateTargetSector
-        ply  
-
-        ; --- MOVIMENTAÇÃO DO VADERCRAB ---
+        ; --- Inimigo 1: VaderCrab ---
         pea .loword(VaderCrab)
         jsr MoveMeleeCrab
-        ply                             ; Limpa 2 bytes da pilha (.i16 ativo)
+        ply
 
-        ; --- MOVIMENTAÇÃO DO DENGUECRAB ---
+        ; --- Inimigo 2: DengueCrab ---
         pea .loword(DengueCrab)
         jsr MoveMeleeCrab
-        ply                             ; Limpa 2 bytes da pilha
-       
-        ; --- MOVIMENTAÇÃO DO RAPANUICRAB ---
+        ply
+
+        ; --- Inimigo 3: RapaNuiCrab ---
         pea .loword(RapaNuiCrab)
         jsr MoveMeleeCrab
-        ply                             ; Limpa 2 bytes da pilha
+        ply
+
+        ; --- Inimigo 4: PennyCrab ---
+        pea .loword(PennyCrab)
+        jsr MoveMeleeCrab
+        ply
+
+
+
 
         ldy #.loword(WeaponA)
         jsr UpdateProjectiles
@@ -226,6 +227,10 @@ NaoRespawn:
         ply                             ; Limpa 2 bytes da pilha
 
         pea .loword(RapaNuiCrab)
+        jsr ApplyDamageToHero
+        ply                             ; Limpa 2 bytes da pilha
+
+        pea .loword(PennyCrab)
         jsr ApplyDamageToHero
         ply                             ; Limpa 2 bytes da pilha
 
@@ -292,6 +297,27 @@ NaoRespawn:
         jsr ApplyBullet2Collisions
         ply
 
+        ; === TESTES CONTRA O PENNYCRAB ===
+        LDY #.loword(PennyCrab)
+        sty z:DP_ENEMY_STRUCT_PTR       ; Muda o alvo atual na Direct Page!
+        
+        .repeat 5, I
+            ldy #.loword(.ident(.sprintf("Weapon%c", $41 + I)))
+            jsr ApplyWeaponCollisions
+        .endrepeat
+        
+        .repeat 5, I
+            ldy #.loword(.ident(.sprintf("Weapon%c", $41 + I)))
+            jsr ApplyMeleeWeaponCollisions
+        .endrepeat
+
+        pea .loword(PennyCrab)
+        jsr ApplyBulletCollisions
+        ply
+        pea .loword(PennyCrab)
+        jsr ApplyBullet2Collisions
+        ply
+
         ; 4. SISTEMA DE RENDERIZAÇÃO FINAL
         ldx #$0000     
 
@@ -344,6 +370,13 @@ Finish:
         pea .loword(RapaNuiCrab)
         jsr DrawMeleeCrab
         ply
+
+        ; --- RENDERIZAÇÃO DO RAPANUICRAB ---
+        pea .loword(PennyCrab)
+        jsr DrawMeleeCrab
+        ply
+
+
 
         JSR DrawHUDPortraits            ; Mostra os retratos lá em cima na OAM
 
@@ -1025,35 +1058,50 @@ CollisionDone:
         jmp IniciaMorte
 
 @AplicaKnockback:
-        lda z:DP_TEMP_03                ; Lê a direção salva na DP
-        bmi @EmpurraParaEsquerda        ; Se bit 7 = 1 (negativo), vai para a esquerda
+        lda z:DP_TEMP_03                ; Lê direção em 8-bit antes de mudar para .a16
+        bmi @EmpurraParaEsquerda
 
 @EmpurraParaDireita:
-        lda a:MeleeCrabStruct::X_Pos, y
+        rep #$20
+        .a16
+        lda Camera_X
         clc
-        adc z:DP_TEMP_02                ; Soma força do Knockback
-        sta a:MeleeCrabStruct::X_Pos, y
+        adc #(SCREEN_RIGHT - 48)
+        sta z:DP_TEMP_00                ; Limite direito da câmera
 
-        ; Blindagem Borda Direita
-        cmp #(SCREEN_RIGHT - 48)
-        bcc Finish
-        lda #(SCREEN_RIGHT - 48)
+        lda z:DP_TEMP_02
+        and #$00FF
+        clc
+        adc a:MeleeCrabStruct::X_Pos, y
+        cmp z:DP_TEMP_00
+        bcc @SaveKnockRight
+        lda z:DP_TEMP_00
+@SaveKnockRight:
         sta a:MeleeCrabStruct::X_Pos, y
+        sep #$20
+        .a8
         bra Finish
 
 @EmpurraParaEsquerda:
+        rep #$20
+        .a16
+        lda z:DP_TEMP_02
+        and #$00FF
+        sta z:DP_TEMP_00
+
         lda a:MeleeCrabStruct::X_Pos, y
         sec
-        sbc z:DP_TEMP_02                ; Subtrai força do Knockback
+        sbc z:DP_TEMP_00
+        bcc @ClampKnockLeft
+        cmp Camera_X
+        bcs @SaveKnockLeft
+@ClampKnockLeft:
+        lda Camera_X
+@SaveKnockLeft:
         sta a:MeleeCrabStruct::X_Pos, y
-
-        ; Blindagem Borda Esquerda
-        cmp #SCREEN_LEFT
-        bcs Finish
-        lda #SCREEN_LEFT
-        STA a:MeleeCrabStruct::X_Pos, y
-        JMP Finish
-
+        sep #$20
+        .a8
+        bra Finish
 IniciaMorte:
         lda #STATE_DYING
         sta a:MeleeCrabStruct::State, y
@@ -1431,7 +1479,341 @@ Finish:
         rts
 .endproc
 
+; =============================================================================
+; AssignEnemyRoles (Estilo TMNT: Turtles in Time - Estável e Relativo à Câmera)
+; =============================================================================
+.proc AssignEnemyRoles
+        php
+        sep #$20
+        rep #$10
+        .a8
+        .i16
 
+        stz AI_Role_Counter
+
+        ldx #.loword(VaderCrab)
+        jsr @ProcessEnemy
+
+        ldx #.loword(DengueCrab)
+        jsr @ProcessEnemy
+
+        ldx #.loword(RapaNuiCrab)
+        jsr @ProcessEnemy
+
+        ldx #.loword(PennyCrab)
+        jsr @ProcessEnemy
+
+        plp
+        rts
+
+; -----------------------------------------------------------------------------
+; Processa 1 inimigo (X = ponteiro para MeleeCrabStruct)
+; -----------------------------------------------------------------------------
+@ProcessEnemy:
+        sep #$20
+        .a8
+        lda a:MeleeCrabStruct::State, x
+        cmp #STATE_DEAD
+        beq @SkipEnemy
+        cmp #STATE_DYING
+        beq @SkipEnemy
+        cmp #STATE_PRE_SPAWN
+        beq @SkipEnemy
+        cmp #STATE_SPAWNING
+        beq @SkipEnemy
+        bra @ActiveEnemy
+
+@SkipEnemy:
+        rts
+
+@ActiveEnemy:
+        ; Atribui o papel atual (0, 1, 2 ou 3) e incrementa o contador
+        lda AI_Role_Counter
+        sta a:MeleeCrabStruct::Attack_Sector, x
+        inc AI_Role_Counter
+
+        ; Verifica em qual lado do Herói este inimigo está (0 = Esq, 1 = Dir)
+        rep #$20
+        .a16
+        lda a:MeleeCrabStruct::X_Pos, x
+        clc
+        adc #24                         ; Centro do caranguejo (48 / 2)
+        cmp z:DP_HERO_CENTER_X
+        sep #$20
+        .a8
+        bcs @IsRight
+        stz AI_Current_Side             ; 0 = Esquerda
+        bra @CheckRole
+@IsRight:
+        lda #1
+        sta AI_Current_Side             ; 1 = Direita
+
+@CheckRole:
+        lda a:MeleeCrabStruct::Attack_Sector, x
+        beq @DoRole0
+        cmp #1
+        beq @DoRole1
+        cmp #2
+        bne @NotRole2
+        jmp @DoRole2
+@NotRole2:
+        jmp @DoRole3
+
+
+; --- PAPEL 0: Atacante Principal (mantém o lado atual sem dar a volta à toa) ---
+@DoRole0:
+        ; Calcula distância horizontal absoluta entre centros
+        rep #$20
+        .a16
+        lda a:MeleeCrabStruct::X_Pos, x
+        clc
+        adc #24
+        sec
+        sbc z:DP_HERO_CENTER_X
+        bpl @AbsDistRole0
+        eor #$FFFF
+        inc a
+@AbsDistRole0:
+        ; Se estiver muito longe (> 150px), adota o lado em que já está
+        cmp #150
+        sep #$20
+        .a8
+        bcc @KeepOrValidateRole0Side
+
+        lda AI_Current_Side
+        sta AI_Role0_Side
+
+@KeepOrValidateRole0Side:
+        ; Valida se o lado salvo ainda cabe dentro da tela visível
+        lda AI_Role0_Side
+        bne @CheckRole0RightSpace
+
+@CheckRole0LeftSpace:
+        ; Precisa de pelo menos 68px à esquerda do herói na tela para atacar sem sair da câmera
+        rep #$20
+        .a16
+        lda BigHero + BigHeroStruct::X_Pos
+        sec
+        sbc Camera_X
+        cmp #68
+        sep #$20
+        .a8
+        bcs @SetAttackLeft              ; Tem espaço na esquerda -> mantém esquerda!
+        lda #1
+        sta AI_Role0_Side               ; Sem espaço na borda esquerda -> troca para direita
+        bra @SetAttackRight
+
+@CheckRole0RightSpace:
+        ; Precisa de pelo menos 52px à direita do herói na tela (Hero_Rel_X <= 188)
+        rep #$20
+        .a16
+        lda BigHero + BigHeroStruct::X_Pos
+        sec
+        sbc Camera_X
+        cmp #188
+        sep #$20
+        .a8
+        bcc @SetAttackRight             ; Tem espaço na direita -> mantém direita!
+        stz AI_Role0_Side               ; Sem espaço na borda direita -> troca para esquerda
+        bra @SetAttackLeft
+
+; --- PAPEL 1: Atacante Secundário (sempre lado oposto ao Papel 0) ---
+@DoRole1:
+        lda AI_Role0_Side
+        beq @SetAttackRight             ; Se Papel 0 está na Esq -> Papel 1 vai para Dir
+        bra @SetAttackLeft              ; Se Papel 0 está na Dir -> Papel 1 vai para Esq
+
+@SetAttackRight:
+        rep #$20
+        .a16
+        lda BigHero + BigHeroStruct::X_Pos
+        clc
+        adc #20
+        jsr @ClampCamX
+        sta a:MeleeCrabStruct::Target_Attack_X, x
+        bra @SetAttackY
+
+@SetAttackLeft:
+        rep #$20
+        .a16
+        lda BigHero + BigHeroStruct::X_Pos
+        sec
+        sbc #68                         ; 20px de distância + 48px de largura do caranguejo
+        bcs @ClampAttackLeftX
+        lda #0
+@ClampAttackLeftX:
+        jsr @ClampCamX
+        sta a:MeleeCrabStruct::Target_Attack_X, x
+
+@SetAttackY:
+        sep #$20
+        .a8
+        lda BigHero + BigHeroStruct::Y_Pos
+        sta a:MeleeCrabStruct::Target_Attack_Y, x
+        rts
+
+; --- PAPEL 2: Espera Afastado Lado A ---
+@DoRole2:
+        lda AI_Current_Side
+        sta AI_Role2_Side
+        beq @TryWaitLeft2
+        bra @TryWaitRight2
+
+; --- PAPEL 3: Espera Afastado Lado B (tenta lado oposto ao Papel 2) ---
+@DoRole3:
+        lda AI_Role2_Side
+        beq @TryWaitRight3
+        bra @TryWaitLeft3
+
+@TryWaitLeft2:
+        jsr @HasLeftSpace
+        bcs @SetWaitLeft
+        lda #1
+        sta AI_Role2_Side
+        bra @SetWaitRight
+
+@TryWaitLeft3:
+        jsr @HasLeftSpace
+        bcs @SetWaitLeft
+        bra @SetWaitRight
+
+@TryWaitRight2:
+        jsr @HasRightSpace
+        bcs @SetWaitRight
+        stz AI_Role2_Side
+        bra @SetWaitLeft
+
+@TryWaitRight3:
+        jsr @HasRightSpace
+        bcs @SetWaitRight
+        bra @SetWaitLeft
+
+; --- Helper: Carry = 1 se (BigHero.X - Camera_X) >= 104 ---
+@HasLeftSpace:
+        rep #$20
+        .a16
+        lda BigHero + BigHeroStruct::X_Pos
+        sec
+        sbc Camera_X
+        cmp #104
+        sep #$20
+        .a8
+        rts
+
+; --- Helper: Carry = 1 se (BigHero.X - Camera_X) < 112 ---
+@HasRightSpace:
+        rep #$20
+        .a16
+        lda BigHero + BigHeroStruct::X_Pos
+        sec
+        sbc Camera_X
+        cmp #112
+        sep #$20
+        .a8
+        bcs @NoRightSpace
+        sec
+        rts
+@NoRightSpace:
+        clc
+        rts
+
+; --- Define alvo de espera à DIREITA ---
+@SetWaitRight:
+        rep #$20
+        .a16
+        lda BigHero + BigHeroStruct::X_Pos
+        clc
+        adc #110
+        jsr @ClampCamX
+        sta a:MeleeCrabStruct::Target_Attack_X, x
+
+        sep #$20
+        .a8
+        lda a:MeleeCrabStruct::Attack_Sector, x
+        cmp #3
+        beq @WaitRightRole3Y
+        lda BigHero + BigHeroStruct::Y_Pos
+        sec
+        sbc #20
+        bra @ClampAndStoreWaitY
+@WaitRightRole3Y:
+        lda BigHero + BigHeroStruct::Y_Pos
+        clc
+        adc #20
+        bra @ClampAndStoreWaitY
+
+; --- Define alvo de espera à ESQUERDA ---
+@SetWaitLeft:
+        rep #$20
+        .a16
+        lda BigHero + BigHeroStruct::X_Pos
+        sec
+        sbc #158
+        bcs @ClampWaitLeft
+        lda #0
+@ClampWaitLeft:
+        jsr @ClampCamX
+        sta a:MeleeCrabStruct::Target_Attack_X, x
+
+        sep #$20
+        .a8
+        lda a:MeleeCrabStruct::Attack_Sector, x
+        cmp #3
+        beq @WaitLeftRole3Y
+        lda BigHero + BigHeroStruct::Y_Pos
+        clc
+        adc #20
+        bra @ClampAndStoreWaitY
+@WaitLeftRole3Y:
+        lda BigHero + BigHeroStruct::Y_Pos
+        sec
+        sbc #20
+
+@ClampAndStoreWaitY:
+        cmp #STREET_TOP_Y
+        bcs @CheckBotY
+        lda #STREET_TOP_Y
+@CheckBotY:
+        cmp #STREET_BOTTOM_Y
+        bcc @StoreWaitY
+        lda #STREET_BOTTOM_Y
+@StoreWaitY:
+        sta a:MeleeCrabStruct::Target_Attack_Y, x
+        rts
+
+; --- Trava X dentro da câmera visível (.a16 garantido na entrada e saída) ---
+@ClampCamX:
+        .a16
+        phy
+        tay                     ; Y = X desejado
+
+        tya
+        sec
+        sbc Camera_X            ; Posição relativa na tela
+        bcc @ForceMinCam        ; Se X desejado < Camera_X -> força mínimo
+        cmp #8
+        bcs @CheckMaxCam
+@ForceMinCam:
+        lda Camera_X
+        clc
+        adc #8
+        ply
+        rts
+
+@CheckMaxCam:
+        cmp #200                ; 256 - 48 - 8 = 200
+        bcc @CamOk
+        lda Camera_X
+        clc
+        adc #200
+        ply
+        rts
+
+@CamOk:
+        tya
+        ply
+        rts
+.endproc
 
 
 ; ;-------------------------------------------------------------------------------

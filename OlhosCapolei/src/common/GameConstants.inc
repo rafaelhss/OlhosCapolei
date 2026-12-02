@@ -134,6 +134,18 @@ DP_ENEMY_DRAW_X = $38
 DP_ENEMY_DRAW_Y = $3A
 
 
+;mais coisas de DP. depois mudar o nome
+Temp_Calc_1 = $3C
+Temp_Calc_2 = $3E
+Temp_Calc_3 = $40
+Temp_Calc_4 = $42
+AI_Role_Counter = $44   ; 1 byte ($44) - Contador de papéis (0..3)
+AI_Role0_Side   = $45   ; 1 byte ($45) - Lado do Papel 0 (0=Esq, 1=Dir)
+AI_Role2_Side   = $46   ; 1 byte ($46) - Lado do Papel 2 (0=Esq, 1=Dir)
+AI_Current_Side = $47   ; 1 byte ($47) - Lado do inimigo atual (0=Esq, 1=Dir)
+
+
+
 ;DP_TARGET_ENEMY_X_DEBUGDENGUE              = $30    
 ;DP_TARGET_ENEMY_Y_DEBUGDENGUE              = $31
 

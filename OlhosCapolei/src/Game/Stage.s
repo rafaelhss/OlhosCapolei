@@ -179,7 +179,12 @@ Stage2_Sky_Color:
         cmp #STATE_DEAD
         beq @EnemySlotFound
 
-        ; Todos os 3 slots ocupados
+        LDX #.loword(PennyCrab)
+        lda a:MeleeCrabStruct::State, x
+        cmp #STATE_DEAD
+        BEQ @EnemySlotFound
+        
+        ; Todos os 4 slots ocupados
         rts
 
 @EnemySlotFound:

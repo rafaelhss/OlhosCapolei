@@ -1,6 +1,5 @@
 .export     MoveMeleeCrab
 .export     DrawMeleeCrab
-.export    UpdateTargetSector
 
 .p816
 .a8
@@ -47,7 +46,6 @@ WING_TILE_DOWN  = $88           ; Tile ID da asa abaixada
 
 .import BigHero
 .import FrameCounter
-.import VaderCrab
 .import Camera_X
 .import HUD_Dirty_Flag
 
@@ -179,7 +177,6 @@ CheckHurt:
 @ExecuteMovement:
         JSR ApplyEnemyMovement
         JSR ClampEnemyY               ; <-- Aplica o limite de Y logo após mover
-
 
 Done:
         jsr UpdateMeleeCrabGeometry
@@ -557,153 +554,97 @@ Done:
 .endproc
 
 ;-------------------------------------------------------------------------------
-;   ApplyEnemyMovement - INTELEGÊNCIA DE FILTRO E EVASÃO DE CORPO
+;   ApplyEnemyMovement - INTELIGÊNCIA DE FILTRO E EVASÃO DE CORPO
 ;-------------------------------------------------------------------------------
 .proc ApplyEnemyMovement
+        sep #$20
+        .a8
         sty z:DP_ENEMY_STRUCT_PTR
 
-
-        ; 2. Verifica se há colisão/necessidade de evasão de corpo do hero
+        ; 1. Verifica se há necessidade de contornar o corpo do herói ao cruzá-lo
         jsr HandleBodyEvasion
-        bcc @FisicaPadrao               ; Se o Carry estiver limpo, segue física normal
-        rts                             ; Se evadiu, encerra o frame
+        bcc @FisicaPadrao               ; Carry Clear = caminho livre, segue física normal
+        rts                             ; Carry Set = evadiu neste frame, encerra
 
 @FisicaPadrao:
-        ; 3. Executa a aproximação e lógica de ataque regular
+        ; 2. Executa aproximação suave (1px/frame) e lógica de ataque
         jsr HandleNormalPhysics
         rts
 .endproc
 
-;-------------------------------------------------------------------------------
-;   SUB-ROTINA: UpdateTargetSector
-;   Calcula os deslocamentos (offsets) com base no quadrante do inimigo
-;-------------------------------------------------------------------------------
-.proc UpdateTargetSector
-
-        rep #$20                        
-        .a16
-        lda 3,s                         
-        tay                             
-        sep #$20                        
-        .a8
-
-        lda a:MeleeCrabStruct::Attack_Sector, y
-        cmp #0                          
-        beq @SetorSupDireito
-        cmp #1                          
-        beq @SetorSupEsquerdo
-        cmp #2                          
-        beq @SetorInfDireito
-
-@SetorInfEsquerdo:
-        rep #$20
-        .a16
-        lda z:DP_HERO_CENTER_X
-        sec
-        sbc #(20 + 64)
-        bcs @SaveX_IE
-        lda #0
-@SaveX_IE:
-        sta a:MeleeCrabStruct::Target_Attack_X, y
-        sep #$20
-        .a8
-        lda z:DP_HERO_CENTER_Y
-        sta a:MeleeCrabStruct::Target_Attack_Y, y
-        rts
-
-@SetorSupDireito:
-        rep #$20
-        .a16
-        lda z:DP_HERO_CENTER_X
-        clc
-        adc #20
-        sta a:MeleeCrabStruct::Target_Attack_X, y
-        sep #$20
-        .a8
-        lda z:DP_HERO_CENTER_Y
-        sec
-        sbc #64
-        sta a:MeleeCrabStruct::Target_Attack_Y, y
-        rts
-
-@SetorSupEsquerdo:
-        rep #$20
-        .a16
-        lda z:DP_HERO_CENTER_X
-        sec
-        sbc #(20 + 64)
-        bcs @SaveX_SE
-        lda #0
-@SaveX_SE:
-        sta a:MeleeCrabStruct::Target_Attack_X, y
-        sep #$20
-        .a8
-        lda z:DP_HERO_CENTER_Y
-        sec
-        sbc #64
-        sta a:MeleeCrabStruct::Target_Attack_Y, y
-        rts
-
-@SetorInfDireito:
-        rep #$20
-        .a16
-        lda z:DP_HERO_CENTER_X
-        clc
-        adc #20
-        sta a:MeleeCrabStruct::Target_Attack_X, y
-        sep #$20
-        .a8
-        lda z:DP_HERO_CENTER_Y
-        sta a:MeleeCrabStruct::Target_Attack_Y, y
-        rts
-.endproc
-
-;-------------------------------------------------------------------------------
-;   SUB-ROTINA: HandleBodyEvasion
-;   Retorna: Carry SET se houve evasão (bloqueia física padrão), CLEAR se não.
-;-------------------------------------------------------------------------------
+; =============================================================================
+; HandleBodyEvasion
+; Só contorna verticalmente se o inimigo precisar CRUZAR o herói para chegar
+; ao Target_Attack_X e estiver na mesma faixa horizontal/vertical.
+; Saída: Carry Set = moveu neste frame | Carry Clear = livre para física normal
+; =============================================================================
 .proc HandleBodyEvasion
+        sep #$20
+        .a8
+
+        ; 1. Verifica se o inimigo precisa cruzar o herói em X:
+        ;    Se (Inimigo_Centro_X < Hero_Centro_X) e (Target_X < Hero_X), estão do mesmo lado!
         rep #$20
         .a16
         lda a:MeleeCrabStruct::X_Pos, y
-        sec
-        sbc BigHero + BigHeroStruct::X_Pos
-        bcs @AbsCorpoX
-        eor #$FFFF
         clc
-        adc #1
-@AbsCorpoX:
-        CMP #24
+        adc #24
+        sta z:DP_TEMP_00                ; DP_TEMP_00 = Centro X do inimigo
+
+        cmp z:DP_HERO_CENTER_X
+        bcs @EnemyOnRightOfHero
+
+@EnemyOnLeftOfHero:
+        ; Inimigo está à esquerda do herói: só cruza se Target_Attack_X > Hero.X_Pos
+        lda BigHero + BigHeroStruct::X_Pos
+        cmp a:MeleeCrabStruct::Target_Attack_X, y
+        bcc @CheckOverlapBox            ; Hero.X_Pos < Target_Attack_X -> precisa cruzar!
+        jmp @SemBloqueio16              ; Alvo também está à esquerda -> não precisa cruzar!
+
+@EnemyOnRightOfHero:
+        ; Inimigo está à direita do herói: só cruza se Target_Attack_X < Hero.X_Pos
+        lda a:MeleeCrabStruct::Target_Attack_X, y
+        cmp BigHero + BigHeroStruct::X_Pos
+        bcc @CheckOverlapBox            ; Target_Attack_X < Hero.X_Pos -> precisa cruzar!
+        jmp @SemBloqueio16              ; Alvo também está à direita -> não precisa cruzar!
+
+@CheckOverlapBox:
+        ; 2. Verifica proximidade horizontal (|Centro_Inimigo - Centro_Heroi| < 34px)
+        lda z:DP_TEMP_00
+        sec
+        sbc z:DP_HERO_CENTER_X
+        bpl @AbsDistX
+        eor #$FFFF
+        inc a
+@AbsDistX:
+        cmp #34
+        bcs @SemBloqueio16
+
+        ; 3. Verifica proximidade vertical (|Inimigo.Y - Hero.Y| < 22px - com histerese)
         sep #$20
         .a8
-        bcs @SemEvasao
-
         lda a:MeleeCrabStruct::Y_Pos, y
         sec
         sbc BigHero + BigHeroStruct::Y_Pos
-        bcs @AvaliaInimigoAbaixo
+        bpl @AbsDistY
         eor #$FF
-        clc
-        adc #1
-@AvaliaInimigoAbaixo:
-        cmp #16
-        bcs @SemEvasao
+        inc a
+@AbsDistY:
+        cmp #22
+        bcs @SemBloqueio                 ; Já abriu 22px de folga vertical -> pode cruzar em X livremente!
 
-        ; --- Executa Evasão ---
+        ; 4. Contorna verticalmente 1px/frame em direção ao centro da rua (Y = 128)
         lda a:MeleeCrabStruct::Y_Pos, y
-        cmp BigHero + BigHeroStruct::Y_Pos
-        bcs @ContornarPorCima
-@ContornarPorBaixo:
-        lda a:MeleeCrabStruct::Y_Pos, y
-        clc
-        adc #WALK_SPEED
+        cmp #128
+        bcs @ContornarParaCima
+
+@ContornarParaBaixo:
+        inc a
         sta a:MeleeCrabStruct::Y_Pos, y
         bra @AplicaMovimentoX
 
-@ContornarPorCima:
-        lda a:MeleeCrabStruct::Y_Pos, y
-        sec
-        sbc #WALK_SPEED
+@ContornarParaCima:
+        dec a
         sta a:MeleeCrabStruct::Y_Pos, y
 
 @AplicaMovimentoX:
@@ -715,222 +656,229 @@ Done:
 
 @EvasaoEsquerda:
         lda a:MeleeCrabStruct::X_Pos, y
+        cmp Camera_X
+        beq @ClampEvasaoLeft
+        bcc @ClampEvasaoLeft
         sec
-        sbc #WALK_SPEED
-        bcs @SaveEvLeft
-        lda #0
-@SaveEvLeft:
+        sbc #1
+        bra @SaveEvasaoLeft
+@ClampEvasaoLeft:
+        lda Camera_X
+@SaveEvasaoLeft:
         sta a:MeleeCrabStruct::X_Pos, y
         sep #$20
         .a8
         lda #0
         sta a:MeleeCrabStruct::Facing, y
-        bra @FinalizaEvasao
+        sec
+        rts
+
 @EvasaoDireita:
-        lda a:MeleeCrabStruct::X_Pos, y
+        lda Camera_X
         clc
-        adc #WALK_SPEED
+        adc #(SCREEN_RIGHT - 48)
+        sta z:DP_TEMP_00
+
+        lda a:MeleeCrabStruct::X_Pos, y
+        cmp z:DP_TEMP_00
+        bcs @ClampEvasaoRight
+        clc
+        adc #1
+        bra @SaveEvasaoRight
+@ClampEvasaoRight:
+        lda z:DP_TEMP_00
+@SaveEvasaoRight:
         sta a:MeleeCrabStruct::X_Pos, y
         sep #$20
         .a8
         lda #1
         sta a:MeleeCrabStruct::Facing, y
-
-@FinalizaEvasao:
-        lda a:MeleeCrabStruct::State, y
-        cmp #STATE_WALKING
-        beq @FimEvasao
-        lda #STATE_WALKING
-        sta a:MeleeCrabStruct::State, y
-@FimEvasao:
-        sec                             ; Avisa o orquestrador que houve evasão
+        sec
         rts
 
-@SemEvasao:
-        clc                             ; Continua para física normal
+@SemBloqueio16:
+        sep #$20
+        .a8
+@SemBloqueio:
+        clc
         rts
 .endproc
 
-
-;-------------------------------------------------------------------------------
-;   SUB-ROTINA: HandleNormalPhysics
-;   Move o inimigo até o setor e engaja o estado de preparação de ataque
-;-------------------------------------------------------------------------------
+; =============================================================================
+; HandleNormalPhysics - Movimentação 1px/frame em 16-bit relativo à Camera_X
+; =============================================================================
 .proc HandleNormalPhysics
-        ; --- 1. ISOLAMENTO ABSOLUTO DO EIXO X ---
         rep #$20
         .a16
         lda a:MeleeCrabStruct::X_Pos, y
         sec
         sbc a:MeleeCrabStruct::Target_Attack_X, y
-        bcs @CalcAbsX
+        bpl @CalcAbsX
         eor #$FFFF
-        clc
-        ADC #1
-        
+        inc a
+
 @CalcAbsX:
-        CMP #ENEMY_ATTACK_DISTANCE
+        cmp #ENEMY_ATTACK_DISTANCE
         sep #$20
         .a8
         bcs @ContinuaAndar
-        jmp @PertoNoX                  
-
-        ; --- CASO A: LONGE NO X (Limitador de velocidade por FrameCounter) ---
-        ; lda FrameCounter
-        ; and #%00000001
-        ; beq @ContinuaAndar
-        ; rts
+        jmp @PertoNoX
 
 @ContinuaAndar:
         rep #$20
         .a16
         lda a:MeleeCrabStruct::X_Pos, y
         cmp a:MeleeCrabStruct::Target_Attack_X, y
-        bcc @WalkRight
+        bcc @IrParaDireita
+        jmp @IrParaEsquerda
 
-@WalkLeft:
+@IrParaDireita:
+        .a16
+        lda Camera_X
+        clc
+        adc #(SCREEN_RIGHT - 48)
+        sta z:DP_TEMP_00                ; Limite direito visível da câmera
 
         lda a:MeleeCrabStruct::X_Pos, y
-        sec
-        sbc #WALK_SPEED
-        bcs @SaveWalkL
-        lda #0
-@SaveWalkL:
+        cmp z:DP_TEMP_00
+        bcs @ClampRight
+
+        clc
+        adc #1
         sta a:MeleeCrabStruct::X_Pos, y
+        bra @SetFacingRight
+
+@ClampRight:
+        lda z:DP_TEMP_00
+        sta a:MeleeCrabStruct::X_Pos, y
+
+@SetFacingRight:
+        sep #$20
+        .a8
+        lda #1
+        sta a:MeleeCrabStruct::Facing, y
+        bra @AjustarY
+
+@IrParaEsquerda:
+        .a16
+        lda a:MeleeCrabStruct::X_Pos, y
+        cmp Camera_X
+        beq @ClampLeft
+        bcc @ClampLeft
+
+        sec
+        sbc #1
+        sta a:MeleeCrabStruct::X_Pos, y
+        bra @SetFacingLeft
+
+@ClampLeft:
+        lda Camera_X
+        sta a:MeleeCrabStruct::X_Pos, y
+
+@SetFacingLeft:
         sep #$20
         .a8
         lda #0
         sta a:MeleeCrabStruct::Facing, y
-        bra @ForcaAndarX
 
-@WalkRight:
+@AjustarY:
+        sep #$20
+        .a8
+
+        ; Proteção anti-oscilação: se ainda estiver cruzando o corpo do herói em X (< 34px),
+        ; não puxa o Y de volta para a linha do herói até terminar de atravessar!
         rep #$20
         .a16
         lda a:MeleeCrabStruct::X_Pos, y
         clc
-        adc #WALK_SPEED
-        sta a:MeleeCrabStruct::X_Pos, y
+        adc #24
+        sec
+        sbc z:DP_HERO_CENTER_X
+        bpl @CheckCrossSafeX
+        eor #$FFFF
+        inc a
+@CheckCrossSafeX:
+        cmp #34
         sep #$20
         .a8
-        
-        lda #1
-        sta a:MeleeCrabStruct::Facing, y
-
-@ForcaAndarX:
-        lda a:MeleeCrabStruct::State, y
-        cmp #STATE_WALKING
-        beq @ApenasReposicionaY
-        lda #STATE_WALKING
-        sta a:MeleeCrabStruct::State, y
-
-@ApenasReposicionaY:
-        lda a:MeleeCrabStruct::Y_Pos, y
-        sec
-        sbc a:MeleeCrabStruct::Target_Attack_Y, y
-        bcs @AbsYApenas
-        eor #$FF
-        clc
-        adc #1
-@AbsYApenas:
-        cmp #ENEMY_ATTACK_Y_RANGE
-        bcc @FimApenas                  
+        bcc @FimMovimento               ; Ainda cruzando o herói: mantém a folga vertical!
 
         lda a:MeleeCrabStruct::Y_Pos, y
         cmp a:MeleeCrabStruct::Target_Attack_Y, y
-        bcc @MoveDownApenas
-@MoveUpApenas:
-        lda a:MeleeCrabStruct::Y_Pos, y
-        sec
-        sbc #WALK_SPEED
+        beq @FimMovimento
+        bcc @DescerY
+
+@SubirY:
+        dec a
         sta a:MeleeCrabStruct::Y_Pos, y
         rts
-@MoveDownApenas:
-        lda a:MeleeCrabStruct::Y_Pos, y
-        clc
-        adc #WALK_SPEED
+
+@DescerY:
+        inc a
         sta a:MeleeCrabStruct::Y_Pos, y
-@FimApenas:
-        rep #$20
-        .a16
-        LDA a:MeleeCrabStruct::X_Pos, y
-        STA a:$E1
-        LDA a:MeleeCrabStruct::Target_Attack_X, y
-        STA a:$E3
-        
-        LDA VaderCrab + MeleeCrabStruct::X_Pos
-        STA a:$E5
-        LDA VaderCrab + MeleeCrabStruct::Target_Attack_X
-        STA a:$E7 
-        sep #$20
-        .a8
         rts
 
 @PertoNoX:
+        ; Garante que o inimigo olhe para o herói enquanto ajusta o Y
         rep #$20
         .a16
-        LDA a:MeleeCrabStruct::X_Pos, y
-        STA a:$F1
-        LDA a:MeleeCrabStruct::Target_Attack_X, y
-        STA a:$F3
-        
-        LDA VaderCrab + MeleeCrabStruct::X_Pos
-        STA a:$F5
-        LDA VaderCrab + MeleeCrabStruct::Target_Attack_X
-        STA a:$F7 
-        
-        LDA BigHero + BigHeroStruct::X_Pos
-        STA a:$F9
-        LDA Camera_X 
-        STA a:$FA 
-        
+        lda a:MeleeCrabStruct::X_Pos, y
+        clc
+        adc #24
+        cmp z:DP_HERO_CENTER_X
         sep #$20
-        .a8 
+        .a8
+        bcc @FaceRightPertoX
+        lda #0
+        sta a:MeleeCrabStruct::Facing, y
+        bra @CheckAlignY
+@FaceRightPertoX:
+        lda #1
+        sta a:MeleeCrabStruct::Facing, y
 
-
-        ; --- CASO B: PERTO NO X ---
+@CheckAlignY:
         lda a:MeleeCrabStruct::Y_Pos, y
         sec
         sbc a:MeleeCrabStruct::Target_Attack_Y, y
-        bcs @CalcAbsY
+        bpl @CalcAbsY
         eor #$FF
-        clc
-        adc #1
+        inc a
+
 @CalcAbsY:
         cmp #ENEMY_ATTACK_Y_RANGE
-        bcc @AtaqueConsolidado          
+        bcc @AtaqueConsolidado
 
-        ; Perto no X, mas longe no Y: Anda verticalmente
+@ApenasReposicionaY:
         lda a:MeleeCrabStruct::Y_Pos, y
         cmp a:MeleeCrabStruct::Target_Attack_Y, y
-        bcc @MoveDownPertoX
-
-@MoveUpPertoX:
-        lda a:MeleeCrabStruct::Y_Pos, y
-        sec
-        sbc #WALK_SPEED
+        bcc @DescerY2
+        dec a
         sta a:MeleeCrabStruct::Y_Pos, y
-        bra @ForcaEstadoAndarPertoX
-@MoveDownPertoX:
-        lda a:MeleeCrabStruct::Y_Pos, y
-        clc
-        adc #WALK_SPEED
-        sta a:MeleeCrabStruct::Y_Pos, y
+        rts
 
-@ForcaEstadoAndarPertoX:
-        lda a:MeleeCrabStruct::State, y
-        cmp #STATE_WALKING
-        beq @FimPertoX
-        lda #STATE_WALKING
-        sta a:MeleeCrabStruct::State, y
-@FimPertoX:
+@DescerY2:
+        inc a
+        sta a:MeleeCrabStruct::Y_Pos, y
         rts
 
 @AtaqueConsolidado:
+        sep #$20
+        .a8
+        lda a:MeleeCrabStruct::Attack_Sector, y
+        cmp #2
+        bcs @ManterPosicaoEspera
+
+        ; Papéis 0 e 1: Estão na linha de frente, preparam o ataque
         lda #STATE_PREPARING
         sta a:MeleeCrabStruct::State, y
         rts
-.endproc
 
+@ManterPosicaoEspera:
+        rts
+
+@FimMovimento:
+        rts
+.endproc
 
 
 .proc DrawMeleeCrab
