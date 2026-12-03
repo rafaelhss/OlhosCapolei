@@ -1,6 +1,6 @@
 ---
 layout: post
-title: "Criando Profundidade 2.5D no Chão de Beat 'em Up com HDMA em BG1HOFS (\$210D)"
+title: "Criando Profundidade 2.5D no Chão de Beat 'em Up com HDMA em BG1HOFS ($210D)"
 date: 2026-12-02
 categories: snes 65816
 ---
