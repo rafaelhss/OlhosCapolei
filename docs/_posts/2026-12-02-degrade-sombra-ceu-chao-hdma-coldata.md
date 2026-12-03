@@ -1,4 +1,3 @@
-
 ---
 layout: post
 title: "Degradê Atmosférico e Sombra no Chão com Color Math e HDMA em COLDATA ($2132)"
