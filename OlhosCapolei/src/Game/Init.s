@@ -345,6 +345,15 @@ HUD_BG3_Tiles:
         sep #$20                ; Garante A em 8-bit!
         .a8
 
+;=== codigo para degrade no ceu e chao
+        lda #$02                        ; Habilita Color Math usando a Fixed Color (COLDATA)
+        sta CGSWSEL                      ; $2130
+
+        lda #$A3                        ; Bit 7 = Subtrair cor (escurecer) | Bits 5,1,0 = Afeta Backdrop, BG2 e BG1
+        ; (Dica: use #$23 em vez de #$A3 se quiser SOMAR luz/pôr-do-sol em vez de escurecer)
+        sta CGADSUB                     ; $2131
+
+;=== fim codigo para degrade no ceu e chao
 
         ; Zera scroll inicial de BG1 e BG2 (write-twice)
         stz BG1HOFS
