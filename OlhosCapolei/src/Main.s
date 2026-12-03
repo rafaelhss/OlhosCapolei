@@ -119,6 +119,8 @@ _ResetAlign:
         sta HUD_Dirty_Flag
 
 @WaitStartOnGameOver:
+        jsr UpdateGameOverMosaic
+        
         rep #$20
         .a16
         lda JOYTRIGGER1
@@ -156,6 +158,7 @@ _ResetAlign:
 NaoRespawn:
         ; 2. SESSÃO DE FÍSICA E MOVIMENTAÇÃO
         JSR MoveBigHero
+        jsr UpdateHitMosaic
 
         ; Atualiza a posição central do herói (X em 16-bit, Y em 8-bit)
         rep #$20
@@ -894,6 +897,9 @@ MeleeExit:
     ; --- SOBREVIVEU: APLICA HITSTUN E KNOCKBACK ---
     lda #30
     sta BigHero + BigHeroStruct::HurtTimer
+ 
+    LDA #3                          ; <--- Da uma tremida no cenario
+    sta Mosaic_Level 
 
     phy
     jsr TriggerHeroDamageEffect
@@ -1291,8 +1297,15 @@ CollisionDone:
 .proc InitMenuScreen
         sep #$20
         .a8
+        stz Mosaic_Level
+        stz Mosaic_Timer
+        stz MOSAIC                      ; Desliga o mosaico ($2106 = $00)
+
         rep #$10
         .i16
+
+
+
 
         lda #$80                        ; Forced Blank (desliga a tela para mexer na VRAM/CGRAM)
         sta INIDISP
@@ -2981,6 +2994,51 @@ sta VMDATAH
 .endproc
 
 
+.proc UpdateGameOverMosaic
+        sep #$20
+        .a8
+
+        lda Mosaic_Level
+        cmp #10                         ; Já chegou no tamanho máximo ?
+        beq @ApplyRegister              ; Se sim, apenas mantém o efeito ativo
+
+        inc Mosaic_Timer
+        lda Mosaic_Timer
+        cmp #3                          ; Velocidade: sobe 1 nível a cada 3 frames (~0.75s total)
+        bcc @ApplyRegister
+
+        stz Mosaic_Timer
+        inc Mosaic_Level
+
+@ApplyRegister:
+        lda Mosaic_Level
+        asl
+        asl
+        asl
+        asl                             ; Desloca nível (0..15) para os bits altos (SSSS0000)
+        ora #$03                        ; Aplica apenas em BG1 + BG2 (mantém BG3/GAME OVER nítido!)
+        sta MOSAIC                      ; $2106
+        rts
+.endproc
+
+.proc UpdateHitMosaic
+        sep #$20
+        .a8
+        lda Mosaic_Level
+        beq @Done                       ; Se já é 0, não faz nada
+
+        dec Mosaic_Level                ; Cai 1 nível por frame (5 -> 4 -> 3 -> 2 -> 1 -> 0)
+        lda Mosaic_Level
+        asl
+        asl
+        asl
+        asl                             ; Move para os bits altos (SSSS0000)
+        ora #$03                        ; Afeta apenas BG1 e BG2 (mantém HUD/BG3 nítido)
+        sta MOSAIC                      ; $2106
+@Done:
+        rts
+.endproc
+
 
 ;-------------------------------------------------------------------------------
 ;   VETOR DE PROSPECcÃO DE HARDWARE
@@ -3059,6 +3117,10 @@ HDMA_Floor_Table: .res 34
 TempWord0: .res 2
 TempWord1: .res 2
 TempWord2: .res 2
+
+
+Mosaic_Level: .res 1                    ; Nível atual do mosaico (0 a 15)
+Mosaic_Timer: .res 1                    ; Divisor de velocidade (frames entre cada passo)
 
 
 .segment "RODATA"
