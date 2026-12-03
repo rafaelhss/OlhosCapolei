@@ -1,7 +1,7 @@
 
 ---
 layout: post
-title: "Degradê Atmosférico e Sombra no Chão com Color Math e HDMA em COLDATA (\$2132)"
+title: "Degradê Atmosférico e Sombra no Chão com Color Math e HDMA em COLDATA ($2132)"
 date: 2026-12-02
 categories: snes 65816
 ---
