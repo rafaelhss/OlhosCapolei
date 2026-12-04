@@ -18,7 +18,7 @@
 .include "PPU.inc"
 ;----- Assset Data -------------------------------------------------------------
 .segment "SPRITEDATA"
-SpriteData: .incbin "SpritesBig9.vra"
+SpriteData: .incbin "SpritesBig10.vra"
 VaderData: .incbin "VaderSprites7.vra"
 ColorData:  .incbin "SpritesBig8c.pal"
 BackgroundData: .incbin "Background.pal"
