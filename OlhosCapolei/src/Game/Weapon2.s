@@ -693,6 +693,17 @@ StartFisica:
         rts
 
 Draw:
+
+        ; --- OCULTA A ARMA EQUIPADA DURANTE A ESTRELA DO HERÓI ---
+        lda a:WeaponStruct::Active, y
+        cmp #WEAPON_STATE_EQUIPPED
+        bne @CheckSingleOrMulti
+        lda BigHero + BigHeroStruct::State
+        cmp #STATE_DODGING
+        bne @CheckSingleOrMulti
+        RTS
+        
+@CheckSingleOrMulti:
         ; --- 1. SELEÇÃO RÁPIDA: SE FOR SINGLE-TILE (1), ENTRA NO FAST PATH ---
         lda a:WeaponStruct::Tile_Size, y
         cmp #1

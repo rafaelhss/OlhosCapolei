@@ -34,7 +34,7 @@ STATE_DEAD      = 7
 STATE_SPAWNING = 8
 STATE_PRE_SPAWN = 9
 
-
+STATE_DODGING   = 10    ; Estrela / Evasão acrobática do hero
 
 
 
@@ -80,6 +80,7 @@ DOWN_BUTTON     = $0400
 LEFT_BUTTON     = $0200
 RIGHT_BUTTON    = $0100
 A_BUTTON        = $0080
+B_BUTTON        = $8000
 X_BUTTON        = $0040 ; Centralizado para coleta e ações de herói
 ; --- Botão Start (16-bit Auto-polling) ---
 START_BUTTON       = $1000
@@ -213,6 +214,9 @@ CAMERA_SCROLL_LEFT_EDGE  = 80           ; Se o herói recuar abaixo de X=80 na t
     Dying_Timer         .byte   ; Timer total da animação de morte
     Dying_Anim_Timer    .byte   ; Velocidade de troca de frame na morte
     Dying_Anim_Frame    .byte   ; Frame atual da morte (0 ou 1)
+    Dodge_Timer         .byte   ; Contador regressivo da estrela (16 -> 0)
+    Dodge_Cooldown      .byte   ; Recarga após a estrela para evitar spam
+
 .endstruct
 
 

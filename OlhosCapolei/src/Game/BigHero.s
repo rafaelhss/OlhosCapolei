@@ -25,10 +25,16 @@
 .export DrawBigHero, MoveBigHero
 .export DrawBigHeroHurtboxDebug
 
+.segment "RODATA"
+
 PICKUP_DISTANCE  = 32        ; Tolerância em pixels para conseguir pegar a arma
 WALK_ANIM_SPEED  = 8         ; Frequência de troca de pernas (a cada 8 frames da PPU)
 
-.segment "RODATA"
+DODGE_DURATION   = 16        ; 16 frames * 5 px/frame = 80 pixels
+DODGE_SPEED_X    = 5         ; Velocidade horizontal da estrela (px/frame)
+DODGE_COOLDOWN   = 16        ; Cooldown pós-estrela (~0.26s)
+
+
 
 ; =============================================================================
 ; BANCO DE MATRIZES DE ANIMAÇÃO (Layouts de 8 blocos x 4 bytes = 32 bytes)
@@ -120,13 +126,45 @@ BigHero_Layout_Dead1:
     .byte 0,48,$EE,$30, 16,48,$EE,$30
 
 
+; FRAME: Estrela 0 (Arranque - Diagonal Normal, sobe -4px)
+BigHero_Layout_Dodge0:
+    .byte 0, <(-4),$04,$30, 16, <(-4),$06,$30
+    .byte 0,    12,$24,$30, 16,    12,$26,$30
+    .byte 0,    28,$44,$30, 16,    28,$46,$30
+    .byte 0,    44,$64,$30, 16,    44,$66,$30
+
+; FRAME: Estrela 1 (Topo do Giro - Flip Vertical $80 -> $B0, sobe -8px)
+BigHero_Layout_Dodge1:
+    .byte 0, <(-8),$64,$B0, 16, <(-8),$66,$B0
+    .byte 0,     8,$44,$B0, 16,     8,$46,$B0
+    .byte 0,    24,$24,$B0, 16,    24,$26,$B0
+    .byte 0,    40,$04,$B0, 16,    40,$06,$B0
+
+; FRAME: Estrela 2 (Descida - Flip H+V $C0 -> $F0, sobe -4px)
+BigHero_Layout_Dodge2:
+    .byte 0, <(-4),$66,$F0, 16, <(-4),$64,$F0
+    .byte 0,    12,$46,$F0, 16,    12,$44,$F0
+    .byte 0,    28,$26,$F0, 16,    28,$24,$F0
+    .byte 0,    44,$06,$F0, 16,    44,$04,$F0
+
+; FRAME: Estrela 3 (Aterrissagem - Diagonal Normal, no chão 0px)
+BigHero_Layout_Dodge3:
+    .byte 0,  0,$04,$30, 16,  0,$06,$30
+    .byte 0, 16,$24,$30, 16, 16,$26,$30
+    .byte 0, 32,$44,$30, 16, 32,$46,$30
+    .byte 0, 48,$64,$30, 16, 48,$66,$30
+
+
+
 .segment "CODE"
 
 ;-------------------------------------------------------------------------------
 ;   DrawBigHero
 ;-------------------------------------------------------------------------------
-;-------------------------------------------------------------------------------
 .proc DrawBigHero
+        sep #$20
+        .a8
+
         ; --- 0. PRIORIDADE ABSOLUTA: MORTE ---
         lda BigHero + BigHeroStruct::State
         cmp #STATE_DEAD
@@ -134,6 +172,8 @@ BigHero_Layout_Dead1:
         rts                             ; Morto: não desenha o herói na OAM
 
 @CheckDying:
+        sep #$20
+        .a8
         cmp #STATE_DYING
         bne @CheckHurtState
 
@@ -144,21 +184,69 @@ BigHero_Layout_Dead1:
         jmp @StartDraw
 
 @DrawDeadFrame0:
+        sep #$20
+        .a8
         ldy #.loword(BigHero_Layout_Dead0)
         sty z:DP_HERO_LAYOUT_PTR
         jmp @StartDraw
 
 @CheckHurtState:
+        sep #$20
+        .a8
         ; --- PIPELINE DE SELEÇÃO DE ANIMAÇÃO HIERÁRQUICA ---
         ; 1. Estado de Dano / Hitstun
         lda BigHero + BigHeroStruct::HurtTimer
-        beq @CheckAttackState
+        beq @CheckDodgeState
 
         ldy #.loword(BigHero_Layout_Hurt)
         sty z:DP_HERO_LAYOUT_PTR
         jmp @StartDraw
 
+@CheckDodgeState:
+        sep #$20
+        .a8
+        ; 1.5 Estado de Estrela / Evasão (4 fases de 4 frames)
+        lda BigHero + BigHeroStruct::State
+        cmp #STATE_DODGING
+        bne @CheckAttackState
+
+        lda BigHero + BigHeroStruct::Dodge_Timer
+        cmp #13
+        bcs @DrawDodge0                 ; Frames 16..13: Arranque
+        cmp #9
+        bcs @DrawDodge1                 ; Frames 12..9:  Topo invertido
+        cmp #5
+        bcs @DrawDodge2                 ; Frames 8..5:   Descida
+
+@DrawDodge3:
+        sep #$20
+        .a8
+        ldy #.loword(BigHero_Layout_Dodge3) ; Frames 4..1: Aterrissagem
+        sty z:DP_HERO_LAYOUT_PTR
+        jmp @StartDraw
+@DrawDodge0:
+        sep #$20
+        .a8
+        ldy #.loword(BigHero_Layout_Dodge0)
+        sty z:DP_HERO_LAYOUT_PTR
+        jmp @StartDraw
+@DrawDodge1:
+        sep #$20
+        .a8
+        ldy #.loword(BigHero_Layout_Dodge1)
+        sty z:DP_HERO_LAYOUT_PTR
+        jmp @StartDraw
+@DrawDodge2:
+        sep #$20
+        .a8
+        ldy #.loword(BigHero_Layout_Dodge2)
+        sty z:DP_HERO_LAYOUT_PTR
+        jmp @StartDraw
+
+
 @CheckAttackState:
+        sep #$20
+        .a8
         ; 2. Nova Sub-árvore: O Herói está executando um golpe corporal?
         lda BigHero + BigHeroStruct::Current_Weapon_ID
         cmp #WEAPON_ID_UNARMED
@@ -173,6 +261,8 @@ BigHero_Layout_Dead1:
         bra @CheckMovementNormal        ; Falha de segurança: vai pro normal se Y for nulo
 
 @ValidateWeaponTimer:
+        sep #$20
+        .a8
         lda a:WeaponStruct::Melee_Timer, y
         beq @NoAttackActive             ; Timer zerado -> não está atacando, usa pose armada padrão
 
@@ -186,22 +276,30 @@ BigHero_Layout_Dead1:
         beq @HeroAttack1
         
 @HeroAttack2:
+        sep #$20
+        .a8
         ldy #.loword(BigHero_Layout_Attack_Frame2)
         sty z:DP_HERO_LAYOUT_PTR
         bra @StartDraw
 @HeroAttack0:
+        sep #$20
+        .a8
         ldy #.loword(BigHero_Layout_Attack_Frame0)
         sty z:DP_HERO_LAYOUT_PTR
         bra @StartDraw
 @HeroAttack1:
+        sep #$20
+        .a8
         ldy #.loword(BigHero_Layout_Attack_Frame1)
         sty z:DP_HERO_LAYOUT_PTR
         bra @StartDraw
 
 @NoAttackActive:
+        sep #$20
+        .a8
         plx                             ; Restaura X OAM limpo
         
-        ; 3. ÁRVORE DE ANIMAÇÃO ARADO / REPOUSO COM ARMA
+        ; 3. ÁRVORE DE ANIMAÇÃO ARMADO / REPOUSO COM ARMA
         lda BigHero + BigHeroStruct::Anim_Frame
         cmp #0
         beq @WeaponIdle
@@ -211,19 +309,27 @@ BigHero_Layout_Dead1:
         beq @WeaponWalk2
 
 @WeaponIdle:
+        sep #$20
+        .a8
         ldy #.loword(BigHero_Layout_Weapon0)
         sty z:DP_HERO_LAYOUT_PTR
         bra @StartDraw
 @WeaponWalk1:
+        sep #$20
+        .a8
         ldy #.loword(BigHero_Layout_Weapon1)
         sty z:DP_HERO_LAYOUT_PTR
         bra @StartDraw
 @WeaponWalk2:
+        sep #$20
+        .a8
         ldy #.loword(BigHero_Layout_Weapon2)
         sty z:DP_HERO_LAYOUT_PTR
         bra @StartDraw
 
 @CheckMovementNormal:
+        sep #$20
+        .a8
         ; --- 4. ÁRVORE DE ANIMAÇÃO DESARMADO ---
         lda BigHero + BigHeroStruct::Anim_Frame
         cmp #0
@@ -234,18 +340,26 @@ BigHero_Layout_Dead1:
         beq @Walk2
 
 @Idle: 
+        sep #$20
+        .a8
         ldy #.loword(BigHero_Layout_Idle)
         sty z:DP_HERO_LAYOUT_PTR
         bra @StartDraw
 @Walk1: 
+        sep #$20
+        .a8
         ldy #.loword(BigHero_Layout_Walk)
         sty z:DP_HERO_LAYOUT_PTR
         bra @StartDraw
 @Walk2: 
+        sep #$20
+        .a8
         ldy #.loword(BigHero_Layout_Walk2)
         sty z:DP_HERO_LAYOUT_PTR
 
 @StartDraw:
+        sep #$20
+        .a8
         ; --- FLICKER DE INVENCIBILIDADE (Pisca a cada frame durante HurtTimer) ---
         lda BigHero + BigHeroStruct::HurtTimer
         beq @DrawHeroBody
@@ -253,20 +367,23 @@ BigHero_Layout_Dead1:
         beq SkipHeroDraw               ; Em frames pares do HurtTimer, pula o desenho!
 
 @DrawHeroBody:
-
+        sep #$20
+        .a8
         ; Calcula Screen_X base do herói em 16-bit: World_X - Camera_X
         rep #$20
         .a16
         lda BigHero + BigHeroStruct::X_Pos
         sec
         sbc Camera_X
-        sta z:DP_TEMP_06_WORD                ; DP_TEMP_06_WORD (2 bytes) = Screen_X do herói!
+        sta z:DP_TEMP_06_WORD           ; DP_TEMP_06_WORD (2 bytes) = Screen_X do herói!
         sep #$20
         .a8
 
         ldy #$0000              
 
 DrawLoop:
+        sep #$20
+        .a8
         ; --- EIXO X (Com suporte a espelhamento) ---
         lda BigHero + BigHeroStruct::Facing
         beq @NoXFlip
@@ -277,6 +394,8 @@ DrawLoop:
         bra @ApplyXPos
 
 @NoXFlip:
+        sep #$20
+        .a8
         lda (DP_HERO_LAYOUT_PTR),y
 
 @ApplyXPos:
@@ -288,8 +407,10 @@ DrawLoop:
         bcc @PositiveOffset
         ora #$FF00                      ; Estende sinal se offset >= 128 (-2 -> $FFFE)
 @PositiveOffset:
+        rep #$20
+        .a16
         clc
-        adc z:DP_TEMP_06_WORD                ; Soma com Screen_X do herói
+        adc z:DP_TEMP_06_WORD           ; Soma com Screen_X do herói
         sep #$20
         .a8
         sta OAMMIRROR, x                ; Grava byte baixo na OAM (0..255)
@@ -319,9 +440,11 @@ DrawLoop:
         
         lda z:DP_TEMP_00
         eor #$40                        
-        sta z:$00
+        sta z:DP_TEMP_00
 
 @WriteAttributes:
+        sep #$20
+        .a8
         lda z:DP_TEMP_00
         ora #$10
         sta OAMMIRROR, x
@@ -331,6 +454,8 @@ DrawLoop:
         cpy #32
         bne DrawLoop
 SkipHeroDraw:
+        sep #$20
+        .a8
         rts
 .endproc
 
@@ -339,6 +464,8 @@ SkipHeroDraw:
 ;   UpdateHeroDyingState (Espelho exato de UpdateDyingState do MeleeCrab.s)
 ;-------------------------------------------------------------------------------
 .proc UpdateHeroDyingState
+        sep #$20
+        .a8
         ; Desliza suavemente para trás enquanto morre (efeito arremesso)
         lda BigHero + BigHeroStruct::Facing
         bne @SlideRight                 ; Se olhando para esquerda (1), desliza para direita
@@ -371,6 +498,8 @@ SkipHeroDraw:
         sta BigHero + BigHeroStruct::Dying_Anim_Frame
 
 @CheckTotalTime:
+        sep #$20
+        .a8
         inc BigHero + BigHeroStruct::Dying_Timer
         lda BigHero + BigHeroStruct::Dying_Timer
         cmp #25                         ; 25 ticks em slow-mo (~1.6s reais)
@@ -380,6 +509,8 @@ SkipHeroDraw:
         sta BigHero + BigHeroStruct::State
 
 @StillDying:
+        sep #$20
+        .a8
         rts
 .endproc
 
@@ -388,6 +519,8 @@ SkipHeroDraw:
 ;   MoveBigHero
 ;-------------------------------------------------------------------------------
 .proc MoveBigHero
+        sep #$20
+        .a8
         ; =====================================================================
         ; 0. FILTRO DE ESTADO DE MORTE (Bloqueia controles, física e hurtbox)
         ; =====================================================================
@@ -398,6 +531,8 @@ SkipHeroDraw:
         rts
 
 @CheckHeroDying:
+        sep #$20
+        .a8
         cmp #STATE_DYING
         bne @HeroAlive
         stz BigHero + BigHeroStruct::Hurtbox_Active
@@ -405,10 +540,121 @@ SkipHeroDraw:
         rts
 
 @HeroAlive:
+        sep #$20
+        .a8
+        ; Decrementa cooldown da estrela se ativo
+        lda BigHero + BigHeroStruct::Dodge_Cooldown
+        beq @CheckActiveDodge
+        dec BigHero + BigHeroStruct::Dodge_Cooldown
+
+@CheckActiveDodge:
+        sep #$20
+        .a8
+        ; Se já está executando a estrela, roda física dedicada da estrela
+        lda BigHero + BigHeroStruct::State
+        cmp #STATE_DODGING
+        bne @NotDodgingNow
+        jsr UpdateHeroDodgeState
+        jmp ProcessarArrastePipeline
+
+@NotDodgingNow:
+        sep #$20
+        .a8
         stz z:DP_TEMP_02               ; Rascunho na DP ($02): 0 = Parado, 1 = Em movimento
-   
+
         ; =====================================================================
-        ; ⚔️ FILTRO DE SEGURANÇA: SE ESTIVER BATENDO, BLOQUEIA ENTRADA DO D-PAD
+        ; GATILHO DO BOTÃO B (ESTRELA / EVASÃO) + DODGE CANCEL NO RECOVERY
+        ; =====================================================================
+        lda BigHero + BigHeroStruct::HurtTimer
+        bne @SkipDodgeTrigger           ; Não pode dar estrela enquanto toma hitstun
+
+        lda BigHero + BigHeroStruct::Dodge_Cooldown
+        bne @SkipDodgeTrigger           ; Ainda em recarga
+
+        rep #$20
+        .a16
+        lda JOYTRIGGER1
+        and #B_BUTTON
+        sep #$20
+        .a8
+        beq @SkipDodgeTrigger
+
+        ; Se estiver atacando com arma, só permite cancelar no RECOVERY (Melee_Timer < 6)
+        lda BigHero + BigHeroStruct::Current_Weapon_ID
+        cmp #WEAPON_ID_UNARMED
+        beq @StartDodgeAction
+
+        phx
+        phy
+        jsr LoadActiveWeaponToY
+        cpy #0
+        beq @PopAndStartDodge
+
+        lda a:WeaponStruct::Melee_Timer, y
+        beq @PopAndStartDodge           ; Não estava atacando -> libera estrela
+        cmp #6
+        bcs @AbortDodgeDuringAttack     ; Ainda em startup/active (>= 6) -> bloqueia cancel
+
+        ; --- DODGE CANCEL: Cancela o recovery do golpe e desliga a hitbox! ---
+        lda #0
+        sta a:WeaponStruct::Melee_Timer, y
+        sta a:WeaponStruct::Melee_Frame, y
+        sta a:WeaponStruct::Hitbox_Active, y
+
+@PopAndStartDodge:
+        sep #$20
+        .a8
+        ply
+        plx
+        bra @StartDodgeAction
+
+@AbortDodgeDuringAttack:
+        sep #$20
+        .a8
+        ply
+        plx
+        bra @SkipDodgeTrigger
+
+@StartDodgeAction:
+        ; Atualiza direção caso o jogador segure Esquerda/Direita junto com B
+        rep #$20
+        .a16
+        lda JOYHELD1
+        and #RIGHT_BUTTON
+        beq @CheckDodgeInitLeft
+        sep #$20
+        .a8
+        stz BigHero + BigHeroStruct::Facing
+        bra @CommitDodgeInit
+
+@CheckDodgeInitLeft:
+        rep #$20
+        .a16
+        lda JOYHELD1
+        and #LEFT_BUTTON
+        sep #$20
+        .a8
+        beq @CommitDodgeInit
+        lda #1
+        sta BigHero + BigHeroStruct::Facing
+
+
+@CommitDodgeInit:
+        sep #$20
+        .a8
+        lda #STATE_DODGING
+        sta BigHero + BigHeroStruct::State
+        lda #DODGE_DURATION
+        sta BigHero + BigHeroStruct::Dodge_Timer
+        stz BigHero + BigHeroStruct::Hurtbox_Active
+        jsr UpdateHeroDodgeState
+        jmp ProcessarArrastePipeline
+
+@SkipDodgeTrigger:
+        sep #$20
+        .a8
+        ; =====================================================================
+        ; FILTRO DE SEGURANÇA: SE ESTIVER BATENDO, BLOQUEIA ENTRADA DO D-PAD
         ; =====================================================================
         lda BigHero + BigHeroStruct::Current_Weapon_ID
         cmp #WEAPON_ID_UNARMED
@@ -431,10 +677,15 @@ SkipHeroDraw:
         jmp ProcessarArrastePipeline   ; Salta direto para manter o arraste da arma ativo
 
 @RestoreAndMove:
+        sep #$20
+        .a8
         ply                             ; Restaura o contexto antes de rodar o D-Pad
         plx
 
+
 @StartMovementPhysics:
+        sep #$20
+        .a8
         ; --- CONFIGURAÇÃO PADRÃO DE VELOCIDADE ---
         lda #SPRITE_SPEED
         sta HOR_SPEED
@@ -463,6 +714,8 @@ CheckRight:
         sep #$20                
         .a8
 MoveRight:
+        sep #$20
+        .a8
         LDA #1
         sta z:DP_TEMP_02               ; Ativa flag de movimento
         stz BigHero + BigHeroStruct::Facing     
@@ -478,6 +731,8 @@ MoveRight:
         LDA #(WORLD_RIGHT - 32)
 
 @SaveRightX:
+        rep #$20
+        .a16
         STA BigHero + BigHeroStruct::X_Pos
 
         ; Verifica se o herói passou do ponto de empurrar a câmera para a direita (Screen_X > 140)
@@ -494,6 +749,8 @@ MoveRight:
         bcc @SaveCamRight
         lda #(WORLD_RIGHT - 256)
 @SaveCamRight:
+        rep #$20
+        .a16
         sta Camera_X
 @DoneRightCam:
         sep #$20
@@ -510,36 +767,60 @@ CheckLeft:
         sep #$20                
         .a8
 MoveLeft:
+        sep #$20
+        .a8
         lda #$01
         sta BigHero + BigHeroStruct::Facing
-        sta z:DP_TEMP_02                       ; Flag de movimento
+        sta z:DP_TEMP_02               ; Flag de movimento
 
         rep #$20
         .a16
         lda HOR_SPEED
         and #$00FF
         sta z:DP_TEMP_00                ; Guarda velocidade em 16-bit
+
+        ; Comparação unsigned segura antes de subtrair (evita underflow de 16 bits)
         lda BigHero + BigHeroStruct::X_Pos
+        cmp z:DP_TEMP_00                ; X_Pos >= velocidade?
+        bcs @DoSubLeft
+        lda #0                          ; Satura na parede esquerda da fase (X = 0)
+        bra @SaveLeftX
+
+@DoSubLeft:
+        rep #$20
+        .a16
         sec
         sbc z:DP_TEMP_00
-        bcs @SaveLeftX                  ; Se Carry = 1, >= 0
-        lda #0                          ; Satura na parede esquerda da fase (X = 0)
+
 @SaveLeftX:
+        rep #$20
+        .a16
         sta BigHero + BigHeroStruct::X_Pos
 
         ; Verifica se o herói recuou abaixo de Screen_X = 80
         sec
         sbc Camera_X
+        bcc @RecenterCamLeft
         cmp #80
         bcs @DoneLeftCam                ; Se Screen_X >= 80, não precisa recuar câmera
 
+@RecenterCamLeft:
+        rep #$20
+        .a16
         ; Atualiza Camera_X = BigHero.X_Pos - 80 (limitado a 0 na esquerda)
         lda BigHero + BigHeroStruct::X_Pos
+        cmp #80
+        bcs @SubCamLeft
+        lda #0
+        bra @SaveCamLeft
+@SubCamLeft:
+        rep #$20
+        .a16
         sec
         sbc #80
-        bcs @SaveCamLeft
-        lda #0
 @SaveCamLeft:
+        rep #$20
+        .a16
         sta Camera_X
 @DoneLeftCam:
         sep #$20
@@ -554,6 +835,8 @@ CheckUp:
         sep #$20                
         .a8
 MoveUp:
+        sep #$20
+        .a8
         lda BigHero + BigHeroStruct::Y_Pos
         sec
         sbc VER_SPEED               
@@ -571,6 +854,8 @@ CheckDown:
         sep #$20                
         .a8
 MoveDown:
+        sep #$20
+        .a8
         lda BigHero + BigHeroStruct::Y_Pos
         clc
         adc VER_SPEED                       
@@ -651,7 +936,7 @@ CheckAttackButton:
         ; Localiza com segurança qual slot físico de arma está na mão do herói em Y
         jsr LoadActiveWeaponToY
         
-        ; === ◄ NOVO FILTRO DE COMPORTAMENTO MELEE vs THROW ===
+        ; === NOVO FILTRO DE COMPORTAMENTO MELEE vs THROW ===
         ; Se o herói estiver segurando a madeira (WEAPON_ID_WOOD = 3), pula o arremesso!
         lda BigHero + BigHeroStruct::Current_Weapon_ID
         cmp #WEAPON_ID_WOOD             
@@ -662,6 +947,8 @@ CheckAttackButton:
         beq @DispararAtaqueMelee        
 
 @Arremessar:
+        sep #$20
+        .a8
         ; Se for Pedra ou Martelo, segue o fluxo de esvaziar inventário e arremessar
         lda #WEAPON_ID_UNARMED
         sta BigHero + BigHeroStruct::Current_Weapon_ID
@@ -669,8 +956,12 @@ CheckAttackButton:
         bra @PickupDone
 
 @DispararAtaqueMelee:
+        sep #$20
+        .a8
         ; Se for madeira, NÃO limpa o inventário (ela fica na mão) e chama o ataque físico
 @RolarDado:
+        sep #$20
+        .a8
         jsr rand            ; Retorna valor em A (8-bits)
         and #$03            ; Isola os dois primeiros bits (Gera valores: 0, 1, 2 ou 3)
         cmp #3              ; O resultado deu 3?
@@ -683,6 +974,8 @@ CheckAttackButton:
 
 
 @DispararAtaqueFire:
+        sep #$20
+        .a8
         jsr ProcessFireAttack
         bra @PickupDone
 
@@ -700,6 +993,8 @@ CheckAttackButton:
         bra ProcessarArrastePipeline
 
 @UpdateWalkAnimation:
+        sep #$20
+        .a8
         ; Taxa de amostragem: Só alterna o passo a cada N frames globais do clock da PPU
         lda FrameCounter
         and #(WALK_ANIM_SPEED - 1) ; Filtra o bit operacional (Módulo 8)
@@ -711,15 +1006,21 @@ CheckAttackButton:
         beq @SetPasso2
 
 @SetPasso1:
+        sep #$20
+        .a8
         lda #1
         sta BigHero + BigHeroStruct::Anim_Frame
         bra ProcessarArrastePipeline
 
 @SetPasso2:
+        sep #$20
+        .a8
         lda #2
         sta BigHero + BigHeroStruct::Anim_Frame
 
 ProcessarArrastePipeline:
+        sep #$20
+        .a8
         lda BigHero + BigHeroStruct::Current_Weapon_ID
         cmp #WEAPON_ID_UNARMED
         beq MoveDone
@@ -728,6 +1029,8 @@ ProcessarArrastePipeline:
         ldy z:DP_HERO_OAM_BACKUP     
 
 @ProcessarArraste:
+        sep #$20
+        .a8
         lda BigHero + BigHeroStruct::Facing
         bne @ArrasteEsquerda
 
@@ -753,6 +1056,8 @@ ProcessarArrastePipeline:
         .a8
 
 @AjustarY:
+        sep #$20
+        .a8
         lda BigHero + BigHeroStruct::Y_Pos
         clc
         adc #24                      
@@ -776,17 +1081,178 @@ MoveDone:
         adc #64
         sta BigHero + BigHeroStruct::Hurtbox_Y2
 
+        ; 1. Se estiver dando estrela, mantém a invencibilidade definida por UpdateHeroDodgeState
+        lda BigHero + BigHeroStruct::State
+        cmp #STATE_DODGING
+        beq @KeepDodgeInvuln
+
+        ; 2. Se estiver em HurtTimer (dano), mantém invulnerável
         lda BigHero + BigHeroStruct::HurtTimer
         beq @Vulnerable                 ; Se o timer for 0, ele está normal. Vai para vulnerável.
 
-        ; Se o timer for maior que zero, ele tomou dano! Decrementa o relógio
         dec BigHero + BigHeroStruct::HurtTimer
-        
-        ; BLINDAGEM: Garante que ele continue INVULNERÁVEL (0) durante todo o Hitstun!
         stz BigHero + BigHeroStruct::Hurtbox_Active
         stz BigHero + BigHeroStruct::Anim_Frame ; Trava pernas estáticas se atingido
+@KeepDodgeInvuln:
+        sep #$20
+        .a8
         rts
+
 @Vulnerable:
+        sep #$20
+        .a8
+        lda #$01
+        sta BigHero + BigHeroStruct::Hurtbox_Active
+        rts
+.endproc
+
+;-------------------------------------------------------------------------------
+;   UpdateHeroDodgeState
+;   Executa o deslocamento de 80px (16 frames x 5px) + esquiva diagonal Y
+;-------------------------------------------------------------------------------
+.proc UpdateHeroDodgeState
+        sep #$20
+        .a8
+
+        ; --- 1. DESLOCAMENTO HORIZONTAL (5 px/frame) ---
+        lda BigHero + BigHeroStruct::Facing
+        bne @DodgeLeft
+
+@DodgeRight:
+        rep #$20
+        .a16
+        lda BigHero + BigHeroStruct::X_Pos
+        clc
+        adc #DODGE_SPEED_X
+        cmp #(WORLD_RIGHT - 32)
+        bcc @SaveDodgeRightX
+        lda #(WORLD_RIGHT - 32)
+@SaveDodgeRightX:
+        rep #$20
+        .a16
+        sta BigHero + BigHeroStruct::X_Pos
+
+        ; Empurra câmera suavemente se passar de Screen_X = 140 (idêntico ao MoveRight)
+        sec
+        sbc Camera_X
+        cmp #140
+        bcc @DoneDodgeHoriz
+
+        lda BigHero + BigHeroStruct::X_Pos
+        sec
+        sbc #140
+        cmp #(WORLD_RIGHT - 256)
+        bcc @SaveDodgeCamRight
+        lda #(WORLD_RIGHT - 256)
+@SaveDodgeCamRight:
+        rep #$20
+        .a16
+        sta Camera_X
+        bra @DoneDodgeHoriz
+
+@DodgeLeft:
+        rep #$20
+        .a16
+        ; Comparação unsigned segura antes de subtrair DODGE_SPEED_X
+        lda BigHero + BigHeroStruct::X_Pos
+        cmp #DODGE_SPEED_X
+        bcs @DoSubDodgeLeft
+        lda #0
+        bra @SaveDodgeLeftX
+
+@DoSubDodgeLeft:
+        rep #$20
+        .a16
+        sec
+        sbc #DODGE_SPEED_X
+
+@SaveDodgeLeftX:
+        rep #$20
+        .a16
+        sta BigHero + BigHeroStruct::X_Pos
+
+        ; Puxa a câmera suavemente se recuar abaixo de Screen_X = 80 (idêntico ao MoveLeft)
+        sec
+        sbc Camera_X
+        bcc @RecenterDodgeCamLeft
+        cmp #80
+        bcs @DoneDodgeHoriz
+
+@RecenterDodgeCamLeft:
+        rep #$20
+        .a16
+        lda BigHero + BigHeroStruct::X_Pos
+        cmp #80
+        bcs @SubDodgeCamLeft
+        lda #0
+        bra @SaveDodgeCamLeft
+@SubDodgeCamLeft:
+        rep #$20
+        .a16
+        sec
+        sbc #80
+@SaveDodgeCamLeft:
+        rep #$20
+        .a16
+        sta Camera_X
+
+@DoneDodgeHoriz:
+        ; --- 2. DESLOCAMENTO VERTICAL 2.5D (±1 px/frame com limites de rua) ---
+        rep #$20
+        .a16
+        lda JOYHELD1
+        and #UP_BUTTON
+        beq @CheckDodgeDown
+
+        sep #$20
+        .a8
+        lda BigHero + BigHeroStruct::Y_Pos
+        cmp #(STREET_TOP_Y + 1)
+        bcc @UpdateDodgeTimer
+        dec BigHero + BigHeroStruct::Y_Pos
+        bra @UpdateDodgeTimer
+
+@CheckDodgeDown:
+        rep #$20
+        .a16
+        lda JOYHELD1
+        and #DOWN_BUTTON
+        beq @UpdateDodgeTimer
+
+        sep #$20
+        .a8
+        lda BigHero + BigHeroStruct::Y_Pos
+        cmp #STREET_BOTTOM_Y
+        bcs @UpdateDodgeTimer
+        inc BigHero + BigHeroStruct::Y_Pos
+
+@UpdateDodgeTimer:
+        sep #$20
+        .a8
+        ; --- 3. JANELA DE INVENCIBILIDADE (Frames 16..4 = Invencível, 3..1 = Vulnerável) ---
+        dec BigHero + BigHeroStruct::Dodge_Timer
+        lda BigHero + BigHeroStruct::Dodge_Timer
+        beq @EndDodge
+
+        cmp #4
+        bcs @StillInvincible
+        lda #$01                        ; Últimos 3 frames: vulnerável na aterrissagem
+        sta BigHero + BigHeroStruct::Hurtbox_Active
+        rts
+
+@StillInvincible:
+        sep #$20
+        .a8
+        stz BigHero + BigHeroStruct::Hurtbox_Active
+        rts
+
+@EndDodge:
+        sep #$20
+        .a8
+        lda #STATE_WALKING
+        sta BigHero + BigHeroStruct::State
+        lda #DODGE_COOLDOWN
+        sta BigHero + BigHeroStruct::Dodge_Cooldown
         lda #$01
         sta BigHero + BigHeroStruct::Hurtbox_Active
         rts
@@ -797,10 +1263,13 @@ MoveDone:
 ;   Entrada: Y = Endereço absoluto do slot a ser testado (WeaponA..WeaponE)
 ;-------------------------------------------------------------------------------
 .proc CheckWeaponPickup
+        sep #$20
+        .a8
         lda a:WeaponStruct::Active, y
         cmp #WEAPON_STATE_EQUIPPED
-        beq @DropWeapon
-        
+        bne @Continue
+        jmp @DropWeapon
+@Continue:       
         lda a:WeaponStruct::Active, y
         cmp #WEAPON_STATE_GROUND
         beq @TestDist
@@ -819,14 +1288,20 @@ MoveDone:
         clc
         adc #1
 @DiffXPositive:
+        rep #$20
+        .a16
         CMP #PICKUP_DISTANCE
         sep #$20
         .a8
-        bcs @Exit
+        bcc @TestDistY
+        jmp @Exit
 
+@TestDistY:
+        sep #$20
+        .a8
         lda BigHero + BigHeroStruct::Y_Pos
         clc
-        adc #48                         ; ◄ INJETADO: Move a âncora de teste da cabeça para a base/pés
+        adc #48                         ; Move a âncora de teste da cabeça para a base/pés
         sec
         sbc a:WeaponStruct::Y_Pos, y    ; Compara os pés do Herói com o chão da arma
         bcs @DiffYPositive
@@ -835,9 +1310,15 @@ MoveDone:
         clc
         adc #1
 @DiffYPositive:
+        sep #$20
+        .a8
         cmp #PICKUP_DISTANCE
-        bcs @Exit
+        bcc @DoPickupCheck
+        jmp @Exit
 
+@DoPickupCheck:
+        sep #$20
+        .a8
         ; =====================================================================
         ; SE O HERÓI JÁ ESTIVER SEGURANDO OUTRA ARMA, FORÇA O DROP DELA PRIMEIRO
         ; =====================================================================
@@ -874,9 +1355,13 @@ MoveDone:
         .a8
 
 @PopAndPickup:
+        sep #$20
+        .a8
         ply                             ; Recupera o Y da nova arma que o herói está em cima
 
 @ApplyNewPickup:
+        sep #$20
+        .a8
         ; Executa a coleta da nova arma estritamente
         lda a:WeaponStruct::Weapon_ID, y
         sta BigHero + BigHeroStruct::Current_Weapon_ID
@@ -886,6 +1371,8 @@ MoveDone:
         rts
 
 @DropWeapon:
+        sep #$20
+        .a8
         ; --- COMPORTAMENTO PADRÃO DE DROP VOLUNTÁRIO (BOTÃO X) ---
         lda a:WeaponStruct::Active, y
         cmp #WEAPON_STATE_EQUIPPED
@@ -913,6 +1400,8 @@ MoveDone:
         .a8
         
 @Exit:
+        sep #$20
+        .a8
         rts
 .endproc
 
@@ -920,29 +1409,31 @@ MoveDone:
 ;   DrawBigHeroHurtboxDebug
 ;-------------------------------------------------------------------------------
 .proc DrawBigHeroHurtboxDebug
-lda BigHero + BigHeroStruct::Hurtbox_X1
-sta a:OAMMIRROR, X
-inx
-lda BigHero + BigHeroStruct::Hurtbox_Y1
-sta a:OAMMIRROR, X
-inx
-lda #$A0
-sta a:OAMMIRROR, X
-inx
-lda #$31
-sta a:OAMMIRROR, X
-inx
-lda BigHero + BigHeroStruct::Hurtbox_X2
-sta a:OAMMIRROR, X
-inx
-lda BigHero + BigHeroStruct::Hurtbox_Y2
-sta a:OAMMIRROR, X
-inx
-lda #$A2
-sta a:OAMMIRROR, X
-inx
-lda #$31
-sta OAMMIRROR, X
-inx
-rts
+        sep #$20
+        .a8
+        lda BigHero + BigHeroStruct::Hurtbox_X1
+        sta a:OAMMIRROR, X
+        inx
+        lda BigHero + BigHeroStruct::Hurtbox_Y1
+        sta a:OAMMIRROR, X
+        inx
+        lda #$A0
+        sta a:OAMMIRROR, X
+        inx
+        lda #$31
+        sta a:OAMMIRROR, X
+        inx
+        lda BigHero + BigHeroStruct::Hurtbox_X2
+        sta a:OAMMIRROR, X
+        inx
+        lda BigHero + BigHeroStruct::Hurtbox_Y2
+        sta a:OAMMIRROR, X
+        inx
+        lda #$A2
+        sta a:OAMMIRROR, X
+        inx
+        lda #$31
+        sta OAMMIRROR, X
+        inx
+        rts
 .endproc

@@ -268,6 +268,10 @@ HUD_BG3_Tiles:
         stz BigHero + BigHeroStruct::Dying_Anim_Timer
         stz BigHero + BigHeroStruct::Dying_Anim_Frame
 
+        stz BigHero + BigHeroStruct::Dodge_Timer
+        stz BigHero + BigHeroStruct::Dodge_Cooldown
+
+
         LDA #08
         sta BigHero + BigHeroStruct::HP
 
