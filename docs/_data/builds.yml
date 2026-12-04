@@ -1,3 +1,8 @@
+- thumb: img/thumb25.png
+  comment: "Dodge do hero. Tem bug no inimigo role 1, ele acompanha rapido demais"
+  date: "04-12-2026 00:58"
+  rom: "capolei0412260058.smc"
+
 - thumb: img/thumb24.png
   comment: "pixela quando gameover e treme a tela quando toma porrada."
   date: "02-12-2026 23:58"
