@@ -27,7 +27,7 @@ SPAWNING_DURATION_FRAMES = 45
 SPAWNING_MAX_FRAMES = 2  
 
 
-ENEMY_ATTACK_DISTANCE = $1   ; Distância de engajamento do ataque da IA. Com  introduçao do Setor de Ataque, esse valor perdeu sentido.  
+ENEMY_ATTACK_DISTANCE = $8   ; Distância de engajamento do ataque da IA. Com  introduçao do Setor de Ataque, esse valor perdeu sentido.  
 ENEMY_ATTACK_Y_RANGE  = $08   ; Tolerância no eixo Y para alinhamento tridimensional
 
 ENEMY_HURTBOX_WIDTH  = $10
