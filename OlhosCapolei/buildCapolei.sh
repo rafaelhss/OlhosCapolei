@@ -19,10 +19,53 @@ echo "========================================"
 echo "✅ Compilação concluída com sucesso!!!!"
 
 # --- RELATÓRIO DE OCUPAÇÃO DE MEMÓRIA ---
+# --- RELATÓRIO INTELIGENTE DE OCUPAÇÃO DE MEMÓRIA ---
 if [ -f "build/mapa.txt" ]; then
     echo "📊 Resumo de Ocupação de Memória:"
-    grep -A 12 "Segment list:" build/mapa.txt
+    grep -A 10 "Segment list:" build/mapa.txt
+
+    awk '
+    function hex2dec(h,    i, n, c) {
+        h = toupper(h)
+        n = 0
+        for (i = 1; i <= length(h); i++) {
+            c = index("0123456789ABCDEF", substr(h, i, 1)) - 1
+            if (c >= 0) n = n * 16 + c
+        }
+        return n
+    }
+    /^CODE |^RODATA |^SPRITEDATA |^HEADER / {
+        name  = $1
+        start = hex2dec($2)
+        end   = hex2dec($3)
+
+        if (name == "HEADER") {
+            header_start = start
+        } else if (start >= 32768 && start < 65472) {
+            if (end > rom0_last_end) rom0_last_end = end
+        } else if (start >= 98304 && start < 131072) {
+            if (end > rom1_last_end) rom1_last_end = end
+        }
+    }
+    END {
+        print "----------------------------------------"
+        if (header_start > 0 && rom0_last_end > 0) {
+            free0 = header_start - rom0_last_end - 1
+            pct0  = ((32704 - free0) / 32704) * 100
+            printf "📏 ROM0 Livre antes do HEADER: %d bytes (%.1f%% usado)\n", free0, pct0
+            if (free0 < 256) {
+                print "⚠️  ALERTA: ROM0 quase cheio! Menos de 256 bytes livres."
+            }
+        }
+        if (rom1_last_end > 0) {
+            free1 = 131071 - rom1_last_end
+            pct1  = ((32768 - free1) / 32768) * 100
+            printf "📏 ROM1 Livre (Sprites/Dados): %d bytes (%.1f%% usado)\n", free1, pct1
+        }
+        print "========================================"
+    }' build/mapa.txt
 fi
+
 # ----------------------------------------
 
 echo "========================================"
