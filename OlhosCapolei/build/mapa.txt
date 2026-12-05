@@ -37,7 +37,7 @@ Stage.s.o:
 PPU.s.o:
     CODE              Offs=001A43  Size=000072  Align=00001  Fill=0000
 Main.s.o:
-    CODE              Offs=001AB5  Size=00139B  Align=00001  Fill=0000
+    CODE              Offs=001AB5  Size=0013B4  Align=00001  Fill=0000
     RODATA            Offs=001136  Size=000025  Align=00001  Fill=0000
     BSS               Offs=000002  Size=00018E  Align=00001  Fill=0000
 
@@ -47,8 +47,8 @@ Segment list:
 Name                   Start     End    Size  Align
 ----------------------------------------------------
 BSS                   001000  00118F  000190  00001
-CODE                  008000  00AE4F  002E50  00001
-RODATA                00AE50  00BFAA  00115B  00001
+CODE                  008000  00AE68  002E69  00001
+RODATA                00AE69  00BFC3  00115B  00001
 HEADER                00FFC0  00FFDF  000020  00001
 VECTOR                00FFE4  00FFFF  00001C  00001
 SPRITEDATA            018000  01C021  004022  00001
@@ -71,15 +71,15 @@ InitDemo                  0081D6 RLA    InitRNG                   0081B9 RLA
 LoadActiveWeaponToY       0090E9 RLA    LoadVRAM                  009A43 RLA    
 MoveBigHero               008804 RLA    MoveBullet                009240 RLA    
 MoveBullet2               009275 RLA    MoveMeleeCrab             0092AA RLA    
-NMIHandler                00A591 RLA    PennyCrab                 00101A RLA    
+NMIHandler                00A5AA RLA    PennyCrab                 00101A RLA    
 ProcessFireAttack         009130 RLA    ProcessMeleeAttack        0091A4 RLA    
 ProcessWeaponAttack       008E1C RLA    RapaNuiCrab               0010B6 RLA    
 ReadJoypad1               008195 RLA    ResetHandler              009AB5 RLA    
 SetupPreSpawnMeleeStats   008490 RLA    SetupWeaponStats          0084F8 RLA    
 SlowMo_Counter            001164 RLA    SpriteData                018000 RLA    
-Stage2_Sky_Color          00BF84 RLA    Stage_Script_Ptr          00115D RLA    
-Stage_Scripts_Table       00BF80 RLA    Test_BG_Palettes          00AE50 RLA    
-Test_BG_Tiles             00AE90 RLA    UpdateOAMRAM              009A91 RLA    
+Stage2_Sky_Color          00BF9D RLA    Stage_Script_Ptr          00115D RLA    
+Stage_Scripts_Table       00BF99 RLA    Test_BG_Palettes          00AE69 RLA    
+Test_BG_Tiles             00AEA9 RLA    UpdateOAMRAM              009A91 RLA    
 UpdateProjectiles         008E48 RLA    UpdateStageDirector       009961 RLA    
 VaderCrab                 00104E RLA    VaderData                 01A000 RLA    
 WeaponA                   0010EA RLA    WeaponB                   0010FE RLA    
@@ -115,9 +115,9 @@ MoveBullet                009240 RLA    MoveBullet2               009275 RLA
 MoveMeleeCrab             0092AA RLA    DrawMeleeCrab             0097AD RLA    
 UpdateStageDirector       009961 RLA    LoadVRAM                  009A43 RLA    
 UpdateOAMRAM              009A91 RLA    ResetHandler              009AB5 RLA    
-NMIHandler                00A591 RLA    Test_BG_Palettes          00AE50 RLA    
-Test_BG_Tiles             00AE90 RLA    Stage_Scripts_Table       00BF80 RLA    
-Stage2_Sky_Color          00BF84 RLA    SpriteData                018000 RLA    
+NMIHandler                00A5AA RLA    Test_BG_Palettes          00AE69 RLA    
+Test_BG_Tiles             00AEA9 RLA    Stage_Scripts_Table       00BF99 RLA    
+Stage2_Sky_Color          00BF9D RLA    SpriteData                018000 RLA    
 VaderData                 01A000 RLA    ColorData                 01C000 RLA    
 
 

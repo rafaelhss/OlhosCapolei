@@ -1060,6 +1060,19 @@ CollisionDone:
         lda #1
         sta HUD_Dirty_Flag              ; Avisa o NMI para atualizar a barra de HP
 
+
+        ; --- INTERRUPÇÃO DE ATAQUE (HITSTUN CANCELA PREPARO/GOLPE) ---
+        lda #0
+        sta a:MeleeCrabStruct::Hitbox_Active, y
+        sta a:MeleeCrabStruct::Preparing_Timer, y
+        sta a:MeleeCrabStruct::Preparing_Anim_Frame, y
+        sta a:MeleeCrabStruct::Preparing_Anim_Timer, y
+        sta a:MeleeCrabStruct::Attacking_Timer, y
+        sta a:MeleeCrabStruct::Attacking_Anim_Frame, y
+        STA a:MeleeCrabStruct::Attacking_Anim_Timer, y
+        LDA #STATE_WALKING
+        sta a:MeleeCrabStruct::State, y
+
         ; 1. Aplica Dano com Subtração Saturada (Anti-Underflow)
         lda a:MeleeCrabStruct::HP, y
         sec
@@ -1067,7 +1080,7 @@ CollisionDone:
         bcs @SalvaHP
         lda #0
 @SalvaHP:
-        sta a:MeleeCrabStruct::HP, y
+        ;sta a:MeleeCrabStruct::HP, y
         beq @GolpeDerradeiro            ; Se HP zerou, força arremesso de 120px + Morte!
 
         ; 2. Inimigo sobreviveu: incrementa contador de combo
