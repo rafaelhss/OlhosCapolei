@@ -25,43 +25,51 @@
 ;   Load sprite data into VRAM
 ;   Parameters: NumBytes: .byte, SrcPointer: .addr, DestPointer: .addr
 ;-------------------------------------------------------------------------------
+;-------------------------------------------------------------------------------
+;   Load sprite/tile data into VRAM via Hardware DMA (24-bit Safe)
+;   Pilha esperada (do topo para a base após JSR):
+;     $07-$08: NumBytes (16-bit)
+;     $09-$0A: SrcOffset (16-bit .loword)
+;     $0B:     SrcBank (8-bit ^Label)
+;     $0C-$0D: DestVRAM (16-bit word address)
+;-------------------------------------------------------------------------------
 .proc   LoadVRAM
-        phx                     ; save old stack pointer
-        ; create frame pointer
-        phd                     ; push Direct Register to stack
-        tsc                     ; transfer Stack to... (via Accumulator)
-        tcd                     ; ...Direct Register.
-        ; use constants to access arguments on stack with Direct Addressing
-        ;NumBytes    = $07       ; number of bytes to transfer
-        ;SrcPointer  = $08       ; source address of sprite data
-        ;DestPointer = $0a       ; destination address in VRAM
+        phx                     ; salva SP antigo ($05-$06)
+        phd                     ; salva DP antigo ($03-$04)
+        tsc
+        tcd                     ; DP = SP atual
 
-        NumBytes    = $07       ; O tamanho agora ocupa as posições $07 e $08
-        SrcPointer  = $09       ; ◄ MUDE DE $08 PARA $09 (Sinalizador mudou de lugar!)
-        DestPointer = $0b       ; ◄ MUDE DE $0a PARA $0b (Destino mudou de lugar!)
+        NumBytes    = $07
+        SrcOffset   = $09
+        SrcBank     = $0b
+        DestVRAM    = $0c
 
+        ; 1. Configura destino na VRAM
+        ldx DestVRAM
+        stx VMADDL
+        lda #$80                ; Incrementa endereço VRAM após escrita em VMDATAH ($2119)
+        sta VMAINC
 
-        ; set destination address in VRAM, and address increment after writing to VRAM
-        ldx DestPointer         ; load the destination pointer...
-        stx VMADDL              ; ...and set VRAM address register to it
-        lda #$80
-        sta VMAINC              ; increment VRAM address by 1 when writing to VMDATAH
+        ; 2. Configura Canal 0 de DMA (ROM -> VRAM)
+        lda #$01                ; Modo 1: 2 registradores ($2118 VMDATAL e $2119 VMDATAH)
+        sta DMAP0
+        lda #$18                ; Destino B-Bus: $2118 (VMDATAL)
+        sta BBAD0
 
-        ; loop through source data and transfer to VRAM
-        ldy #$0000              ; set register Y to zero, we will use Y as a loop counter and offset
-VRAMLoop:
-        lda (SrcPointer, S), Y  ; get bitplane 0/2 byte from the sprite data
-        sta VMDATAL             ; write the byte in A to VRAM
-        iny                     ; increment counter/offset
-        lda (SrcPointer, S), Y  ; get bitplane 1/3 byte from the sprite data
-        sta VMDATAH             ; write the byte in A to VRAM
-        iny                     ; increment counter/offset
-        cpy NumBytes            ; check whether we have written $04 * $20 = $80 bytes to VRAM (four sprites)
-        bcc VRAMLoop            ; if X is smaller than $80, continue the loop
+        ldx SrcOffset           ; Offset de 16 bits na ROM
+        stx A1T0L
+        lda SrcBank             ; Byte de banco de 24 bits ($01, $02, etc.)
+        sta A1T0B
 
-        ; all done
-        pld                     ; restore caller's frame pointer
-        plx                     ; restore old stack pointer
+        ldx NumBytes            ; Quantidade de bytes a transferir
+        stx DAS0L
+
+        ; 3. Dispara transferência DMA instantânea
+        lda #$01
+        sta MDMAEN
+
+        pld
+        plx
         rts
 .endproc
 ;-------------------------------------------------------------------------------

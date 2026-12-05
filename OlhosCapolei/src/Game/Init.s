@@ -149,10 +149,12 @@ HUD_BG3_Tiles:
         ; --- 2. CARGA DE GRÁFICOS PARA VRAM ---
         ; ◄ PLANILHA 1: HEROI + PENNYCRAB (Envia para o offset $0000)
         tsx                             
-        pea $0000                       ; Endereço de destino na VRAM (Página 0)
-        pea SpriteData                  ; Origem na ROM
+        pea $0000                       ; DestVRAM ($0C-$0D)
+        lda #^SpriteData                ; SrcBank  ($0B) -> $01
+        pha
+        pea .loword(SpriteData)         ; SrcOffset ($09-$0A)
         rep #$20                        
-        lda #$2000                      ; Tamanho: 8 KB
+        lda #$2000                      ; NumBytes ($07-$08)
         pha                             
         sep #$20                        
         jsr LoadVRAM                   
@@ -160,14 +162,17 @@ HUD_BG3_Tiles:
 
         ; ◄ PLANILHA 2: VADERCRAB (Envia para o offset $1000)
         tsx                             
-        pea $1000                       ; Endereço de destino na VRAM (Página 1)
-        pea VaderData                   ; Origem na ROM (Seu novo rótulo!)
+        pea $1000                       ; DestVRAM ($0C-$0D)
+        lda #^VaderData                 ; SrcBank  ($0B) -> $01
+        pha
+        pea .loword(VaderData)          ; SrcOffset ($09-$0A)
         rep #$20                        
-        lda #$2000                      ; Tamanho: 8 KB
+        lda #$2000                      ; NumBytes ($07-$08)
         pha                             
         sep #$20                        
         jsr LoadVRAM                   
         txs                             ; Restaura o Stack perfeitamente
+
 
         ; --- 3. CARGA DE CORES PARA CGRAM ---
         ; Altera a Cor 00 diretamente via hardware para manter a TELA AZUL

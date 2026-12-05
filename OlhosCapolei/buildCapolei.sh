@@ -70,6 +70,46 @@ fi
 
 echo "========================================"
 
+echo ""
+echo "================================================================="
+echo "  RELATÓRIO DE OCUPAÇÃO DE BANCOS ROM (32 KB / 32.768 bytes)"
+echo "================================================================="
+awk '
+function hex2dec(hex,    i, n, c, val) {
+    hex = toupper(hex)
+    val = 0
+    for (i = 1; i <= length(hex); i++) {
+        c = substr(hex, i, 1)
+        n = index("0123456789ABCDEF", c) - 1
+        if (n >= 0) val = val * 16 + n
+    }
+    return val
+}
+/^Segment list:/ { in_seg = 1; next }
+/^Exports list/  { in_seg = 0 }
+in_seg && /^[A-Z0-9_]+[[:space:]]+[0-9A-Fa-f]{6}[[:space:]]+/ {
+    start = hex2dec($2)
+    size  = hex2dec($4)
+    if (start >= 32768) { # >= $008000 (ignora BSS na WRAM)
+        bank = int(start / 65536)
+        if (bank >= 0 && bank <= 3) {
+            used[bank] += size
+        }
+    }
+}
+END {
+    total = 32768
+    for (b = 0; b <= 3; b++) {
+        u = used[b] + 0
+        free = total - u
+        pct = (u / total) * 100
+        printf "  ROM%-3d ($%02X:8000) | Usado: %5d bytes (%5.1f%%) | Livre: %5d bytes\n", b, b, u, pct, free
+    }
+}' build/mapa.txt
+echo "================================================================="
+
+
+
 # Verifica se a ROM foi gerada antes de prosseguir
 if [ ! -f "build/OlhosCapolei.smc" ]; then
     echo "❌ Erro: Arquivo build/OlhosCapolei.smc não foi encontrado."
