@@ -153,6 +153,14 @@ src/Game/Bullet.s.o:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/OlhosCapolei.dir/build.make CMakeFiles/OlhosCapolei.dir/src/Game/Bullet.s.o
 .PHONY : src/Game/Bullet.s.o
 
+src/Game/Collision.o: src/Game/Collision.s.o
+.PHONY : src/Game/Collision.o
+
+# target to build an object file
+src/Game/Collision.s.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/OlhosCapolei.dir/build.make CMakeFiles/OlhosCapolei.dir/src/Game/Collision.s.o
+.PHONY : src/Game/Collision.s.o
+
 src/Game/Init.o: src/Game/Init.s.o
 .PHONY : src/Game/Init.o
 
@@ -253,6 +261,7 @@ help:
 	@echo "... assets/Assets.o"
 	@echo "... src/Game/BigHero.o"
 	@echo "... src/Game/Bullet.o"
+	@echo "... src/Game/Collision.o"
 	@echo "... src/Game/Init.o"
 	@echo "... src/Game/Input.o"
 	@echo "... src/Game/MeleeCrab.o"

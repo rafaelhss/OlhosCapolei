@@ -1,0 +1,791 @@
+; -----------------------------------------------------------------------------
+;   File: Collision.s
+;   Description: Centralized AABB Collision Detection & Damage Pipeline
+;   Project: OlhosCapolei
+; -----------------------------------------------------------------------------
+
+.p816
+.a8
+.i16
+
+;----- Exports -----------------------------------------------------------------
+.export     UpdateAllCollisions
+.export     ApplyEdgeCollisions
+
+;----- Imports -----------------------------------------------------------------
+.import     BigHero
+.import     VaderCrab, DengueCrab, RapaNuiCrab, PennyCrab
+.import     WeaponA, WeaponB, WeaponC, WeaponD, WeaponE
+.import     Bullet, Bullet2
+.import     Camera_X
+.import     HUD_Last_Enemy_Ptr
+.import     HUD_Dirty_Flag
+.import     Mosaic_Level
+
+;----- Includes ----------------------------------------------------------------
+.include    "GameConstants.inc"
+.include    "MemoryMapWRAM.inc"
+
+;----- Constants ---------------------------------------------------------------
+VADER_KNOCKBACK = 12
+
+.segment "RODATA"
+; Tabelas de ponteiros 16-bit para iteração limpa
+Enemy_Collision_Pool:
+        .word .loword(VaderCrab)
+        .word .loword(DengueCrab)
+        .word .loword(RapaNuiCrab)
+        .word .loword(PennyCrab)
+ENEMY_POOL_COUNT = 4
+
+Weapon_Collision_Pool:
+        .word .loword(WeaponA)
+        .word .loword(WeaponB)
+        .word .loword(WeaponC)
+        .word .loword(WeaponD)
+        .word .loword(WeaponE)
+WEAPON_POOL_COUNT = 5
+
+Bullet_Collision_Pool:
+        .word .loword(Bullet)
+        .word .loword(Bullet2)
+BULLET_POOL_COUNT = 2
+
+
+.segment "CODE"
+
+; =============================================================================
+;   UpdateAllCollisions
+;   Orquestrador único chamado pelo GameLoop do Main.s
+; =============================================================================
+.proc UpdateAllCollisions
+        php
+        sep #$20
+        rep #$10
+        .a8
+        .i16
+
+        ; 1. Limites da rua para o Herói
+        jsr ApplyEdgeCollisions
+
+        ; 2. Loop sobre todos os inimigos ativos
+        ldx #0
+@EnemyLoop:
+        cpx #(ENEMY_POOL_COUNT * 2)
+        bcs @DoneAllCollisions
+
+        phx                             ; Preserva índice do loop de inimigos
+
+        rep #$20
+        .a16
+        lda f:Enemy_Collision_Pool, x
+        sta z:DP_ENEMY_STRUCT_PTR       ; Define inimigo atual na Direct Page
+        sep #$20
+        .a8
+
+        ; --- A. Dano do Inimigo contra o Herói ---
+        ldy z:DP_ENEMY_STRUCT_PTR
+        jsr ApplyDamageToHero
+
+        ; --- B. Armas Arremessadas e Corpo-a-Corpo contra o Inimigo Atual ---
+        ldx #0
+@WeaponLoop:
+        cpx #(WEAPON_POOL_COUNT * 2)
+        bcs @CheckBulletsForEnemy
+
+        phx                             ; Preserva índice do loop de armas
+        rep #$20
+        .a16
+        lda f:Weapon_Collision_Pool, x
+        tay                             ; Y = WeaponStruct atual
+        sep #$20
+        .a8
+
+        jsr ApplyWeaponCollisions       ; Checa arremesso (THROWN)
+        jsr ApplyMeleeWeaponCollisions  ; Checa porretada (Hitbox_Active)
+
+        plx
+        inx
+        inx
+        bra @WeaponLoop
+
+        ; --- C. Projéteis (Bullet / Bullet2) contra o Inimigo Atual ---
+@CheckBulletsForEnemy:
+        ldx #0
+@BulletLoop:
+        cpx #(BULLET_POOL_COUNT * 2)
+        bcs @NextEnemy
+
+        phx                             ; Preserva índice do loop de balas
+        rep #$20
+        .a16
+        lda f:Bullet_Collision_Pool, x
+        tax                             ; X = BulletStruct atual
+        sep #$20
+        .a8
+
+        jsr ApplyBulletCollisions
+
+        plx
+        inx
+        inx
+        bra @BulletLoop
+
+@NextEnemy:
+        plx                             ; Restaura índice do loop de inimigos
+        inx
+        inx
+        bra @EnemyLoop
+
+@DoneAllCollisions:
+        plp
+        rts
+.endproc
+
+
+; =============================================================================
+;   ApplyBulletCollisions (Unificada: funciona para Bullet, Bullet2, etc.)
+;   Entrada: X = Ponteiro 16-bit para BulletStruct
+;            z:DP_ENEMY_STRUCT_PTR = Ponteiro 16-bit para MeleeCrabStruct
+; =============================================================================
+.proc ApplyBulletCollisions
+        lda a:BulletStruct::Active, x
+        cmp #BULLET_STATE_ACTIVE
+        beq @CheckEnemyVulnerable
+        rts
+
+@CheckEnemyVulnerable:
+        ldy z:DP_ENEMY_STRUCT_PTR       ; Y = Inimigo ativo
+
+        ; Ignora se State >= STATE_DYING (6, 7, 8 ou 9)
+        lda a:MeleeCrabStruct::State, y
+        cmp #STATE_DYING
+        bcs @NoCollision
+
+        lda a:MeleeCrabStruct::HurtTimer, y
+        beq @StartAABB
+        rts
+
+@StartAABB:
+        ; --- EIXO X EM 16-BIT COMPLETO ---
+        rep #$20
+        .a16
+        lda a:BulletStruct::X_Pos, x
+        clc
+        adc #16
+        cmp a:MeleeCrabStruct::Hurtbox_X1, y
+        bcc @NoCollision16
+        beq @NoCollision16
+
+        lda a:BulletStruct::X_Pos, x
+        cmp a:MeleeCrabStruct::Hurtbox_X2, y
+        bcs @NoCollision16
+
+        ; --- VOLTA PARA 8-BIT PARA O EIXO Y ---
+        sep #$20
+        .a8
+        lda a:BulletStruct::Y_Pos, x
+        clc
+        adc #16
+        cmp a:MeleeCrabStruct::Hurtbox_Y1, y
+        bcc @NoCollision
+        beq @NoCollision
+
+        lda a:BulletStruct::Y_Pos, x
+        cmp a:MeleeCrabStruct::Hurtbox_Y2, y
+        bcs @NoCollision
+
+        ; =====================================================================
+        ; IMPACTO CONFIRMADO
+        ; =====================================================================
+        lda #BULLET_STATE_INACTIVE
+        sta a:BulletStruct::Active, x
+
+        lda #30
+        sta z:DP_TEMP_00                ; HurtTimer = 30
+        lda #1
+        sta z:DP_TEMP_01                ; Dano = 1
+        lda #VADER_KNOCKBACK
+        sta z:DP_TEMP_02                ; Knockback = 12
+
+        lda a:BulletStruct::Speed_X, x
+        sta z:DP_TEMP_03                ; Direção pelo sinal de Speed_X
+
+        jsr ApplyEnemyHit
+        rts
+
+@NoCollision16:
+        sep #$20
+        .a8
+@NoCollision:
+        rts
+.endproc
+
+
+; =============================================================================
+;   ApplyWeaponCollisions (Armas Arremessadas - WEAPON_STATE_THROWN)
+;   Entrada: Y = Ponteiro 16-bit para WeaponStruct
+;            z:DP_ENEMY_STRUCT_PTR = Ponteiro 16-bit para MeleeCrabStruct
+; =============================================================================
+.proc ApplyWeaponCollisions
+        lda a:WeaponStruct::Active, y
+        cmp #WEAPON_STATE_THROWN
+        beq @CheckEnemyVulnerable
+        rts
+
+@CheckEnemyVulnerable:
+        sty z:DP_WEAPON_POOL_PTR        ; Preserva Y da arma
+        ldy z:DP_ENEMY_STRUCT_PTR       ; Carrega o inimigo atual
+
+        lda a:MeleeCrabStruct::State, y
+        cmp #STATE_DYING
+        bcs @EnemyDeadOrDying
+
+        lda a:MeleeCrabStruct::HurtTimer, y
+        beq @StartAABB
+
+@EnemyDeadOrDying:
+        ldy z:DP_WEAPON_POOL_PTR        ; Restaura Y da arma
+        rts
+
+@StartAABB:
+        ldy z:DP_WEAPON_POOL_PTR        ; Y = Arma ativa
+        ldx z:DP_ENEMY_STRUCT_PTR       ; X = Inimigo ativo
+
+        ; --- EIXO X EM 16-BIT COMPLETO ---
+        rep #$20
+        .a16
+        lda a:WeaponStruct::X_Pos, y
+        clc
+        adc #16
+        cmp a:MeleeCrabStruct::Hurtbox_X1, x
+        bcc @NoCollision16
+        beq @NoCollision16
+
+        lda a:WeaponStruct::X_Pos, y
+        cmp a:MeleeCrabStruct::Hurtbox_X2, x
+        bcs @NoCollision16
+
+        ; --- VOLTA PARA 8-BIT PARA O EIXO Y ---
+        sep #$20
+        .a8
+        lda a:WeaponStruct::Y_Pos, y
+        clc
+        adc #16
+        cmp a:MeleeCrabStruct::Hurtbox_Y1, x
+        bcc @NoCollision
+        beq @NoCollision
+
+        lda a:WeaponStruct::Y_Pos, y
+        cmp a:MeleeCrabStruct::Hurtbox_Y2, x
+        bcs @NoCollision
+
+        ; =====================================================================
+        ; IMPACTO CONFIRMADO (Arma Arremessada)
+        ; =====================================================================
+        lda #30
+        sta z:DP_TEMP_00                ; HurtTimer = 30
+        lda #1
+        sta z:DP_TEMP_01                ; Dano = 1
+        lda #VADER_KNOCKBACK
+        sta z:DP_TEMP_02                ; Knockback = 12
+
+        lda a:WeaponStruct::Speed_X, y
+        sta z:DP_TEMP_03                ; Salva direção antes do ricochete
+
+        jsr ApplyEnemyHit
+
+        ; Restaura Y da arma e aplica o ricochete
+        ldy z:DP_WEAPON_POOL_PTR
+        lda z:DP_TEMP_03
+        eor #$FF
+        clc
+        adc #1
+        sta a:WeaponStruct::Speed_X, y  ; Inverte o vetor horizontal
+
+        lda #$FC                        ; Quique para cima (-4)
+        sta a:WeaponStruct::Speed_Y, y
+        rts
+
+@NoCollision16:
+        sep #$20
+        .a8
+@NoCollision:
+        ldy z:DP_WEAPON_POOL_PTR
+        rts
+.endproc
+
+
+; =============================================================================
+;   ApplyMeleeWeaponCollisions (Armas Brancas / Porretada)
+;   Entrada: Y = Ponteiro 16-bit para WeaponStruct
+;            z:DP_ENEMY_STRUCT_PTR = Ponteiro 16-bit para MeleeCrabStruct
+; =============================================================================
+.proc ApplyMeleeWeaponCollisions
+        lda a:WeaponStruct::Hitbox_Active, y
+        bne @CheckEnemyVulnerable
+        rts
+
+@CheckEnemyVulnerable:
+        sty z:DP_WEAPON_POOL_PTR        ; Preserva Y da arma
+        ldy z:DP_ENEMY_STRUCT_PTR       ; Carrega o inimigo atual
+
+        lda a:MeleeCrabStruct::State, y
+        cmp #STATE_DYING
+        bcs @EnemyDeadOrDying
+
+        lda a:MeleeCrabStruct::HurtTimer, y
+        beq @StartAABB
+
+@EnemyDeadOrDying:
+        ldy z:DP_WEAPON_POOL_PTR        ; Restaura Y da arma
+        rts
+
+@StartAABB:
+        ldy z:DP_WEAPON_POOL_PTR        ; Y = Arma ativa
+        ldx z:DP_ENEMY_STRUCT_PTR       ; X = Inimigo ativo
+
+        rep #$20
+        .a16
+
+        lda a:WeaponStruct::Hitbox_X2, y
+        sta $00
+        lda a:MeleeCrabStruct::Hurtbox_X1, x
+        cmp $00
+        bcc :+
+        jmp @MeleeNoCollision
+
+:       lda a:WeaponStruct::Hitbox_X1, y
+        sta $00
+        lda a:MeleeCrabStruct::Hurtbox_X2, x
+        cmp $00
+        bcs :+
+        jmp @MeleeNoCollision
+
+:       lda a:WeaponStruct::Hitbox_Y2, y
+        and #$00FF
+        sta $00
+        lda a:MeleeCrabStruct::Hurtbox_Y1, x
+        and #$00FF
+        cmp $00
+        bcc :+
+        jmp @MeleeNoCollision
+
+:       lda a:WeaponStruct::Hitbox_Y1, y
+        and #$00FF
+        sta $00
+        lda a:MeleeCrabStruct::Hurtbox_Y2, x
+        and #$00FF
+        cmp $00
+        bcs @MeleeConfirmouImpacto
+        jmp @MeleeNoCollision
+
+@MeleeConfirmouImpacto:
+        sep #$20
+        .a8
+
+        ; Desativa hitbox da arma imediatamente
+        ldy z:DP_WEAPON_POOL_PTR
+        lda #$00
+        sta a:WeaponStruct::Hitbox_Active, y
+
+        lda #10
+        sta z:DP_TEMP_00                ; HurtTimer = 10
+        lda #1
+        sta z:DP_TEMP_01                ; Dano = 1
+        lda #16
+        sta z:DP_TEMP_02                ; Knockback Melee = 16
+
+        ; Converte Facing (0 = Direita, 1 = Esquerda) para sinal (0 ou $80)
+        stz z:DP_TEMP_03
+        lda BigHero + BigHeroStruct::Facing
+        beq @DisparaHit
+        lda #$80
+        sta z:DP_TEMP_03
+
+@DisparaHit:
+        jsr ApplyEnemyHit
+
+        ldy z:DP_WEAPON_POOL_PTR        ; Restaura Y da arma
+        rts
+
+@MeleeNoCollision:
+        sep #$20
+        .a8
+        ldy z:DP_WEAPON_POOL_PTR        ; Restaura Y da arma
+        rts
+.endproc
+
+
+; =============================================================================
+;   ApplyDamageToHero
+;   Entrada: Y = Ponteiro 16-bit para MeleeCrabStruct
+; =============================================================================
+.proc ApplyDamageToHero
+        jsr CanHeroTakeDamage
+        bcs @Abort
+
+        jsr CheckCrabHeroAABB
+        bcs @Abort
+
+        jsr ExecuteHeroHit
+
+@Abort:
+        rts
+.endproc
+
+; Entrada: Y = ponteiro para MeleeCrabStruct
+; Saída:   Carry Clear = elegível para dano | Carry Set = abortar
+.proc CanHeroTakeDamage
+        lda BigHero + BigHeroStruct::State
+        cmp #STATE_DYING
+        beq @Invalid
+        cmp #STATE_DEAD
+        beq @Invalid
+
+        lda BigHero + BigHeroStruct::HurtTimer
+        bne @Invalid
+
+        lda a:MeleeCrabStruct::Hitbox_Active, y
+        beq @Invalid
+
+        lda BigHero + BigHeroStruct::Hurtbox_Active
+        beq @Invalid
+
+        clc
+        rts
+
+@Invalid:
+        sec
+        rts
+.endproc
+
+; Entrada: Y = ponteiro para MeleeCrabStruct
+; Saída:   Carry Clear = colidiu | Carry Set = não colidiu (.a8 garantido)
+.proc CheckCrabHeroAABB
+        rep #$20
+        .a16
+
+        ; --- EIXO X (16-bit completo) ---
+        lda a:MeleeCrabStruct::Hitbox_X2, y
+        sta $00
+        lda BigHero + BigHeroStruct::Hurtbox_X1
+        cmp $00
+        bcs @Miss
+
+        lda a:MeleeCrabStruct::Hitbox_X1, y
+        sta $00
+        lda BigHero + BigHeroStruct::Hurtbox_X2
+        cmp $00
+        bcc @Miss
+        beq @Miss
+
+        ; --- EIXO Y (8-bit com máscara) ---
+        lda a:MeleeCrabStruct::Hitbox_Y2, y
+        and #$00FF
+        sta $00
+        lda BigHero + BigHeroStruct::Hurtbox_Y1
+        and #$00FF
+        cmp $00
+        bcs @Miss
+
+        lda a:MeleeCrabStruct::Hitbox_Y1, y
+        and #$00FF
+        sta $00
+        lda BigHero + BigHeroStruct::Hurtbox_Y2
+        and #$00FF
+        cmp $00
+        bcc @Miss
+        beq @Miss
+
+@Hit:
+        sep #$20
+        .a8
+        clc
+        rts
+
+@Miss:
+        sep #$20
+        .a8
+        sec
+        rts
+.endproc
+
+; Entrada: Y = ponteiro para MeleeCrabStruct | .a8
+.proc ExecuteHeroHit
+        stz BigHero + BigHeroStruct::Hurtbox_Active
+        lda #0
+        sta a:MeleeCrabStruct::Hitbox_Active, y
+
+        ; Subtração saturada de HP
+        lda BigHero + BigHeroStruct::HP
+        sec
+        sbc #1
+        bcs @SaveHP
+        lda #0
+
+@SaveHP:
+        sta BigHero + BigHeroStruct::HP
+
+        lda #1
+        sta HUD_Dirty_Flag
+
+        lda BigHero + BigHeroStruct::HP
+        beq @StartHeroDeath
+
+        ; Sobreviveu: hitstun + tremida + knockback
+        lda #30
+        sta BigHero + BigHeroStruct::HurtTimer
+
+        lda #3
+        sta Mosaic_Level
+
+        phy
+        jsr TriggerHeroDamageEffect
+        ply
+        rts
+
+@StartHeroDeath:
+        lda #STATE_DYING
+        sta BigHero + BigHeroStruct::State
+        stz BigHero + BigHeroStruct::HurtTimer
+        stz BigHero + BigHeroStruct::Dying_Timer
+        stz BigHero + BigHeroStruct::Dying_Anim_Frame
+        lda #15
+        sta BigHero + BigHeroStruct::Dying_Anim_Timer
+        rts
+.endproc
+
+
+; =============================================================================
+;   TriggerHeroDamageEffect
+;   Entrada: Y = ponteiro para MeleeCrabStruct
+; =============================================================================
+.proc TriggerHeroDamageEffect
+        HURT_TIME       = 30
+        KNOCKBACK_FORCE = 8
+
+        lda #HURT_TIME
+        sta BigHero + BigHeroStruct::HurtTimer
+
+        lda a:MeleeCrabStruct::Facing, y
+        bne @PushToRight
+
+@PushToLeft:
+        rep #$20
+        .a16
+        lda Camera_X
+        clc
+        adc #SCREEN_LEFT
+        sta z:DP_TEMP_00
+
+        lda BigHero + BigHeroStruct::X_Pos
+        sec
+        sbc #KNOCKBACK_FORCE
+        bcc @ClampLeft
+
+        cmp z:DP_TEMP_00
+        bcs @SaveAndFinish
+
+@ClampLeft:
+        lda z:DP_TEMP_00
+
+@SaveAndFinish:
+        sta BigHero + BigHeroStruct::X_Pos
+        sep #$20
+        .a8
+        rts
+
+@PushToRight:
+        rep #$20
+        .a16
+        lda Camera_X
+        clc
+        adc #(SCREEN_RIGHT - 32)
+        sta z:DP_TEMP_00
+
+        lda BigHero + BigHeroStruct::X_Pos
+        clc
+        adc #KNOCKBACK_FORCE
+
+        cmp z:DP_TEMP_00
+        bcc @SaveRight
+
+        lda z:DP_TEMP_00
+
+@SaveRight:
+        sta BigHero + BigHeroStruct::X_Pos
+        sep #$20
+        .a8
+        rts
+.endproc
+
+
+; =============================================================================
+;   ApplyEdgeCollisions
+;   Mantém o BigHero dentro dos limites horizontais do mundo e verticais da rua
+; =============================================================================
+.proc ApplyEdgeCollisions
+        rep #$20
+        .a16
+        lda BigHero + BigHeroStruct::X_Pos
+        cmp #$F000
+        bcc @CheckHeroRight
+        lda #0
+        sta BigHero + BigHeroStruct::X_Pos
+        bra @CheckHeroRightDone
+
+@CheckHeroRight:
+        lda BigHero + BigHeroStruct::X_Pos
+        cmp #(WORLD_RIGHT - 32)
+        bcc @CheckHeroRightDone
+        lda #(WORLD_RIGHT - 32)
+        sta BigHero + BigHeroStruct::X_Pos
+
+@CheckHeroRightDone:
+        sep #$20
+        .a8
+
+        lda BigHero + BigHeroStruct::Y_Pos
+        cmp #STREET_TOP_Y
+        bcs @CheckHeroBottom
+        lda #STREET_TOP_Y
+        sta BigHero + BigHeroStruct::Y_Pos
+        rts
+
+@CheckHeroBottom:
+        lda BigHero + BigHeroStruct::Y_Pos
+        cmp #STREET_BOTTOM_Y
+        bcc @Done
+        lda #STREET_BOTTOM_Y
+        sta BigHero + BigHeroStruct::Y_Pos
+
+@Done:
+        rts
+.endproc
+
+
+; =============================================================================
+;   ApplyEnemyHit
+;   Entrada: z:DP_ENEMY_STRUCT_PTR = Inimigo atingido
+;            z:DP_TEMP_00 = HurtTimer
+;            z:DP_TEMP_01 = Dano
+;            z:DP_TEMP_02 = Força do Knockback
+;            z:DP_TEMP_03 = Direção (0 = Direita, $80 = Esquerda)
+; =============================================================================
+.proc ApplyEnemyHit
+        ldy z:DP_ENEMY_STRUCT_PTR       ; Y = Inimigo atingido
+        sty HUD_Last_Enemy_Ptr          ; Atualiza alvo no HUD
+        lda #1
+        sta HUD_Dirty_Flag
+
+        ; --- INTERRUPÇÃO DE ATAQUE (HITSTUN CANCELA PREPARO/GOLPE) ---
+        lda #0
+        sta a:MeleeCrabStruct::Hitbox_Active, y
+        sta a:MeleeCrabStruct::Preparing_Timer, y
+        sta a:MeleeCrabStruct::Preparing_Anim_Frame, y
+        sta a:MeleeCrabStruct::Preparing_Anim_Timer, y
+        sta a:MeleeCrabStruct::Attacking_Timer, y
+        sta a:MeleeCrabStruct::Attacking_Anim_Frame, y
+        sta a:MeleeCrabStruct::Attacking_Anim_Timer, y
+
+        lda #STATE_WALKING
+        sta a:MeleeCrabStruct::State, y
+
+        ; 1. Aplica Dano com Subtração Saturada
+        lda a:MeleeCrabStruct::HP, y
+        sec
+        sbc z:DP_TEMP_01
+        bcs @SalvaHP
+        lda #0
+@SalvaHP:
+        sta a:MeleeCrabStruct::HP, y
+        beq @GolpeDerradeiro            ; Se HP zerou, arremesso de 120px + Morte
+
+        ; 2. Inimigo sobreviveu: incrementa contador de combo
+        lda a:MeleeCrabStruct::Hit_Combo_Count, y
+        clc
+        adc #1
+        sta a:MeleeCrabStruct::Hit_Combo_Count, y
+        cmp #4
+        bcs @AtivaMegaKnockback         ; 4ª pancada: arremesso de 120px
+
+        ; --- PANCADA NORMAL (1ª, 2ª ou 3ª) ---
+        lda #0
+        sta a:MeleeCrabStruct::Knockback_Vel_X, y
+        lda z:DP_TEMP_00
+        sta a:MeleeCrabStruct::HurtTimer, y
+
+        lda z:DP_TEMP_03                ; Direção (0 = Direita, $80 = Esquerda)
+        bmi @EmpurraParaEsquerda
+
+@EmpurraParaDireita:
+        rep #$20
+        .a16
+        lda Camera_X
+        clc
+        adc #(SCREEN_RIGHT - 48)
+        sta z:DP_TEMP_00
+
+        lda z:DP_TEMP_02
+        and #$00FF
+        clc
+        adc a:MeleeCrabStruct::X_Pos, y
+        cmp z:DP_TEMP_00
+        bcc @SaveKnockRight
+        lda z:DP_TEMP_00
+@SaveKnockRight:
+        sta a:MeleeCrabStruct::X_Pos, y
+        sep #$20
+        .a8
+        rts
+
+@EmpurraParaEsquerda:
+        rep #$20
+        .a16
+        lda z:DP_TEMP_02
+        and #$00FF
+        sta z:DP_TEMP_00
+
+        lda a:MeleeCrabStruct::X_Pos, y
+        sec
+        sbc z:DP_TEMP_00
+        bcc @ClampKnockLeft
+        cmp Camera_X
+        bcs @SaveKnockLeft
+@ClampKnockLeft:
+        lda Camera_X
+@SaveKnockLeft:
+        sta a:MeleeCrabStruct::X_Pos, y
+        sep #$20
+        .a8
+        rts
+
+        ; --- MEGA KNOCKBACK DE 120PX (4ª PANCADA OU GOLPE FATAL) ---
+@GolpeDerradeiro:
+        lda #STATE_DYING
+        sta a:MeleeCrabStruct::State, y
+        lda #0
+        sta a:MeleeCrabStruct::Hitbox_Active, y
+        sta a:MeleeCrabStruct::Dying_Timer, y
+        sta a:MeleeCrabStruct::Dying_Anim_Frame, y
+        lda #15
+        sta a:MeleeCrabStruct::Dying_Anim_Timer, y
+
+@AtivaMegaKnockback:
+        lda #0
+        sta a:MeleeCrabStruct::Hit_Combo_Count, y
+        lda #20
+        sta a:MeleeCrabStruct::HurtTimer, y
+
+        lda z:DP_TEMP_03
+        bmi @SetMegaKnockLeft
+        lda #6
+        sta a:MeleeCrabStruct::Knockback_Vel_X, y
+        rts
+
+@SetMegaKnockLeft:
+        lda #<(-6)
+        sta a:MeleeCrabStruct::Knockback_Vel_X, y
+        rts
+.endproc

@@ -10,4 +10,5 @@ target_sources( ${PROJECT_NAME}
     PRIVATE Weapon2.s
     PRIVATE Bullet.s
     PRIVATE MeleeCrab.s
-    PRIVATE Stage.s)
+    PRIVATE Stage.s
+    PRIVATE Collision.s)
