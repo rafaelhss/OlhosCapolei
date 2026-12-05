@@ -3,6 +3,7 @@ file(REMOVE_RECURSE
   "CMakeFiles/OlhosCapolei.dir/src/Game/BigHero.s.o"
   "CMakeFiles/OlhosCapolei.dir/src/Game/Bullet.s.o"
   "CMakeFiles/OlhosCapolei.dir/src/Game/Collision.s.o"
+  "CMakeFiles/OlhosCapolei.dir/src/Game/HUD.s.o"
   "CMakeFiles/OlhosCapolei.dir/src/Game/Init.s.o"
   "CMakeFiles/OlhosCapolei.dir/src/Game/Input.s.o"
   "CMakeFiles/OlhosCapolei.dir/src/Game/MeleeCrab.s.o"

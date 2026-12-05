@@ -1,0 +1,661 @@
+.p816
+.a8
+.i16
+
+;----- Exports -----------------------------------------------------------------
+.export     InitMenuScreen
+.export     UpdateMenu
+.export     UpdateBG3HUD
+.export     DrawHUDPortraits
+
+;----- Imports -----------------------------------------------------------------
+.import     BigHero
+.import     InitDemo
+.import     Game_State
+.import     Current_Stage
+.import     HUD_Last_Enemy_Ptr
+.import     HUD_Dirty_Flag
+.import     SlowMo_Counter
+.import     GameOver_Shown
+.import     Mosaic_Level
+.import     Mosaic_Timer
+
+;----- Includes ----------------------------------------------------------------
+.include    "GameConstants.inc"
+.include    "MemoryMapWRAM.inc"
+.include    "Registers.inc"
+
+.segment "RODATA"
+
+; Tabela de nomes dos inimigos no BG3 (5 tiles cada, $00 = espaço transparente)
+; Tiles: A=$08, B=$09, D=$0B, E=$04, G=$07, N=$06, P=$03, R=$05, V=$0A
+Enemy_HUD_Names:
+        .byte $0A, $08, $0B, $04, $05   ; 0: ENEMY_TYPE_VADER  ("VADER")
+        .byte $05, $08, $03, $08, $00   ; 1: ENEMY_TYPE_RAPA   ("RAPA ")
+        .byte $0B, $04, $06, $07, $00   ; 2: ENEMY_TYPE_DENGUE ("DENG ")
+
+; Tabela de tiles da cabeça dos inimigos na OAM (2 tiles 16x16 por tipo)
+Enemy_HUD_Portraits:
+        .byte $02, $04                  ; 0: ENEMY_TYPE_VADER
+        .byte $E2, $E4                  ; 1: ENEMY_TYPE_RAPA
+        .byte $06, $08                  ; 2: ENEMY_TYPE_DENGUE
+
+; Strings do Menu ("FASE 1" e "FASE 2", 6 tiles cada)
+Menu_Text_Stage1:
+        .byte $10, $08, $11, $04, $00, $12      ; "FASE 1"
+Menu_Text_Stage2:
+        .byte $10, $08, $11, $04, $00, $13      ; "FASE 2"
+
+
+.segment "CODE"
+
+; =============================================================================
+;   DrawHUDPortraits
+;   Desenha os retratos 32x16 do Herói (esq) e último inimigo atingido (dir)
+;   Entrada/Saída: X = Índice atual do OAMMIRROR
+; =============================================================================
+.proc DrawHUDPortraits
+        sep #$20
+        .a8
+
+        ; --- 1. CABEÇA DO HERÓI NO CANTO SUPERIOR ESQUERDO (X = 8 e 24, Y = 16) ---
+        lda BigHero + BigHeroStruct::State
+        cmp #STATE_DYING
+        beq @CheckEnemyPortrait
+
+        ; Se estiver em HurtTimer, mostra a cara amassada ($80/$82), senão normal ($00/$02)
+        lda BigHero + BigHeroStruct::HurtTimer
+        bne @HeroHurtFace
+        lda #$00
+        sta z:DP_TEMP_00
+        lda #$02
+        sta z:DP_TEMP_01
+        bra @DrawHeroHeadTiles
+
+@HeroHurtFace:
+        lda #$80
+        sta z:DP_TEMP_00
+        lda #$82
+        sta z:DP_TEMP_01
+
+@DrawHeroHeadTiles:
+        ; Metade esquerda da cabeça (X = 8, Y = 16)
+        lda #8
+        sta OAMMIRROR, x
+        inx
+        lda #16
+        sta OAMMIRROR, x
+        inx
+        lda z:DP_TEMP_00
+        sta OAMMIRROR, x
+        inx
+        lda #$30                        ; Paleta 0, Prioridade 3
+        sta OAMMIRROR, x
+        inx
+
+        ; Metade direita da cabeça (X = 24, Y = 16)
+        lda #24
+        sta OAMMIRROR, x
+        inx
+        lda #16
+        sta OAMMIRROR, x
+        inx
+        lda z:DP_TEMP_01
+        sta OAMMIRROR, x
+        inx
+        lda #$30
+        sta OAMMIRROR, x
+        inx
+
+        ; --- 2. CABEÇA DO ÚLTIMO INIMIGO ATINGIDO NO CANTO SUPERIOR DIREITO ---
+@CheckEnemyPortrait:
+        rep #$20
+        .a16
+        lda HUD_Last_Enemy_Ptr
+        cmp #$FFFF
+        beq @Done16
+        tay
+        sep #$20
+        .a8
+
+        lda a:MeleeCrabStruct::State, y
+        cmp #STATE_DEAD
+        beq @Done
+
+        ; Busca os 2 tiles da cabeça via tabela Enemy_HUD_Portraits
+        lda a:MeleeCrabStruct::Enemy_Type, y
+        asl                             ; Multiplica Enemy_Type por 2
+        rep #$20
+        .a16
+        and #$00FF                      ; Zera o byte alto (B) antes de TAY!
+        tay
+        sep #$20
+        .a8
+        lda a:Enemy_HUD_Portraits, y
+        sta z:DP_TEMP_00
+        lda a:Enemy_HUD_Portraits + 1, y
+        sta z:DP_TEMP_01
+
+        ; Metade esquerda da cabeça do inimigo (X = 216, Y = 16)
+        lda #216
+        sta OAMMIRROR, x
+        inx
+        lda #16
+        sta OAMMIRROR, x
+        inx
+        lda z:DP_TEMP_00
+        sta OAMMIRROR, x
+        inx
+        lda #$31                        ; Página 1 / Paleta 0, Prioridade 3
+        sta OAMMIRROR, x
+        inx
+
+        ; Metade direita da cabeça do inimigo (X = 232, Y = 16)
+        lda #232
+        sta OAMMIRROR, x
+        inx
+        lda #16
+        sta OAMMIRROR, x
+        inx
+        lda z:DP_TEMP_01
+        sta OAMMIRROR, x
+        inx
+        lda #$31
+        sta OAMMIRROR, x
+        inx
+        rts
+
+@Done16:
+        sep #$20
+        .a8
+@Done:
+        rts
+.endproc
+
+
+; =============================================================================
+;   InitMenuScreen
+;   Configura o BG3 em Mode 1 e desenha a tela de seleção de fase
+; =============================================================================
+.proc InitMenuScreen
+        sep #$20
+        .a8
+        rep #$10
+        .i16
+
+        stz Mosaic_Level
+        stz Mosaic_Timer
+        stz MOSAIC                      ; Desliga o mosaico ($2106 = $00)
+
+        lda #$80                        ; Forced Blank (desliga a tela para mexer na VRAM/CGRAM)
+        sta INIDISP
+
+        ; --- LIMPA O TILEMAP DO BG3 ($5000 a $53FF) ---
+        lda #$80
+        sta VMAINC
+        ldx #$5000
+        stx VMADDL
+
+        ldx #0
+@ClearBG3MenuLoop:
+        stz VMDATAL
+        stz VMDATAH
+        inx
+        cpx #1024                       ; 32x32 tiles = 1024 entries
+        bcc @ClearBG3MenuLoop
+
+        ; Reseta flags de Game Over, Slow-Mo e HUD
+        stz GameOver_Shown
+        stz SlowMo_Counter
+        stz HUD_Dirty_Flag
+        stz Current_Stage
+
+        rep #$20
+        .a16
+        lda #$FFFF
+        sta HUD_Last_Enemy_Ptr
+        sep #$20
+        .a8
+
+        ; --- CONFIGURA BG3 + OBJ PARA A TELA DE MENU ---
+        lda #$09                        ; Mode 1 + BG3 Priority
+        sta BGMODE
+        lda #$50                        ; Tilemap BG3 em $5000
+        sta BG3SC
+        lda #$06                        ; Tiles BG3 em $6000
+        sta BG34NBA
+        stz BG3HOFS
+        stz BG3HOFS
+        stz BG3VOFS
+        stz BG3VOFS
+
+        ; --- PALETA DO MENU (Cor 0 = Azul escuro, Cor 1 = Amarelo/Ouro) ---
+        stz CGADD
+        lda #$00                        ; Fundo azul escuro ($3000)
+        sta CGDATA
+        lda #$30
+        sta CGDATA
+
+        lda #$FF                        ; Cor 1 do BG3: Amarelo claro ($03FF)
+        sta CGDATA
+        lda #$03
+        sta CGDATA
+
+        ; --- ESCREVE "FASE 1" NA LINHA 12, COLUNA 13 ($518D) ---
+        ldx #$518D
+        stx VMADDL
+        ldy #0
+@WriteStage1Loop:
+        lda a:Menu_Text_Stage1, y
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+        iny
+        cpy #6
+        bcc @WriteStage1Loop
+
+        ; --- ESCREVE "FASE 2" NA LINHA 15, COLUNA 13 ($51ED) ---
+        ldx #$51ED
+        stx VMADDL
+        ldy #0
+@WriteStage2Loop:
+        lda a:Menu_Text_Stage2, y
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+        iny
+        cpy #6
+        bcc @WriteStage2Loop
+
+        ; --- ATIVA APENAS OBJ ($10) + BG3 ($04) = $14 NO MENU ---
+        lda #$14
+        sta TM
+
+        lda #$0F                        ; Liga a tela com brilho máximo
+        sta INIDISP
+        rts
+.endproc
+
+
+; =============================================================================
+;   UpdateMenu
+;   Lê D-Pad (Up/Down) e Start para seleção de fase e desenha cursor na OAM
+; =============================================================================
+.proc UpdateMenu
+        sep #$20
+        .a8
+        rep #$10
+        .i16
+
+        ; --- 1. ALTERNA ENTRE FASE 1 (0) E FASE 2 (1) ---
+        rep #$20
+        .a16
+        lda JOYTRIGGER1
+        bit #(UP_BUTTON | DOWN_BUTTON)
+        beq @CheckStartMenu
+        sep #$20
+        .a8
+        lda Current_Stage
+        eor #$01
+        sta Current_Stage
+        bra @DrawMenuCursor
+
+@CheckStartMenu:
+        rep #$20
+        .a16
+        lda JOYTRIGGER1
+        bit #START_BUTTON
+        sep #$20
+        .a8
+        beq @DrawMenuCursor
+
+        ; --- APERTOU START: REINICIALIZA A FASE COM NMI DESLIGADO ---
+        lda #$80                        ; Forced Blank
+        sta INIDISP
+        stz NMITIMEN                    ; Desliga NMI durante carga de VRAM/CGRAM
+
+        lda #GAME_STATE_PLAYING
+        sta Game_State
+        jsr InitDemo                    ; InitDemo religa INIDISP e NMITIMEN
+
+        lda #1
+        sta HUD_Dirty_Flag              ; Pede ao próximo NMI para desenhar o HUD
+        rts
+
+        ; --- 2. DESENHA O CURSOR (CABEÇA DO BIGHERO) NA OAM ---
+@DrawMenuCursor:
+        sep #$20
+        .a8
+        ldx #0                          ; Ponteiro OAM = 0
+
+        ; FASE 1 -> Y = 92 | FASE 2 -> Y = 116
+        lda Current_Stage
+        beq @CursorFase1
+        lda #116
+        bra @SetCursorY
+@CursorFase1:
+        lda #92
+@SetCursorY:
+        sta z:DP_TEMP_00
+
+        ; Metade esquerda da cabeça do BigHero (Tile $00, X = 68)
+        lda #68
+        sta OAMMIRROR, x
+        inx
+        lda z:DP_TEMP_00
+        sta OAMMIRROR, x
+        inx
+        lda #$00
+        sta OAMMIRROR, x
+        inx
+        lda #$30                        ; Paleta 0, Prioridade 3
+        sta OAMMIRROR, x
+        inx
+
+        ; Metade direita da cabeça do BigHero (Tile $02, X = 84)
+        lda #84
+        sta OAMMIRROR, x
+        inx
+        lda z:DP_TEMP_00
+        sta OAMMIRROR, x
+        inx
+        lda #$02
+        sta OAMMIRROR, x
+        inx
+        lda #$30
+        sta OAMMIRROR, x
+        inx
+
+        ; Esconde o restante dos 128 sprites da OAM
+@HideMenuUnusedOAM:
+        cpx #512
+        bcs @DoneMenu
+        inx
+        lda #$E0
+        sta OAMMIRROR, x
+        inx
+        inx
+        inx
+        bra @HideMenuUnusedOAM
+
+@DoneMenu:
+        rts
+.endproc
+
+
+; =============================================================================
+;   UpdateBG3HUD
+;   Executado dentro do NMI (V-Blank) para atualizar barras de HP e Game Over
+; =============================================================================
+.proc UpdateBG3HUD
+        lda Game_State
+        cmp #GAME_STATE_PLAYING
+        bne @SkipHUDUpdate
+
+        lda HUD_Dirty_Flag
+        bne @RunUpdate
+
+@SkipHUDUpdate:
+        rts
+
+@RunUpdate:
+        stz HUD_Dirty_Flag
+        lda #$80
+        sta VMAINC
+
+        ; =====================================================================
+        ; 1. LADO ESQUERDO: TEXTO "BOY " + BARRA DE VIDA DO HERÓI (8 blocos)
+        ; =====================================================================
+        ldx #$5045                      ; Linha 2, Coluna 5 do Tilemap BG3
+        stx VMADDL
+
+        lda #$09                        ; 'B'
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+
+        lda #$06                        ; 'O'
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+
+        lda #$0C                        ; 'Y'
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+
+        stz VMDATAL                     ; ' '
+        lda #$20
+        sta VMDATAH
+
+        ldx #$5065                      ; Linha 3, Coluna 5 do Tilemap BG3
+        stx VMADDL
+
+        ldy #0                          ; Contador de 0 a 7 (Max_HP = 8)
+@HeroBarLoop:
+        tya
+        cmp BigHero + BigHeroStruct::HP
+        bcc @HeroFullBlock
+        lda #$02                        ; Tile $02 = Bloco Vazio
+        bra @WriteHeroBlock
+@HeroFullBlock:
+        lda #$01                        ; Tile $01 = Bloco Cheio
+@WriteHeroBlock:
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+
+        iny
+        cpy #8
+        bcc @HeroBarLoop
+
+        ; =====================================================================
+        ; 2. LADO DIREITO: NOME E BARRA DO ÚLTIMO INIMIGO ATINGIDO
+        ; =====================================================================
+        rep #$20
+        .a16
+        lda HUD_Last_Enemy_Ptr
+        cmp #$FFFF
+        bne @HasEnemyTarget
+        jmp @ClearEnemyHUD
+
+@HasEnemyTarget:
+        tay                             ; Y = Ponteiro para MeleeCrabStruct
+        sep #$20
+        .a8
+
+        lda a:MeleeCrabStruct::State, y
+        cmp #STATE_DEAD
+        bne @EnemyStillAlive
+        jmp @ClearEnemyHUD8
+
+@EnemyStillAlive:
+        ; Salva HP do inimigo antes de reutilizar o registrador Y
+        lda a:MeleeCrabStruct::HP, y
+        sta z:DP_TEMP_00
+
+        ; Calcula índice na tabela Enemy_HUD_Names (Enemy_Type * 5)
+        lda a:MeleeCrabStruct::Enemy_Type, y
+        sta z:DP_TEMP_01
+        asl
+        asl                             ; Enemy_Type * 4
+        clc
+        adc z:DP_TEMP_01                ; Enemy_Type * 5
+        tay
+
+        ; Linha 2, Coluna 20 do Tilemap BG3 ($5054)
+        ldx #$5054
+        stx VMADDL
+
+        ldx #0
+@WriteEnemyNameLoop:
+        lda a:Enemy_HUD_Names, y
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+        iny
+        inx
+        cpx #5
+        bcc @WriteEnemyNameLoop
+
+        ; Linha 3, Coluna 20 ($5074) -> Barra de HP do inimigo (6 blocos)
+        ldx #$5074
+        stx VMADDL
+
+        ldy #0
+@EnemyBarLoop:
+        tya
+        cmp z:DP_TEMP_00
+        bcc @EnemyFullBlock
+        lda #$02                        ; Bloco Vazio
+        bra @WriteEnemyBlock
+@EnemyFullBlock:
+        lda #$01                        ; Bloco Cheio
+@WriteEnemyBlock:
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+
+        iny
+        cpy #6
+        bcc @EnemyBarLoop
+        bra @CheckGameOverText
+
+@ClearEnemyHUD:
+        sep #$20
+        .a8
+@ClearEnemyHUD8:
+        rep #$20
+        .a16
+        lda #$FFFF
+        sta HUD_Last_Enemy_Ptr
+        sep #$20
+        .a8
+
+        ldx #$5054
+        stx VMADDL
+        ldy #0
+@ClearLine1:
+        stz VMDATAL
+        lda #$20
+        sta VMDATAH
+        iny
+        cpy #6
+        bcc @ClearLine1
+
+        ldx #$5074
+        stx VMADDL
+        ldy #0
+@ClearLine2:
+        stz VMDATAL
+        lda #$20
+        sta VMDATAH
+        iny
+        cpy #6
+        bcc @ClearLine2
+
+        ; =====================================================================
+        ; 3. FAIXA PRETA + TEXTO "GAME OVER" NO CENTRO DA TELA
+        ; =====================================================================
+@CheckGameOverText:
+        lda GameOver_Shown
+        bne @DrawGameOverBanner
+        jmp @EndUpdateHUD
+
+@DrawGameOverBanner:
+        ; Linha superior da faixa preta (Linha 13, Colunas 9..22)
+        ldx #$51A9
+        stx VMADDL
+        ldy #0
+@TopBlackRow:
+        lda #$0F                        ; Bloco preto sólido
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+        iny
+        cpy #14
+        bcc @TopBlackRow
+
+        ; Linha central com "GAME OVER" (Linha 14, Colunas 9..22)
+        ldx #$51C9
+        stx VMADDL
+
+        ; 2 blocos pretos à esquerda
+        lda #$0F
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+        lda #$0F
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+
+        ; "GAME"
+        lda #$0D                        ; 'G'
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+        lda #$08                        ; 'A'
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+        lda #$0E                        ; 'M'
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+        lda #$04                        ; 'E'
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+
+        ; Espaço preto no meio
+        lda #$0F
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+
+        ; "OVER"
+        lda #$06                        ; 'O'
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+        lda #$0A                        ; 'V'
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+        lda #$04                        ; 'E'
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+        lda #$05                        ; 'R'
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+
+        ; 3 blocos pretos à direita
+        ldy #0
+@RightBlackPad:
+        lda #$0F
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+        iny
+        cpy #3
+        bcc @RightBlackPad
+
+        ; Linha inferior da faixa preta (Linha 15, Colunas 9..22)
+        ldx #$51E9
+        stx VMADDL
+        ldy #0
+@BottomBlackRow:
+        lda #$0F
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+        iny
+        cpy #14
+        bcc @BottomBlackRow
+
+@EndUpdateHUD:
+        rts
+.endproc
