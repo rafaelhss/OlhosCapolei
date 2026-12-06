@@ -1147,6 +1147,9 @@ CheckHurtTimer:
         BEQ @ChaveiaVader
         CMP #ENEMY_TYPE_RAPA
         BEQ @ChaveiaRapa
+        CMP #ENEMY_TYPE_PENNY
+        BEQ @ChaveiaPenny
+        
 @ChaveiaVader:
         ldy #.loword(Vader_Animation_Table)
         sty z:DP_MELEE_CRAB_STRUCT_PTR
@@ -1157,6 +1160,10 @@ CheckHurtTimer:
         RTS
 @ChaveiaRapa:
         LDY #.loword(Rapa_Animation_Table)
+        sty z:DP_MELEE_CRAB_STRUCT_PTR
+        RTS
+@ChaveiaPenny:
+        LDY #.loword(Penny_Animation_Table)
         sty z:DP_MELEE_CRAB_STRUCT_PTR
         RTS
 .endproc
@@ -1577,6 +1584,21 @@ Dengue_Animation_Table:
 .word .loword(DengueCrab_Layout_Spawning0) ; Índice 24 (Spawning0 temporário)
 .word .loword(DengueCrab_Layout_Spawning1) ; Índice 26 (Spawning1 temporário)
 Rapa_Animation_Table:
+.word .loword(RapaNuiCrab_Layout)
+.word .loword(RapaNuiCrab_Layout_Frame1)
+.word .loword(RapaNuiCrab_Layout_Hurt)
+.word .loword(RapaNuiCrab_Layout_FramePreparing0)
+.word .loword(RapaNuiCrab_Layout_FramePreparing1)
+.word .loword(RapaNuiCrab_Layout_FramePreparing2)
+.word .loword(RapaNuiCrab_Layout_FrameAttacking0)
+.word .loword(RapaNuiCrab_Layout_FrameAttacking1)
+.word .loword(RapaNuiCrab_Layout_Dying0)    ; Índice 16 (Dying 0)
+.word .loword(RapaNuiCrab_Layout_Dying1)    ; Índice 18 (Dying 1)
+.word .loword(RapaNuiCrab_Layout_PreSpawning0)    
+.word .loword(RapaNuiCrab_Layout_PreSpawning1)    
+.word .loword(RapaNuiCrab_Layout_Spawning0)    
+.word .loword(RapaNuiCrab_Layout_Spawning1)  
+Penny_Animation_Table:
 .word .loword(RapaNuiCrab_Layout)
 .word .loword(RapaNuiCrab_Layout_Frame1)
 .word .loword(RapaNuiCrab_Layout_Hurt)

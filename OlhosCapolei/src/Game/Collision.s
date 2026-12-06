@@ -21,6 +21,8 @@
 .import     HUD_Last_Enemy_Ptr
 .import     HUD_Dirty_Flag
 .import     Mosaic_Level
+.import     Enemy_AI_Pool
+
 
 ;----- Includes ----------------------------------------------------------------
 .include    "GameConstants.inc"
@@ -31,11 +33,6 @@ VADER_KNOCKBACK = 12
 
 .segment "RODATA"
 ; Tabelas de ponteiros 16-bit para iteração limpa
-Enemy_Collision_Pool:
-        .word .loword(VaderCrab)
-        .word .loword(DengueCrab)
-        .word .loword(RapaNuiCrab)
-        .word .loword(PennyCrab)
 ENEMY_POOL_COUNT = 4
 
 Weapon_Collision_Pool:
@@ -78,7 +75,7 @@ BULLET_POOL_COUNT = 2
 
         rep #$20
         .a16
-        lda f:Enemy_Collision_Pool, x
+        lda f:Enemy_AI_Pool, x
         sta z:DP_ENEMY_STRUCT_PTR       ; Define inimigo atual na Direct Page
         sep #$20
         .a8

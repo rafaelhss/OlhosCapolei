@@ -12,7 +12,9 @@
 .export     AssignEnemyRoles
 .export     UpdateAllEnemies
 .export     DrawAllEnemies
-.export     DrawAllActorsSorted         ; <-- Novo export
+.export     DrawAllActorsSorted        
+.export     Enemy_AI_Pool
+
 
 ;----- Imports -----------------------------------------------------------------
 .import     DrawBigHero

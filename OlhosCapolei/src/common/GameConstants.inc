@@ -55,6 +55,7 @@ WEAPON_STATE_INACTIVE = 3
 ENEMY_TYPE_VADER  = 0 ; dhart VaderCrab
 ENEMY_TYPE_RAPA   = 1 ; Rapa nui crab
 ENEMY_TYPE_DENGUE = 2 ; Dengue crab
+ENEMY_TYPE_PENNY = 3 ; Dengue crab
 
 ; --- Flags de Tipo de Evento do Stage Director (Byte 5) ---
 SPAWN_KIND_WEAPON = $80
