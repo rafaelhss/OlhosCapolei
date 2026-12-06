@@ -33,12 +33,14 @@ Enemy_HUD_Names:
         .byte $0A, $08, $0B, $04, $05   ; 0: ENEMY_TYPE_VADER  ("VADER")
         .byte $05, $08, $03, $08, $00   ; 1: ENEMY_TYPE_RAPA   ("RAPA ")
         .byte $0B, $04, $06, $07, $00   ; 2: ENEMY_TYPE_DENGUE ("DENG ")
+        .byte $03, $04, $06, $06, $0C   ; 3: ENEMY_TYPE_PENNY  ("PENNY")
 
 ; Tabela de tiles da cabeça dos inimigos na OAM (2 tiles 16x16 por tipo)
 Enemy_HUD_Portraits:
         .byte $02, $04                  ; 0: ENEMY_TYPE_VADER
         .byte $E2, $E4                  ; 1: ENEMY_TYPE_RAPA
         .byte $06, $08                  ; 2: ENEMY_TYPE_DENGUE
+        .byte $02, $04                  ; 3: ENEMY_TYPE_PENNY
 
 ; Strings do Menu ("FASE 1" e "FASE 2", 6 tiles cada)
 Menu_Text_Stage1:
@@ -55,8 +57,11 @@ Menu_Text_Stage2:
 ;   Entrada/Saída: X = Índice atual do OAMMIRROR
 ; =============================================================================
 .proc DrawHUDPortraits
+        php
         sep #$20
+        rep #$10
         .a8
+        .i16
 
         ; --- 1. CABEÇA DO HERÓI NO CANTO SUPERIOR ESQUERDO (X = 8 e 24, Y = 16) ---
         lda BigHero + BigHeroStruct::State
@@ -163,12 +168,14 @@ Menu_Text_Stage2:
         lda #$31
         sta OAMMIRROR, x
         inx
+        plp
         rts
 
 @Done16:
         sep #$20
         .a8
 @Done:
+        plp
         rts
 .endproc
 
@@ -178,9 +185,10 @@ Menu_Text_Stage2:
 ;   Configura o BG3 em Mode 1 e desenha a tela de seleção de fase
 ; =============================================================================
 .proc InitMenuScreen
+        php
         sep #$20
-        .a8
         rep #$10
+        .a8
         .i16
 
         stz Mosaic_Level
@@ -230,13 +238,32 @@ Menu_Text_Stage2:
         stz BG3VOFS
 
         ; --- PALETA DO MENU (Cor 0 = Azul escuro, Cor 1 = Amarelo/Ouro) ---
+              ; 3. Configura a Paleta 1 do BG3 (2bpp = 4 cores por paleta)
+
         stz CGADD
-        lda #$00                        ; Fundo azul escuro ($3000)
+        lda #$00                        ; Low byte do azul original do céu (ex: $6000)
         sta CGDATA
-        lda #$30
+        lda #$60                        ; High byte do azul original do céu
+        sta CGDATA
+  
+
+        lda #5                          ; Índice 5 = Cor 1 da Paleta 1 (2bpp)
+        sta CGADD
+
+        ; Cor 1 da Paleta 1: Branco ($7FFF)
+        lda #$FF
+        sta CGDATA
+        lda #$7F
         sta CGDATA
 
-        lda #$FF                        ; Cor 1 do BG3: Amarelo claro ($03FF)
+        ; Cor 2 da Paleta 1: Azul Claro / Ciano ($7EE0)
+        lda #$E0
+        sta CGDATA
+        lda #$7E
+        sta CGDATA
+
+        ; Cor 3 da Paleta 1: Amarelo Ouro ($03FF)
+        lda #$FF
         sta CGDATA
         lda #$03
         sta CGDATA
@@ -273,6 +300,7 @@ Menu_Text_Stage2:
 
         lda #$0F                        ; Liga a tela com brilho máximo
         sta INIDISP
+        plp
         rts
 .endproc
 
@@ -282,9 +310,10 @@ Menu_Text_Stage2:
 ;   Lê D-Pad (Up/Down) e Start para seleção de fase e desenha cursor na OAM
 ; =============================================================================
 .proc UpdateMenu
+        php
         sep #$20
-        .a8
         rep #$10
+        .a8
         .i16
 
         ; --- 1. ALTERNA ENTRE FASE 1 (0) E FASE 2 (1) ---
@@ -320,6 +349,7 @@ Menu_Text_Stage2:
 
         lda #1
         sta HUD_Dirty_Flag              ; Pede ao próximo NMI para desenhar o HUD
+        plp
         rts
 
         ; --- 2. DESENHA O CURSOR (CABEÇA DO BIGHERO) NA OAM ---
@@ -379,6 +409,7 @@ Menu_Text_Stage2:
         bra @HideMenuUnusedOAM
 
 @DoneMenu:
+        plp
         rts
 .endproc
 
@@ -388,6 +419,12 @@ Menu_Text_Stage2:
 ;   Executado dentro do NMI (V-Blank) para atualizar barras de HP e Game Over
 ; =============================================================================
 .proc UpdateBG3HUD
+        php
+        sep #$20
+        rep #$10
+        .a8
+        .i16
+
         lda Game_State
         cmp #GAME_STATE_PLAYING
         bne @SkipHUDUpdate
@@ -396,6 +433,7 @@ Menu_Text_Stage2:
         bne @RunUpdate
 
 @SkipHUDUpdate:
+        plp
         rts
 
 @RunUpdate:
@@ -481,7 +519,12 @@ Menu_Text_Stage2:
         asl                             ; Enemy_Type * 4
         clc
         adc z:DP_TEMP_01                ; Enemy_Type * 5
+        rep #$20
+        .a16
+        and #$00FF                      ; Zera o byte alto (B) antes de TAY!
         tay
+        sep #$20
+        .a8
 
         ; Linha 2, Coluna 20 do Tilemap BG3 ($5054)
         ldx #$5054
@@ -657,5 +700,6 @@ Menu_Text_Stage2:
         bcc @BottomBlackRow
 
 @EndUpdateHUD:
+        plp
         rts
 .endproc

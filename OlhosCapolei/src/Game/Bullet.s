@@ -1,225 +1,203 @@
 ; -----------------------------------------------------------------------------
-;   File: BigHero.s (Konami/Capcom Architecture Style - Refactored)
-;   Description: High-performance dynamic table-driven renderer for BigHero
+;   File: Bullet.s
+;   Description: Unified Bullet Physics & OAM Rendering (Bullet_Pool)
+;   Project: OlhosCapolei
 ; -----------------------------------------------------------------------------
 
 .p816
 .a8
 .i16
 
-.include "GameConstants.inc"
-.include "MemoryMapWRAM.inc"
-.include "Registers.inc"
+;----- Exports -----------------------------------------------------------------
+.export     UpdateAllBullets
+.export     DrawAllBullets
 
-.import BigHero, Bullet
-.import Bullet2
-.import Camera_X
+;----- Imports -----------------------------------------------------------------
+.import     Bullet, Bullet2
+.import     Camera_X
 
+;----- Includes ----------------------------------------------------------------
+.include    "GameConstants.inc"
+.include    "MemoryMapWRAM.inc"
 
-.export DrawBullet, MoveBullet
-.export DrawBullet2, MoveBullet2 
+.segment "RODATA"
+Bullet_Pool:
+        .word .loword(Bullet)
+        .word .loword(Bullet2)
+BULLET_POOL_COUNT = 2
 
 
 
 .segment "CODE"
 
+; =============================================================================
+;   UpdateAllBullets
+;   Itera sobre Bullet_Pool e atualiza a física de cada projétil ativo
+; =============================================================================
+.proc UpdateAllBullets
+        php
+        sep #$20
+        rep #$10
+        .a8
+        .i16
 
-;-------------------------------------------------------------------------------
+        ldx #0
+@Loop:
+        cpx #(BULLET_POOL_COUNT * 2)
+        bcs @Done
 
-.proc DrawBullet
-        lda Bullet + BulletStruct::Active
-        cmp #BULLET_STATE_INACTIVE
-        beq Finish
-
+        phx
         rep #$20
         .a16
-        lda Bullet + BulletStruct::X_Pos
-        SEC
-        sbc Camera_X
-        STA z:DP_TEMP_00
-        ; Clipping: se Screen_X < 0 ($FFxx) ou >= 256 ($01xx), não desenha
-        and #$FF00
-        beq @InScreen
+        lda f:Bullet_Pool, x
+        tay                             ; Y = Ponteiro para BulletStruct atual
         sep #$20
         .a8
+
+        jsr MoveBulletInstance
+
+        plx
+        inx
+        inx
+        bra @Loop
+
+@Done:
+        plp
         rts
-
-@InScreen:
-        sep #$20
-        .a8
-        lda z:DP_TEMP_00
-        sta OAMMIRROR, x
-        inx
-
-        
-        lda Bullet + BulletStruct::Y_Pos
-        sta OAMMIRROR, x
-        inx
-        
-        lda Bullet + BulletStruct::Tile_ID
-        sta OAMMIRROR, x
-        inx
-        
-        lda Bullet + BulletStruct::Speed_X  ; Lê a velocidade horizontal da RAM
-        bmi @SingleDefaultAttributes
-
-@SingleApplyFlip:
-        lda #$30                         
-        sta OAMMIRROR, x
-        inx
-        rts
-
-@SingleDefaultAttributes:
-        lda #$30                         ; Atributo padrão, Página 1 da VRAM
-        eor #$40                         ; Injeta H-Flip via Hardware (Bit 6)
-        sta OAMMIRROR, x
-        inx
-        rts
-Finish:
-        rts    
-    
 .endproc
 
-.proc DrawBullet2
-        lda Bullet2 + BulletStruct::Active
-        cmp #BULLET_STATE_INACTIVE
-        beq Finish
+; =============================================================================
+;   DrawAllBullets
+;   Itera sobre Bullet_Pool e desenha os projéteis ativos na OAM
+;   Entrada/Saída: X = Índice atual na OAM_Buffer
+; =============================================================================
+.proc DrawAllBullets
+        php
+        sep #$20
+        rep #$10
+        .a8
+        .i16
 
+        ldy #0
+@Loop:
+        cpy #(BULLET_POOL_COUNT * 2)
+        bcs @Done
+
+        phy                             ; Preserva índice do loop de balas
         rep #$20
         .a16
-        lda Bullet2 + BulletStruct::X_Pos
-        SEC
-        sbc Camera_X
-        STA z:DP_TEMP_00
-        ; Clipping: se Screen_X < 0 ($FFxx) ou >= 256 ($01xx), não desenha
-        and #$FF00
-        beq @InScreen
+        lda a:Bullet_Pool, y            ; <--- Trocar f: por a:
+        tay                             ; Y = Ponteiro para BulletStruct atual
         sep #$20
         .a8
+
+
+        jsr DrawBulletInstance          ; Consome/atualiza X na OAM
+
+        ply
+        iny
+        iny
+        bra @Loop
+
+@Done:
+        plp
         rts
-
-@InScreen:
-        sep #$20
-        .a8
-        lda z:DP_TEMP_00
-        sta OAMMIRROR, x
-        inx
-
-        
-        lda Bullet2 + BulletStruct::Y_Pos
-        sta OAMMIRROR, x
-        inx
-        
-        lda Bullet2 + BulletStruct::Tile_ID
-        sta OAMMIRROR, x
-        inx
-        
-        lda Bullet2 + BulletStruct::Speed_X  ; Lê a velocidade horizontal da RAM
-        bmi @SingleDefaultAttributes
-
-@SingleApplyFlip:
-        lda #$30                         
-        sta OAMMIRROR, x
-        inx
-        rts
-
-@SingleDefaultAttributes:
-        lda #$30                         ; Atributo padrão, Página 1 da VRAM
-        eor #$40                         ; Injeta H-Flip via Hardware (Bit 6)
-        sta OAMMIRROR, x
-        inx
-        rts
-Finish:
-        rts    
-    
 .endproc
 
-;-------------------------------------------------------------------------------
-.proc MoveBullet
-        lda Bullet + BulletStruct::Active
+.proc MoveBulletInstance
+        lda a:BulletStruct::Active, y
         cmp #BULLET_STATE_ACTIVE
-        bne @Exit
-        
-@StartFisica:
-        ; 1. Estende o sinal de Speed_X (8-bit com sinal) para 16-bit em DP_TEMP_00
-        lda Bullet + BulletStruct::Speed_X
-        sta z:DP_TEMP_00
-        bmi @SpeedXNegativa
-        stz z:DP_TEMP_00 + 1            ; Tiro para frente (+): byte alto = $00
-        bra @AplicarDeslocamentoX
+        beq @IsActive
+        rts
 
-@SpeedXNegativa:
-        lda #$FF
-        sta z:DP_TEMP_00 + 1            ; Tiro para trás (-): byte alto = $FF
-
-@AplicarDeslocamentoX:
+@IsActive:
+        ; 1. Soma Speed_X com extensão de sinal (8-bit signed -> 16-bit)
+        lda a:BulletStruct::Speed_X, y
         rep #$20
         .a16
-        lda Bullet + BulletStruct::X_Pos
+        and #$00FF
+        bit #$0080
+        beq @PositiveSpeed
+        ora #$FF00                      ; Extensão de sinal negativo
+@PositiveSpeed:
         clc
-        adc z:DP_TEMP_00
-        sta Bullet + BulletStruct::X_Pos
+        adc a:BulletStruct::X_Pos, y
+        sta a:BulletStruct::X_Pos, y
 
-        ; 2. Desativa o tiro se sair da área visível da câmera (< 0 ou >= 256)
+        ; 2. Verifica se saiu pela esquerda (X_Pos < Camera_X ou underflow < 0)
+        ; Se o bit 15 estiver ligado ($8000..$FFFF), X_Pos ficou negativo -> desativa!
+        ; 2. Verifica se saiu pela esquerda (permite margem virtual de 64px: $FFC0)
+        ; Só desativa se passou de -64 ($FFC0) no espaço da câmera
         sec
-        sbc Camera_X
-        and #$FF00
-        beq @DentroDaTela
+        sbc Camera_X                    ; A = Screen_X (signed 16-bit)
+        cmp #$FFC0                      ; Screen_X >= -64? ($FFC0..$FFFF)
+        bcs @CheckRightBound            ; Se >= -64 (negativo dentro da margem), continua!
+        cmp #(SCREEN_RIGHT + 64)        ; Screen_X >= 320?
+        bcs @Deactivate16               ; Se >= 320 (ou < -64), desativa!
 
+@CheckRightBound:
+        sep #$20
+        .a8
+        rts
+
+
+@Deactivate16:
         sep #$20
         .a8
         lda #BULLET_STATE_INACTIVE
-        sta Bullet + BulletStruct::Active
-        rts
-
-@DentroDaTela:
-        sep #$20
-        .a8
-@Exit:
+        sta a:BulletStruct::Active, y
         rts
 .endproc
 
-;-------------------------------------------------------------------------------
-.proc MoveBullet2
-        lda Bullet2 + BulletStruct::Active
+.proc DrawBulletInstance
+        lda a:BulletStruct::Active, y
         cmp #BULLET_STATE_ACTIVE
-        bne @Exit
-        
-@StartFisica:
-        ; 1. Estende o sinal de Speed_X (8-bit com sinal) para 16-bit em DP_TEMP_00
-        lda Bullet2 + BulletStruct::Speed_X
-        sta z:DP_TEMP_00
-        bmi @SpeedXNegativa
-        stz z:DP_TEMP_00 + 1            ; Tiro para frente (+): byte alto = $00
-        bra @AplicarDeslocamentoX
-
-@SpeedXNegativa:
-        lda #$FF
-        sta z:DP_TEMP_00 + 1            ; Tiro para trás (-): byte alto = $FF
-
-@AplicarDeslocamentoX:
-        rep #$20
-        .a16
-        lda Bullet2 + BulletStruct::X_Pos
-        clc
-        adc z:DP_TEMP_00
-        sta Bullet2 + BulletStruct::X_Pos
-
-        ; 2. Desativa o tiro se sair da área visível da câmera (< 0 ou >= 256)
-        sec
-        sbc Camera_X
-        and #$FF00
-        beq @DentroDaTela
-
-        sep #$20
-        .a8
-        lda #BULLET_STATE_INACTIVE
-        sta Bullet2 + BulletStruct::Active
+        beq @Visible
         rts
 
-@DentroDaTela:
+@Visible:
+        ; Calcula Screen_X = X_Pos - Camera_X
+        rep #$20
+        .a16
+        lda a:BulletStruct::X_Pos, y
+        sec
+        sbc Camera_X
+
+        ; Desenha apenas dentro da área visível 0..255 (evita wrap nas bordas)
+        cmp #256
+        bcs @Clipped16
+
+        sta z:DP_TEMP_00                ; Salva Screen_X (0..255)
         sep #$20
         .a8
-@Exit:
+
+        lda z:DP_TEMP_00
+        sta a:OAMMIRROR, x              ; Byte 0: X_Pos
+
+        lda a:BulletStruct::Y_Pos, y
+        sta a:OAMMIRROR + 1, x          ; Byte 1: Y_Pos
+
+        lda a:BulletStruct::Tile_ID, y
+        sta a:OAMMIRROR + 2, x          ; Byte 2: Tile_ID
+
+        ; Byte 3: Prioridade 2 ($20) + H-Flip ($40) se Speed_X < 0
+        lda a:BulletStruct::Speed_X, y
+        bmi @FlipLeft
+        lda #$20
+        bra @WriteAttr
+@FlipLeft:
+        lda #$60
+@WriteAttr:
+        sta a:OAMMIRROR + 3, x
+
+        inx
+        inx
+        inx
+        inx
+        rts
+
+@Clipped16:
+        sep #$20
+        .a8
         rts
 .endproc

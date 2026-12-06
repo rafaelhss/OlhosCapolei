@@ -161,6 +161,22 @@ src/Game/Collision.s.o:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/OlhosCapolei.dir/build.make CMakeFiles/OlhosCapolei.dir/src/Game/Collision.s.o
 .PHONY : src/Game/Collision.s.o
 
+src/Game/Effects.o: src/Game/Effects.s.o
+.PHONY : src/Game/Effects.o
+
+# target to build an object file
+src/Game/Effects.s.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/OlhosCapolei.dir/build.make CMakeFiles/OlhosCapolei.dir/src/Game/Effects.s.o
+.PHONY : src/Game/Effects.s.o
+
+src/Game/EnemyAI.o: src/Game/EnemyAI.s.o
+.PHONY : src/Game/EnemyAI.o
+
+# target to build an object file
+src/Game/EnemyAI.s.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/OlhosCapolei.dir/build.make CMakeFiles/OlhosCapolei.dir/src/Game/EnemyAI.s.o
+.PHONY : src/Game/EnemyAI.s.o
+
 src/Game/HUD.o: src/Game/HUD.s.o
 .PHONY : src/Game/HUD.o
 
@@ -270,6 +286,8 @@ help:
 	@echo "... src/Game/BigHero.o"
 	@echo "... src/Game/Bullet.o"
 	@echo "... src/Game/Collision.o"
+	@echo "... src/Game/Effects.o"
+	@echo "... src/Game/EnemyAI.o"
 	@echo "... src/Game/HUD.o"
 	@echo "... src/Game/Init.o"
 	@echo "... src/Game/Input.o"
