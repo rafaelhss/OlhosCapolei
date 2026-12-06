@@ -12,6 +12,8 @@
 .include "Registers.inc"
 .include "Weapon2.inc"
 
+.include "Audio.inc"
+
 .import BigHero
 .import WeaponA, WeaponB, WeaponC, WeaponD, WeaponE
 .import FrameCounter
@@ -684,6 +686,21 @@ SkipHeroDraw:
 
 
 @StartMovementPhysics:
+       
+       
+        ; Dispara som de teste apenas no clique (borda de subida) do botao A
+        rep #$20
+        .a16
+        lda JOYTRIGGER1
+        and #A_BUTTON
+        sep #$20
+        .a8
+        beq @CheckRunHeld
+
+        lda #SFX_WOOD_HIT
+        jsr PlaySFX
+
+@CheckRunHeld:
         sep #$20
         .a8
         ; --- CONFIGURAÇÃO PADRÃO DE VELOCIDADE ---
@@ -696,7 +713,8 @@ SkipHeroDraw:
         lda JOYHELD1
         and #A_BUTTON
         beq CheckRight
-        
+
+
         sep #$20                
         .a8
         lda #(SPRITE_SPEED + SPRITE_SPEED)

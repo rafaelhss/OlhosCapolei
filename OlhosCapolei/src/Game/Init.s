@@ -25,7 +25,10 @@
 .include "MemoryMapWRAM.inc"
 .include "PPU.inc"
 .INCLUDE "Registers.inc"
-.include "Stage.inc"
+.INCLUDE "Stage.inc"
+
+.include "Audio.inc"
+
 ;-------------------------------------------------------------------------------
 
 
@@ -97,6 +100,21 @@ HUD_BG3_Tiles:
 ;   This initializes the demo
 ;-------------------------------------------------------------------------------
 .proc   InitDemo
+       
+       PHP
+        sep #$20                ; Ensure A = 8-bit
+        .a8
+
+        ; 1. Disable NMI and IRQ immediately before touching PPU/VRAM or APU
+        stz NMITIMEN
+
+        ; 2. Force blank screen (INIDISP = $80) so VRAM/CGRAM/OAM writes are safe
+        lda #$80
+        sta INIDISP
+
+        ; 3. Disable HDMA channels during stage transition
+        stz HDMAEN
+       
         ; --- GARANTIA DE HARDWARE REAL ---
         sep #$20                        ; Garante Acumulador em 8-bit (.a8)
         rep #$10                        ; FORÇA índices X e Y em 16-bit (.i16) para o loop de 512 bytes
@@ -375,6 +393,7 @@ HUD_BG3_Tiles:
         stz BG2VOFS
         stz BG2VOFS
 
+        JSR InitAudio                   ; ◄ AQUI! Antes de ligar o NMITIMEN ($81)
 
         ; Libera o blackout, coloca o brilho no máximo
         lda #$0f
@@ -384,6 +403,7 @@ HUD_BG3_Tiles:
         lda #$81
         sta NMITIMEN
 
+        plp
         rts                    
 .endproc
 

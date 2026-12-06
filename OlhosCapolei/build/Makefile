@@ -137,6 +137,22 @@ assets/Assets.s.o:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/OlhosCapolei.dir/build.make CMakeFiles/OlhosCapolei.dir/assets/Assets.s.o
 .PHONY : assets/Assets.s.o
 
+assets/AudioData.o: assets/AudioData.s.o
+.PHONY : assets/AudioData.o
+
+# target to build an object file
+assets/AudioData.s.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/OlhosCapolei.dir/build.make CMakeFiles/OlhosCapolei.dir/assets/AudioData.s.o
+.PHONY : assets/AudioData.s.o
+
+src/Audio.o: src/Audio.s.o
+.PHONY : src/Audio.o
+
+# target to build an object file
+src/Audio.s.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/OlhosCapolei.dir/build.make CMakeFiles/OlhosCapolei.dir/src/Audio.s.o
+.PHONY : src/Audio.s.o
+
 src/Game/BigHero.o: src/Game/BigHero.s.o
 .PHONY : src/Game/BigHero.o
 
@@ -273,6 +289,14 @@ src/common/Vector.s.o:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/OlhosCapolei.dir/build.make CMakeFiles/OlhosCapolei.dir/src/common/Vector.s.o
 .PHONY : src/common/Vector.s.o
 
+src/spc-ca65.o: src/spc-ca65.s.o
+.PHONY : src/spc-ca65.o
+
+# target to build an object file
+src/spc-ca65.s.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/OlhosCapolei.dir/build.make CMakeFiles/OlhosCapolei.dir/src/spc-ca65.s.o
+.PHONY : src/spc-ca65.s.o
+
 # Help Target
 help:
 	@echo "The following are some of the valid targets for this Makefile:"
@@ -283,6 +307,8 @@ help:
 	@echo "... rebuild_cache"
 	@echo "... OlhosCapolei"
 	@echo "... assets/Assets.o"
+	@echo "... assets/AudioData.o"
+	@echo "... src/Audio.o"
 	@echo "... src/Game/BigHero.o"
 	@echo "... src/Game/Bullet.o"
 	@echo "... src/Game/Collision.o"
@@ -300,6 +326,7 @@ help:
 	@echo "... src/common/Joypad.o"
 	@echo "... src/common/Util.o"
 	@echo "... src/common/Vector.o"
+	@echo "... src/spc-ca65.o"
 .PHONY : help
 
 

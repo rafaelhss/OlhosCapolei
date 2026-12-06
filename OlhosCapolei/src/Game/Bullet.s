@@ -18,7 +18,8 @@
 
 ;----- Includes ----------------------------------------------------------------
 .include    "GameConstants.inc"
-.include    "MemoryMapWRAM.inc"
+.INCLUDE    "MemoryMapWRAM.inc"
+.include "Audio.inc"
 
 .segment "RODATA"
 Bullet_Pool:

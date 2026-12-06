@@ -77,94 +77,110 @@ CMakeFiles/OlhosCapolei.dir/assets/Assets.s.o: /home/rafa/Documents/Projetos/Sne
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_1) "Building CA65816 object CMakeFiles/OlhosCapolei.dir/assets/Assets.s.o"
 	/usr/bin/ca65 --cpu 65816                               $(CA65816_FLAGS)                               -s                               -o CMakeFiles/OlhosCapolei.dir/assets/Assets.s.o                               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/assets/Assets.s
 
+CMakeFiles/OlhosCapolei.dir/assets/AudioData.s.o: CMakeFiles/OlhosCapolei.dir/flags.make
+CMakeFiles/OlhosCapolei.dir/assets/AudioData.s.o: /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/assets/AudioData.s
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_2) "Building CA65816 object CMakeFiles/OlhosCapolei.dir/assets/AudioData.s.o"
+	/usr/bin/ca65 --cpu 65816                               $(CA65816_FLAGS)                               -s                               -o CMakeFiles/OlhosCapolei.dir/assets/AudioData.s.o                               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/assets/AudioData.s
+
 CMakeFiles/OlhosCapolei.dir/src/common/InitSNES.s.o: CMakeFiles/OlhosCapolei.dir/flags.make
 CMakeFiles/OlhosCapolei.dir/src/common/InitSNES.s.o: /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/common/InitSNES.s
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_2) "Building CA65816 object CMakeFiles/OlhosCapolei.dir/src/common/InitSNES.s.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_3) "Building CA65816 object CMakeFiles/OlhosCapolei.dir/src/common/InitSNES.s.o"
 	/usr/bin/ca65 --cpu 65816                               $(CA65816_FLAGS)                               -s                               -o CMakeFiles/OlhosCapolei.dir/src/common/InitSNES.s.o                               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/common/InitSNES.s
 
 CMakeFiles/OlhosCapolei.dir/src/common/Joypad.s.o: CMakeFiles/OlhosCapolei.dir/flags.make
 CMakeFiles/OlhosCapolei.dir/src/common/Joypad.s.o: /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/common/Joypad.s
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_3) "Building CA65816 object CMakeFiles/OlhosCapolei.dir/src/common/Joypad.s.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_4) "Building CA65816 object CMakeFiles/OlhosCapolei.dir/src/common/Joypad.s.o"
 	/usr/bin/ca65 --cpu 65816                               $(CA65816_FLAGS)                               -s                               -o CMakeFiles/OlhosCapolei.dir/src/common/Joypad.s.o                               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/common/Joypad.s
 
 CMakeFiles/OlhosCapolei.dir/src/common/Util.s.o: CMakeFiles/OlhosCapolei.dir/flags.make
 CMakeFiles/OlhosCapolei.dir/src/common/Util.s.o: /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/common/Util.s
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_4) "Building CA65816 object CMakeFiles/OlhosCapolei.dir/src/common/Util.s.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_5) "Building CA65816 object CMakeFiles/OlhosCapolei.dir/src/common/Util.s.o"
 	/usr/bin/ca65 --cpu 65816                               $(CA65816_FLAGS)                               -s                               -o CMakeFiles/OlhosCapolei.dir/src/common/Util.s.o                               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/common/Util.s
 
 CMakeFiles/OlhosCapolei.dir/src/common/Vector.s.o: CMakeFiles/OlhosCapolei.dir/flags.make
 CMakeFiles/OlhosCapolei.dir/src/common/Vector.s.o: /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/common/Vector.s
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_5) "Building CA65816 object CMakeFiles/OlhosCapolei.dir/src/common/Vector.s.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_6) "Building CA65816 object CMakeFiles/OlhosCapolei.dir/src/common/Vector.s.o"
 	/usr/bin/ca65 --cpu 65816                               $(CA65816_FLAGS)                               -s                               -o CMakeFiles/OlhosCapolei.dir/src/common/Vector.s.o                               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/common/Vector.s
 
 CMakeFiles/OlhosCapolei.dir/src/Game/Init.s.o: CMakeFiles/OlhosCapolei.dir/flags.make
 CMakeFiles/OlhosCapolei.dir/src/Game/Init.s.o: /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Init.s
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_6) "Building CA65816 object CMakeFiles/OlhosCapolei.dir/src/Game/Init.s.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_7) "Building CA65816 object CMakeFiles/OlhosCapolei.dir/src/Game/Init.s.o"
 	/usr/bin/ca65 --cpu 65816                               $(CA65816_FLAGS)                               -s                               -o CMakeFiles/OlhosCapolei.dir/src/Game/Init.s.o                               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Init.s
 
 CMakeFiles/OlhosCapolei.dir/src/Game/Input.s.o: CMakeFiles/OlhosCapolei.dir/flags.make
 CMakeFiles/OlhosCapolei.dir/src/Game/Input.s.o: /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Input.s
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_7) "Building CA65816 object CMakeFiles/OlhosCapolei.dir/src/Game/Input.s.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_8) "Building CA65816 object CMakeFiles/OlhosCapolei.dir/src/Game/Input.s.o"
 	/usr/bin/ca65 --cpu 65816                               $(CA65816_FLAGS)                               -s                               -o CMakeFiles/OlhosCapolei.dir/src/Game/Input.s.o                               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Input.s
 
 CMakeFiles/OlhosCapolei.dir/src/Game/BigHero.s.o: CMakeFiles/OlhosCapolei.dir/flags.make
 CMakeFiles/OlhosCapolei.dir/src/Game/BigHero.s.o: /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/BigHero.s
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_8) "Building CA65816 object CMakeFiles/OlhosCapolei.dir/src/Game/BigHero.s.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_9) "Building CA65816 object CMakeFiles/OlhosCapolei.dir/src/Game/BigHero.s.o"
 	/usr/bin/ca65 --cpu 65816                               $(CA65816_FLAGS)                               -s                               -o CMakeFiles/OlhosCapolei.dir/src/Game/BigHero.s.o                               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/BigHero.s
 
 CMakeFiles/OlhosCapolei.dir/src/Game/Weapon2.s.o: CMakeFiles/OlhosCapolei.dir/flags.make
 CMakeFiles/OlhosCapolei.dir/src/Game/Weapon2.s.o: /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Weapon2.s
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_9) "Building CA65816 object CMakeFiles/OlhosCapolei.dir/src/Game/Weapon2.s.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_10) "Building CA65816 object CMakeFiles/OlhosCapolei.dir/src/Game/Weapon2.s.o"
 	/usr/bin/ca65 --cpu 65816                               $(CA65816_FLAGS)                               -s                               -o CMakeFiles/OlhosCapolei.dir/src/Game/Weapon2.s.o                               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Weapon2.s
 
 CMakeFiles/OlhosCapolei.dir/src/Game/Bullet.s.o: CMakeFiles/OlhosCapolei.dir/flags.make
 CMakeFiles/OlhosCapolei.dir/src/Game/Bullet.s.o: /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Bullet.s
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_10) "Building CA65816 object CMakeFiles/OlhosCapolei.dir/src/Game/Bullet.s.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_11) "Building CA65816 object CMakeFiles/OlhosCapolei.dir/src/Game/Bullet.s.o"
 	/usr/bin/ca65 --cpu 65816                               $(CA65816_FLAGS)                               -s                               -o CMakeFiles/OlhosCapolei.dir/src/Game/Bullet.s.o                               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Bullet.s
 
 CMakeFiles/OlhosCapolei.dir/src/Game/MeleeCrab.s.o: CMakeFiles/OlhosCapolei.dir/flags.make
 CMakeFiles/OlhosCapolei.dir/src/Game/MeleeCrab.s.o: /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/MeleeCrab.s
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_11) "Building CA65816 object CMakeFiles/OlhosCapolei.dir/src/Game/MeleeCrab.s.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_12) "Building CA65816 object CMakeFiles/OlhosCapolei.dir/src/Game/MeleeCrab.s.o"
 	/usr/bin/ca65 --cpu 65816                               $(CA65816_FLAGS)                               -s                               -o CMakeFiles/OlhosCapolei.dir/src/Game/MeleeCrab.s.o                               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/MeleeCrab.s
 
 CMakeFiles/OlhosCapolei.dir/src/Game/Stage.s.o: CMakeFiles/OlhosCapolei.dir/flags.make
 CMakeFiles/OlhosCapolei.dir/src/Game/Stage.s.o: /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Stage.s
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_12) "Building CA65816 object CMakeFiles/OlhosCapolei.dir/src/Game/Stage.s.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_13) "Building CA65816 object CMakeFiles/OlhosCapolei.dir/src/Game/Stage.s.o"
 	/usr/bin/ca65 --cpu 65816                               $(CA65816_FLAGS)                               -s                               -o CMakeFiles/OlhosCapolei.dir/src/Game/Stage.s.o                               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Stage.s
 
 CMakeFiles/OlhosCapolei.dir/src/Game/Collision.s.o: CMakeFiles/OlhosCapolei.dir/flags.make
 CMakeFiles/OlhosCapolei.dir/src/Game/Collision.s.o: /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Collision.s
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_13) "Building CA65816 object CMakeFiles/OlhosCapolei.dir/src/Game/Collision.s.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_14) "Building CA65816 object CMakeFiles/OlhosCapolei.dir/src/Game/Collision.s.o"
 	/usr/bin/ca65 --cpu 65816                               $(CA65816_FLAGS)                               -s                               -o CMakeFiles/OlhosCapolei.dir/src/Game/Collision.s.o                               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Collision.s
 
 CMakeFiles/OlhosCapolei.dir/src/Game/HUD.s.o: CMakeFiles/OlhosCapolei.dir/flags.make
 CMakeFiles/OlhosCapolei.dir/src/Game/HUD.s.o: /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/HUD.s
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_14) "Building CA65816 object CMakeFiles/OlhosCapolei.dir/src/Game/HUD.s.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_15) "Building CA65816 object CMakeFiles/OlhosCapolei.dir/src/Game/HUD.s.o"
 	/usr/bin/ca65 --cpu 65816                               $(CA65816_FLAGS)                               -s                               -o CMakeFiles/OlhosCapolei.dir/src/Game/HUD.s.o                               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/HUD.s
 
 CMakeFiles/OlhosCapolei.dir/src/Game/Effects.s.o: CMakeFiles/OlhosCapolei.dir/flags.make
 CMakeFiles/OlhosCapolei.dir/src/Game/Effects.s.o: /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Effects.s
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_15) "Building CA65816 object CMakeFiles/OlhosCapolei.dir/src/Game/Effects.s.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_16) "Building CA65816 object CMakeFiles/OlhosCapolei.dir/src/Game/Effects.s.o"
 	/usr/bin/ca65 --cpu 65816                               $(CA65816_FLAGS)                               -s                               -o CMakeFiles/OlhosCapolei.dir/src/Game/Effects.s.o                               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Effects.s
 
 CMakeFiles/OlhosCapolei.dir/src/Game/EnemyAI.s.o: CMakeFiles/OlhosCapolei.dir/flags.make
 CMakeFiles/OlhosCapolei.dir/src/Game/EnemyAI.s.o: /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/EnemyAI.s
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_16) "Building CA65816 object CMakeFiles/OlhosCapolei.dir/src/Game/EnemyAI.s.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_17) "Building CA65816 object CMakeFiles/OlhosCapolei.dir/src/Game/EnemyAI.s.o"
 	/usr/bin/ca65 --cpu 65816                               $(CA65816_FLAGS)                               -s                               -o CMakeFiles/OlhosCapolei.dir/src/Game/EnemyAI.s.o                               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/EnemyAI.s
 
 CMakeFiles/OlhosCapolei.dir/src/PPU/PPU.s.o: CMakeFiles/OlhosCapolei.dir/flags.make
 CMakeFiles/OlhosCapolei.dir/src/PPU/PPU.s.o: /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/PPU/PPU.s
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_17) "Building CA65816 object CMakeFiles/OlhosCapolei.dir/src/PPU/PPU.s.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_18) "Building CA65816 object CMakeFiles/OlhosCapolei.dir/src/PPU/PPU.s.o"
 	/usr/bin/ca65 --cpu 65816                               $(CA65816_FLAGS)                               -s                               -o CMakeFiles/OlhosCapolei.dir/src/PPU/PPU.s.o                               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/PPU/PPU.s
 
 CMakeFiles/OlhosCapolei.dir/src/Main.s.o: CMakeFiles/OlhosCapolei.dir/flags.make
 CMakeFiles/OlhosCapolei.dir/src/Main.s.o: /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Main.s
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_18) "Building CA65816 object CMakeFiles/OlhosCapolei.dir/src/Main.s.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_19) "Building CA65816 object CMakeFiles/OlhosCapolei.dir/src/Main.s.o"
 	/usr/bin/ca65 --cpu 65816                               $(CA65816_FLAGS)                               -s                               -o CMakeFiles/OlhosCapolei.dir/src/Main.s.o                               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Main.s
+
+CMakeFiles/OlhosCapolei.dir/src/spc-ca65.s.o: CMakeFiles/OlhosCapolei.dir/flags.make
+CMakeFiles/OlhosCapolei.dir/src/spc-ca65.s.o: /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/spc-ca65.s
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_20) "Building CA65816 object CMakeFiles/OlhosCapolei.dir/src/spc-ca65.s.o"
+	/usr/bin/ca65 --cpu 65816                               $(CA65816_FLAGS)                               -s                               -o CMakeFiles/OlhosCapolei.dir/src/spc-ca65.s.o                               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/spc-ca65.s
+
+CMakeFiles/OlhosCapolei.dir/src/Audio.s.o: CMakeFiles/OlhosCapolei.dir/flags.make
+CMakeFiles/OlhosCapolei.dir/src/Audio.s.o: /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Audio.s
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_21) "Building CA65816 object CMakeFiles/OlhosCapolei.dir/src/Audio.s.o"
+	/usr/bin/ca65 --cpu 65816                               $(CA65816_FLAGS)                               -s                               -o CMakeFiles/OlhosCapolei.dir/src/Audio.s.o                               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Audio.s
 
 # Object files for target OlhosCapolei
 OlhosCapolei_OBJECTS = \
 "CMakeFiles/OlhosCapolei.dir/assets/Assets.s.o" \
+"CMakeFiles/OlhosCapolei.dir/assets/AudioData.s.o" \
 "CMakeFiles/OlhosCapolei.dir/src/common/InitSNES.s.o" \
 "CMakeFiles/OlhosCapolei.dir/src/common/Joypad.s.o" \
 "CMakeFiles/OlhosCapolei.dir/src/common/Util.s.o" \
@@ -181,12 +197,15 @@ OlhosCapolei_OBJECTS = \
 "CMakeFiles/OlhosCapolei.dir/src/Game/Effects.s.o" \
 "CMakeFiles/OlhosCapolei.dir/src/Game/EnemyAI.s.o" \
 "CMakeFiles/OlhosCapolei.dir/src/PPU/PPU.s.o" \
-"CMakeFiles/OlhosCapolei.dir/src/Main.s.o"
+"CMakeFiles/OlhosCapolei.dir/src/Main.s.o" \
+"CMakeFiles/OlhosCapolei.dir/src/spc-ca65.s.o" \
+"CMakeFiles/OlhosCapolei.dir/src/Audio.s.o"
 
 # External object files for target OlhosCapolei
 OlhosCapolei_EXTERNAL_OBJECTS =
 
 OlhosCapolei.smc: CMakeFiles/OlhosCapolei.dir/assets/Assets.s.o
+OlhosCapolei.smc: CMakeFiles/OlhosCapolei.dir/assets/AudioData.s.o
 OlhosCapolei.smc: CMakeFiles/OlhosCapolei.dir/src/common/InitSNES.s.o
 OlhosCapolei.smc: CMakeFiles/OlhosCapolei.dir/src/common/Joypad.s.o
 OlhosCapolei.smc: CMakeFiles/OlhosCapolei.dir/src/common/Util.s.o
@@ -204,9 +223,11 @@ OlhosCapolei.smc: CMakeFiles/OlhosCapolei.dir/src/Game/Effects.s.o
 OlhosCapolei.smc: CMakeFiles/OlhosCapolei.dir/src/Game/EnemyAI.s.o
 OlhosCapolei.smc: CMakeFiles/OlhosCapolei.dir/src/PPU/PPU.s.o
 OlhosCapolei.smc: CMakeFiles/OlhosCapolei.dir/src/Main.s.o
+OlhosCapolei.smc: CMakeFiles/OlhosCapolei.dir/src/spc-ca65.s.o
+OlhosCapolei.smc: CMakeFiles/OlhosCapolei.dir/src/Audio.s.o
 OlhosCapolei.smc: CMakeFiles/OlhosCapolei.dir/build.make
 OlhosCapolei.smc: CMakeFiles/OlhosCapolei.dir/link.txt
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_19) "Linking CA65816 executable OlhosCapolei.smc"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=/home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_22) "Linking CA65816 executable OlhosCapolei.smc"
 	$(CMAKE_COMMAND) -E cmake_link_script CMakeFiles/OlhosCapolei.dir/link.txt --verbose=$(VERBOSE)
 
 # Rule to build all files generated by this target.

@@ -1,5 +1,7 @@
 file(REMOVE_RECURSE
   "CMakeFiles/OlhosCapolei.dir/assets/Assets.s.o"
+  "CMakeFiles/OlhosCapolei.dir/assets/AudioData.s.o"
+  "CMakeFiles/OlhosCapolei.dir/src/Audio.s.o"
   "CMakeFiles/OlhosCapolei.dir/src/Game/BigHero.s.o"
   "CMakeFiles/OlhosCapolei.dir/src/Game/Bullet.s.o"
   "CMakeFiles/OlhosCapolei.dir/src/Game/Collision.s.o"
@@ -17,6 +19,7 @@ file(REMOVE_RECURSE
   "CMakeFiles/OlhosCapolei.dir/src/common/Joypad.s.o"
   "CMakeFiles/OlhosCapolei.dir/src/common/Util.s.o"
   "CMakeFiles/OlhosCapolei.dir/src/common/Vector.s.o"
+  "CMakeFiles/OlhosCapolei.dir/src/spc-ca65.s.o"
   "OlhosCapolei.pdb"
   "OlhosCapolei.smc"
 )

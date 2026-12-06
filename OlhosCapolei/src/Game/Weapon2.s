@@ -34,7 +34,8 @@
 ;----- Includes ----------------------------------------------------------------
 .include "GameConstants.inc"
 .include "MemoryMapWRAM.inc"
-.include "Registers.inc"
+.INCLUDE "Registers.inc"
+.include "Audio.inc"
 
 ;----- Constants ---------------------------------------------------------------
 ;MAX_PROJECTILES     = 4         
@@ -1094,6 +1095,11 @@ Finish:
         
         lda #$01
         sta Bullet + BulletStruct::Active
+
+        ;Pow sound
+        lda #SFX_LIGHTSABER_SWOOSH
+        jsr PlaySFX
+  
 
         lda BigHero + BigHeroStruct::Facing
         bne @Esquerda1

@@ -8,4 +8,6 @@ add_subdirectory( Game )
 add_subdirectory( PPU )
 
 target_sources( ${PROJECT_NAME}
-    PRIVATE Main.s )
+    PRIVATE Main.s 
+    PRIVATE spc-ca65.s
+    PRIVATE Audio.s)

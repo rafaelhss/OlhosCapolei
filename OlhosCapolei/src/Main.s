@@ -31,7 +31,10 @@
 .INCLUDE "Collision.inc"
 .INCLUDE "HUD.inc"
 .INCLUDE "Effects.inc"
-.include "EnemyAI.inc"
+.INCLUDE "EnemyAI.inc"
+
+.include "Audio.inc"
+
 
 ;-------------------------------------------------------------------------------
 
@@ -57,7 +60,16 @@ _ResetAlign:
         stz NMITIMEN            ; Garante NMI desligado durante limpezas
         
         ldx #$1fff              ; Aponta a Pilha para o topo da página espelho
-        txs
+        TXS
+        
+
+        ; Zera toda a WRAM baixa ($0000-$1EFF) para eliminar lixo de Flashcart!
+        ldx #$0000
+@ClearLowWRAM:
+        stz $0000, x
+        inx
+        cpx #$1f00
+        bne @ClearLowWRAM
 
         jsr ClearProjectilePool 
         jsr ClearRegisters
@@ -109,6 +121,9 @@ _ResetAlign:
 
         ; 1. INPUT PIPELINE
         JSR ReadJoypad1 
+        
+        JSR UpdateAudio                 ; ◄ Despacha fila SNESMOD para o SPC700 (1x/frame)
+
 
         lda Game_State
         cmp #GAME_STATE_MENU
