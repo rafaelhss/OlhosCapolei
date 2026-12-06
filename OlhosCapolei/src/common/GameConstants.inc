@@ -89,66 +89,7 @@ START_BUTTON       = $1000
 ; =============================================================================
 ; MAPA CENTRALIZADO DE ALOCAÇÃO DA DIRECT PAGE (DP MEMORY LAYOUT)
 ; =============================================================================
-; --- Zona Volátil Geral (Rascunhos Rápidos da CPU - Compartilhada em Sub-rotinas) ---
-DP_TEMP_00              = $00
-DP_TEMP_01              = $01
-DP_TEMP_02              = $02
-DP_TEMP_03              = $03
-DP_TEMP_CALC            = $05   ; ◄ ADICIONE ISSO: Rascunho isolado para matemática de ponteiros
-
-DP_TEMP_06_WORD              = $06
-DP_TEMP_07_BYTE              = $09
-;DP_TARGET_ENEMY_Y              = $08
-;continua as DP_TEMP mais abaixo
-
-
-; --- Zona Exclusiva do Subsistema do Herói (BigHero.s) ---
-DP_HERO_LAYOUT_PTR      = $0A   ; Ocupa $0A e $0B (Ponteiro de 16-bit para matriz de animação na ROM)
-DP_HERO_OAM_BACKUP      = $0C   ; Ocupa $0C e $0D (Preserva temporariamente o reg X OAM)
-
-; --- Zona Exclusiva do Subsistema de Armas e Projéteis (Weapon.s) ---
-DP_WEAPON_TILE_TMP      = $10   ; Ocupa $10 (Guarda o Tile_ID do item arremessável)
-DP_WEAPON_OAM_BACKUP    = $12   ; Ocupa $12 e $13 (Preserva temporariamente o reg X OAM)
-DP_WEAPON_POOL_PTR      = $14   ; Ocupa $14 (Índice de controle de varredura da RAM do Pool)
-
-DP_VADER_LAYOUT_PTR   = $16 ; Usa $16, $17, $18 (Ponteiro Longo de 24 bits)
-DP_ENEMY_STRUCT_PTR   = $19 ; Usa $19, $1A, $1B (Ponteiro Longo de 24 bits)
-DP_ENEMY_X            = $1C ; Usa $1C, $1D
-DP_ENEMY_Y            = $1E ; Usa $1E, $1F
-DP_ENEMY_FACING       = $20 ; Usa $20, $21
-
-DP_MELEE_CRAB_LAYOUT_PTR   = $22 ; Usa $22, $23, $24 (Ponteiro Longo de 24 bits)
-DP_MELEE_CRAB_STRUCT_PTR   = $25 ; Usa $25, $26, $27 (Ponteiro Longo de 24 bits)
-DP_MELEE_CRAB_X            = $28 ; Usa $28, $29
-DP_MELEE_CRAB_Y            = $2A ; Usa $2A, $2B
-DP_MELEE_CRAB_FACING       = $2C ; Usa $2C, $2D
-
-DP_HERO_CENTER_X         = $2E ; Usa $2E e $2F
-DP_HERO_CENTER_Y         = $30 ; Usa $30
-
-
-
-DP_TEMP_07 = $32
-DP_TEMP_08 = $34
-DP_TEMP_09 = $36
-
-DP_ENEMY_DRAW_X = $38
-DP_ENEMY_DRAW_Y = $3A
-
-DP_TEMP_10 = $3C
-
-
-
-;mais coisas de DP. depois mudar o nome
-Temp_Calc_1 = $3C
-Temp_Calc_2 = $3E
-Temp_Calc_3 = $40
-Temp_Calc_4 = $42
-AI_Role_Counter = $44   ; 1 byte ($44) - Contador de papéis (0..3)
-AI_Role0_Side   = $45   ; 1 byte ($45) - Lado do Papel 0 (0=Esq, 1=Dir)
-AI_Role2_Side   = $46   ; 1 byte ($46) - Lado do Papel 2 (0=Esq, 1=Dir)
-AI_Current_Side = $47   ; 1 byte ($47) - Lado do inimigo atual (0=Esq, 1=Dir)
-
+.INCLUDE "DirectPage.inc"
 
 
 ;DP_TARGET_ENEMY_X_DEBUGDENGUE              = $30    
