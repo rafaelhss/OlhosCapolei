@@ -1,3 +1,8 @@
+- thumb: img/thumb26.png
+  comment: "Profundidade 2.5 D e refactor da modularização"
+  date: "05-12-2026 22:37"
+  rom: "capolei0512262237.smc"
+
 - thumb: img/thumb25.png
   comment: "Dodge do hero. Tem bug no inimigo role 1, ele acompanha rapido demais"
   date: "04-12-2026 00:58"
