@@ -12,16 +12,21 @@
 .export     AssignEnemyRoles
 .export     UpdateAllEnemies
 .export     DrawAllEnemies
+.export     DrawAllActorsSorted         ; <-- Novo export
 
 ;----- Imports -----------------------------------------------------------------
+.import     DrawBigHero
 .import     BigHero
 .import     VaderCrab, DengueCrab, RapaNuiCrab, PennyCrab
 .import     MoveMeleeCrab, DrawMeleeCrab
 .import     Camera_X
+.import     WeaponA, WeaponB, WeaponC, WeaponD, WeaponE
+.import DrawDroppedWeapon
 
 ;----- Includes ----------------------------------------------------------------
 .include    "GameConstants.inc"
-.include    "MemoryMapWRAM.inc"
+.INCLUDE    "MemoryMapWRAM.inc"
+
 
 .segment "RODATA"
 Enemy_AI_Pool:
@@ -31,7 +36,188 @@ Enemy_AI_Pool:
         .word .loword(PennyCrab)
 ENEMY_AI_POOL_COUNT = 4
 
+.segment "BSS"
+Sort_Actor_Ptrs:    .res 10             ; 5 ponteiros 16-bit (BigHero + 4 inimigos)
+Sort_Actor_Y:       .res 5              ; 5 valores Y_Pos (8-bit)
+
+
 .segment "CODE"
+
+
+.proc DrawAllActorsSorted
+        php
+        sep #$20
+        rep #$10
+        .a8
+        .i16
+
+        phx                             ; Preserva índice X da OAM na PILHA (imune a DP!)
+
+        ; --- 1. Popula os 5 atores ---
+        rep #$20
+        .a16
+        lda #.loword(BigHero)
+        sta a:Sort_Actor_Ptrs
+        lda #.loword(VaderCrab)
+        sta a:Sort_Actor_Ptrs + 2
+        lda #.loword(DengueCrab)
+        sta a:Sort_Actor_Ptrs + 4
+        lda #.loword(RapaNuiCrab)
+        sta a:Sort_Actor_Ptrs + 6
+        lda #.loword(PennyCrab)
+        sta a:Sort_Actor_Ptrs + 8
+        sep #$20
+        .a8
+
+        lda BigHero + BigHeroStruct::Y_Pos
+        sta a:Sort_Actor_Y
+        lda VaderCrab + MeleeCrabStruct::Y_Pos
+        sta a:Sort_Actor_Y + 1
+        lda DengueCrab + MeleeCrabStruct::Y_Pos
+        sta a:Sort_Actor_Y + 2
+        lda RapaNuiCrab + MeleeCrabStruct::Y_Pos
+        sta a:Sort_Actor_Y + 3
+        lda PennyCrab + MeleeCrabStruct::Y_Pos
+        sta a:Sort_Actor_Y + 4
+
+        ; --- 2. Insertion Sort (5 elementos, ordem DECRESCENTE de Y) ---
+        lda #1
+        sta z:DP_TEMP_CALC                ; i = 1..4
+@SortOuter:
+        lda z:DP_TEMP_CALC
+        cmp #5
+        bcs @RenderSorted
+
+        rep #$20
+        .a16
+        and #$00FF
+        tay                             ; Y = i
+        lda a:Sort_Actor_Y, y
+        and #$00FF
+        sep #$20
+        .a8
+        sta z:DP_TEMP_00                ; key_Y = Sort_Actor_Y[i]
+
+        rep #$20
+        .a16
+        tya
+        asl
+        tax                             ; X = i * 2
+        lda a:Sort_Actor_Ptrs, x
+        sta z:DP_TEMP_01                ; key_Ptr = Sort_Actor_Ptrs[i]
+        sep #$20
+        .a8
+
+@SortInner:
+        cpy #0
+        beq @InsertKey
+
+        lda a:Sort_Actor_Y - 1, y
+        cmp z:DP_TEMP_00
+        bcs @InsertKey                  ; Já está ordenado (Y[j-1] >= key_Y)
+
+        sta a:Sort_Actor_Y, y           ; Move Y[j-1] -> Y[j]
+
+        rep #$20
+        .a16
+        tya
+        asl
+        tax                             ; X = j * 2
+        lda a:Sort_Actor_Ptrs - 2, x
+        sta a:Sort_Actor_Ptrs, x        ; Move Ptr[j-1] -> Ptr[j]
+        sep #$20
+        .a8
+
+        dey
+        bra @SortInner
+
+@InsertKey:
+        lda z:DP_TEMP_00
+        sta a:Sort_Actor_Y, y
+
+        rep #$20
+        .a16
+        tya
+        asl
+        tax
+        lda z:DP_TEMP_01
+        sta a:Sort_Actor_Ptrs, x
+        sep #$20
+        .a8
+
+        inc z:DP_TEMP_CALC
+        bra @SortOuter
+
+        ; --- 3. Renderiza os 5 atores na ordem ordenada ---
+@RenderSorted:
+        plx                             ; Restaura índice X da OAM da PILHA!
+        ldy #0                          ; Y = índice de renderização (0, 2, 4, 6, 8)
+
+@RenderLoop:
+        cpy #10
+        bcs @DoneAll
+
+        phy                             ; Preserva contador do loop na PILHA!
+        rep #$20
+        .a16
+        lda a:Sort_Actor_Ptrs, y
+        cmp #.loword(BigHero)
+        beq @IsHero
+
+        ; É um inimigo: empilha ponteiro e chama DrawMeleeCrab
+        pha
+        sep #$20
+        .a8
+        jsr DrawMeleeCrab
+        pla
+        pla
+        bra @NextRender
+
+@IsHero:
+        sep #$20
+        .a8
+        ; Se o herói estiver armado, desenha a arma equipada logo antes dele na OAM
+        ; Assim ela fica na frente do BigHero, mas atrás de inimigos com Y maior!
+        lda BigHero + BigHeroStruct::Current_Weapon_ID
+        cmp #WEAPON_ID_UNARMED
+        beq @DrawHeroBody
+
+        ; Localiza a struct da arma equipada (WeaponA..E) e chama DrawDroppedWeapon
+        ldy #.loword(WeaponA)
+        jsr CheckAndDrawEquippedWeapon
+        ldy #.loword(WeaponB)
+        jsr CheckAndDrawEquippedWeapon
+        ldy #.loword(WeaponC)
+        jsr CheckAndDrawEquippedWeapon
+        ldy #.loword(WeaponD)
+        jsr CheckAndDrawEquippedWeapon
+        ldy #.loword(WeaponE)
+        jsr CheckAndDrawEquippedWeapon
+
+@DrawHeroBody:
+        jsr DrawBigHero
+
+
+@NextRender:
+        ply                             ; Restaura contador do loop da PILHA!
+        iny
+        iny
+        bra @RenderLoop
+
+@DoneAll:
+        plp
+        rts
+.endproc
+
+
+.proc CheckAndDrawEquippedWeapon
+        lda a:WeaponStruct::Active, y
+        cmp #WEAPON_STATE_EQUIPPED
+        bne @Skip
+        jsr DrawDroppedWeapon
+@Skip:
+        rts
+.endproc
 
 ; =============================================================================
 ;   UpdateAllEnemies

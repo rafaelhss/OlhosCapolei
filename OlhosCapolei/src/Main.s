@@ -82,6 +82,22 @@ _ResetAlign:
 .endproc
 ;-------------------------------------------------------------------------------
 
+
+; -----------------------------------------------------------------------------
+;   DrawUnequippedWeapon
+;   Entrada: Y = Ponteiro 16-bit para WeaponStruct
+;   Desenha a arma apenas se NÃO estiver equipada (chão ou arremessada)
+; -----------------------------------------------------------------------------
+.proc DrawUnequippedWeapon
+        lda a:WeaponStruct::Active, y
+        cmp #WEAPON_STATE_EQUIPPED
+        beq @SkipEquipped
+        jsr DrawDroppedWeapon
+@SkipEquipped:
+        rts
+.endproc
+
+
 ; -------------------------------------------------------------------------------
 ;   ENGINE GAME LOOP (Pipeline Limpo de Alta Performance)
 ; -------------------------------------------------------------------------------
@@ -208,50 +224,31 @@ NaoRespawn:
 
         
         ; 4. SISTEMA DE RENDERIZAÇÃO FINAL
-        ldx #$0000     
+         ldx #$0000     
 
-        
+        jsr DrawAllBullets
 
-        JSR DrawAllBullets
+        ; Ordena e desenha Herói (+ arma equipada) + Inimigos por profundidade Y (Y-Sorting 2.5D)
+        jsr DrawAllActorsSorted
 
-
-        lda BigHero + BigHeroStruct::Current_Weapon_ID
-        cmp #WEAPON_ID_UNARMED
-        beq DrawHeroOverWeapons
-        bra Draweapons
-
-DrawHeroOverWeapons:  
-        jsr DrawBigHero          
-        bra Draweapons
-
-Draweapons:
+        ; Desenha apenas as armas no chão ou arremessadas (pula a arma equipada pelo herói)
         ldy #.loword(WeaponA)
-        jsr DrawDroppedWeapon     
+        jsr DrawUnequippedWeapon
         
         ldy #.loword(WeaponB)
-        jsr DrawDroppedWeapon     
+        jsr DrawUnequippedWeapon
 
         ldy #.loword(WeaponC)
-        jsr DrawDroppedWeapon     
+        jsr DrawUnequippedWeapon
 
         ldy #.loword(WeaponD)
-        jsr DrawDroppedWeapon     
+        jsr DrawUnequippedWeapon
 
         ldy #.loword(WeaponE)
-        jsr DrawDroppedWeapon     
+        jsr DrawUnequippedWeapon
 
-        lda BigHero + BigHeroStruct::Current_Weapon_ID
-        cmp #WEAPON_ID_UNARMED
-        beq Finish
+        jsr DrawHUDPortraits            ; Mostra os retratos lá em cima na OAM
 
-        jsr DrawBigHero          
-        
-Finish:
-        jsr DrawAllEnemies
-
-
-
-        JSR DrawHUDPortraits            ; Mostra os retratos lá em cima na OAM
 
 @LimpezaFantasmas:
         cpx #512                        ; Chegou no fim da tabela de 128 sprites?

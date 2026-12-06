@@ -134,6 +134,9 @@ DP_TEMP_09 = $36
 DP_ENEMY_DRAW_X = $38
 DP_ENEMY_DRAW_Y = $3A
 
+DP_TEMP_10 = $3C
+
+
 
 ;mais coisas de DP. depois mudar o nome
 Temp_Calc_1 = $3C
