@@ -27,6 +27,7 @@
 ;----- Includes ----------------------------------------------------------------
 .include    "GameConstants.inc"
 .include    "MemoryMapWRAM.inc"
+.INCLUDE "Audio.inc"
 
 ;----- Constants ---------------------------------------------------------------
 VADER_KNOCKBACK = 12
@@ -197,6 +198,11 @@ BULLET_POOL_COUNT = 2
         ; =====================================================================
         lda #BULLET_STATE_INACTIVE
         sta a:BulletStruct::Active, x
+        
+        ; Toca som de impacto do projétil
+        lda #SFX_WOOD_HIT
+        jsr PlaySFX
+
 
         lda #30
         sta z:DP_TEMP_00                ; HurtTimer = 30
@@ -280,6 +286,11 @@ BULLET_POOL_COUNT = 2
         ; =====================================================================
         ; IMPACTO CONFIRMADO (Arma Arremessada)
         ; =====================================================================
+        ; Toca som de impacto de arma arremessada
+        lda #SFX_STONE_HIT
+        jsr PlaySFX
+
+
         lda #30
         sta z:DP_TEMP_00                ; HurtTimer = 30
         lda #1
@@ -378,8 +389,13 @@ BULLET_POOL_COUNT = 2
         jmp @MeleeNoCollision
 
 @MeleeConfirmouImpacto:
+        ; Toca som de impacto da porretada
+        lda #SFX_IRON_HIT
+        jsr PlaySFX
+
         sep #$20
         .a8
+
 
         ; Desativa hitbox da arma imediatamente
         ldy z:DP_WEAPON_POOL_PTR
@@ -510,6 +526,10 @@ BULLET_POOL_COUNT = 2
 
 ; Entrada: Y = ponteiro para MeleeCrabStruct | .a8
 .proc ExecuteHeroHit
+        ; Toca som quando o BigHero leva dano
+        lda #SFX_TOING
+        jsr PlaySFX
+
         stz BigHero + BigHeroStruct::Hurtbox_Active
         lda #0
         sta a:MeleeCrabStruct::Hitbox_Active, y
