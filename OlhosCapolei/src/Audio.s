@@ -28,8 +28,13 @@ SFX_DEFAULT_VOLUME = 15     ; Volume maximo do canal SFX (0-15)
 Audio_Initialized: .res 1
 SFX_Channel_Next:  .res 1
 SFX_Pan_Temp:      .res 1
+SFX_Pitch_Index:   .res 1
 
-.segment "CODE"
+
+.segment "RODATA"
+SFX_Pitch_Table:
+    .byte 36, 37, 35, 38, 36, 34, 37, 35
+
 
 ; ----------------------------------------------------------------------------
 ; InitAudio (Blindado para Hardware Real SNES + Flashcarts)
@@ -108,10 +113,14 @@ SFX_Pan_Temp:      .res 1
     jsr spcFlush
 
     stz SFX_Channel_Next
+    stz SFX_Channel_Next
+    stz SFX_Pitch_Index
+
     lda #1
     sta Audio_Initialized
 
 @AlreadyInitialized:
+
     pld
     plb
     plp
@@ -233,14 +242,28 @@ SFX_Pan_Temp:      .res 1
     lda SFX_Pan_Temp        ; A = Pan calculado (0=Esquerda .. 15=Direita)
     jsr spcFxParams
 
-    ; 4. Dispara o SFX
+    ; 4. Seleciona pitch organicamente variado (34..38) e dispara o SFX
+    ;A variação de pitch (tom/frequência) serve para evitar o chamado "efeito metralhadora" (machine-gun effect) — aquela sensação artificial e robótica de ouvir exatamente a mesma gravação .wav repetida várias vezes seguidas quando você atira rápido ou acerta um combo de golpes. Pequenas alterações de ±1 ou ±2 semitons fazem cada disparo ou porretada parecer um impacto físico único, sem fadigar o ouvido do jogador.
+    lda SFX_Pitch_Index
+    inc SFX_Pitch_Index
+    and #$07                ; Indice ciclico 0..7
+    xba
+    lda #$00
+    xba                     ; Garante byte alto B = $00 antes de tax em 16-bit!
+    tax
+    lda f:SFX_Pitch_Table, x
+    tay                     ; Y = Pitch variado (34..38)
+
     pla                     ; Recupera SFX ID
     and #$0F
-    tax
-    lda #SFX_DEFAULT_VOLUME
-    ldy #SFX_DEFAULT_PITCH
+    xba
+    lda #$00
+    xba                     ; Garante byte alto B = $00 antes de tax em 16-bit!
+    tax                     ; X = SFX ID (0..5)
+    lda #SFX_DEFAULT_VOLUME ; A = Volume (15)
     jsr spcEffect
     bra @Done
+
 
 @SkipSFX:
     pla
