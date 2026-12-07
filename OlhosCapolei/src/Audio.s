@@ -3,6 +3,7 @@
 .i16
 
 .include "Audio.inc"
+.include "DirectPage.inc"
 
 .import spcBoot
 .import spcSetBank
@@ -18,12 +19,15 @@
 .import spcFlush
 
 .import SOUNDBANK_DATA
+.import Camera_X
 
 SFX_DEFAULT_PITCH  = 36     ; C5 (16000 Hz original do OpenMPT)
 SFX_DEFAULT_VOLUME = 15     ; Volume maximo do canal SFX (0-15)
 
 .segment "BSS"
 Audio_Initialized: .res 1
+SFX_Channel_Next:  .res 1
+SFX_Pan_Temp:      .res 1
 
 .segment "CODE"
 
@@ -40,7 +44,7 @@ Audio_Initialized: .res 1
     .i16
 
     pea $0000
-    pld                     ; Garante Direct Page (D) = $0000 para Zero Page
+    pld                     ; Garante Direct Page (D) = $0000
 
     lda #$00
     pha
@@ -83,13 +87,7 @@ Audio_Initialized: .res 1
     dex
     bne @WaitAfterSFX
 
-    ; 4. Configura voz 7 do DSP inicialmente com pan central (7)
-    lda #7
-    ldx #7
-    jsr spcFxParams
-
-    ; 5. Destrava MVOL no S-DSP real iniciando Pattern 0 e parando em seguida
-    ;    (evita que o Pattern 0 rode em loop de 10s e ocupe as vozes com eco!)
+    ; 4. Destrava MVOL no S-DSP real iniciando Pattern 0 e parando em seguida
     lda #0
     jsr spcSetModuleVolume
     lda #0
@@ -101,15 +99,15 @@ Audio_Initialized: .res 1
     dex
     bne @WaitDSPReady
 
-    ; Para o sequenciador do Pattern 0 mantendo o DSP destravado
     jsr spcStop
     jsr spcFlush
 
-    ; 6. Aplica volume global maximo (0-127) e envia tudo via spcFlush
+    ; 5. Aplica volume global maximo (0-127)
     lda #127
     jsr spcGlobalVolume
     jsr spcFlush
 
+    stz SFX_Channel_Next
     lda #1
     sta Audio_Initialized
 
@@ -119,16 +117,79 @@ Audio_Initialized: .res 1
     plp
     rts
 .endproc
-
-; Adicione na secao .segment "BSS" (junto a Audio_Initialized):
-SFX_Channel_Next: .res 1
-
 ; ----------------------------------------------------------------------------
-; PlaySFX
-; Drena a fila pendente, rotaciona o canal DSP (0..7) e dispara o SFX.
+; PlaySFX (Toca no centro fixo: Pan = 7, ideal para menus e eventos globais)
 ; Entrada: A (8-bit) = ID do SFX (0 a 5)
 ; ----------------------------------------------------------------------------
 .proc PlaySFX
+    php
+    sep #$20
+    .a8
+
+    pha
+    lda #120                ; 120 / 16 = 7 (Centro exato)
+    sta SFX_Pan_Temp
+    pla
+
+    jsr PlaySFXCore
+
+    plp
+    rts
+.endproc
+
+; ----------------------------------------------------------------------------
+; PlaySFXAtX (Converte DP_HERO_CENTER_X do mundo para tela 0..255 -> Pan 0..15)
+; Entrada: A (8-bit) = ID do SFX (0 a 5)
+; ----------------------------------------------------------------------------
+.proc PlaySFXAtX
+    php
+    phb
+    phd
+    sep #$20
+    .a8
+
+    pea $0000
+    pld                     ; Garante D = $0000
+
+    pha                     ; Salva SFX ID na pilha
+    lda #$00
+    pha
+    plb                     ; Garante DBR = $00 para ler Camera_X
+
+    ; Converte posicao do mundo (16-bit) para posicao relativa a tela (0..255)
+    rep #$20
+    .a16
+    lda z:DP_HERO_CENTER_X
+    sec
+    sbc Camera_X
+    bpl @CheckUpperBound
+    lda #$0000              ; Clamp minimo = 0 (100% Esquerda)
+    bra @StoreScreenX
+
+@CheckUpperBound:
+    cmp #$0100
+    bcc @StoreScreenX
+    lda #$00FF              ; Clamp maximo = 255 (100% Direita)
+
+@StoreScreenX:
+    sep #$20
+    .a8
+    sta SFX_Pan_Temp        ; Salva byte baixo (0..255)
+
+    plb
+    pla                     ; Recupera SFX ID
+
+    jsr PlaySFXCore
+
+    pld
+    plp
+    rts
+.endproc
+
+; ----------------------------------------------------------------------------
+; PlaySFXCore (Nucleo interno: converte SFX_Pan_Temp 0..255 -> Pan 0..15)
+; ----------------------------------------------------------------------------
+.proc PlaySFXCore
     php
     phb
     phx
@@ -141,38 +202,48 @@ SFX_Channel_Next: .res 1
     .i16
 
     pea $0000
-    pld                     ; Garante D = $0000
+    pld
 
-    pha                     ; Salva SFX ID (0..5) na pilha
+    pha                     ; Salva SFX ID
     lda #$00
     pha
-    plb                     ; Garante DBR = $00
+    plb                     ; DBR = $00
 
     lda Audio_Initialized
     beq @SkipSFX
 
-    ; 1. Drena mensagem anterior pendente na fila antes de enfileirar nova
+    ; 1. Converte X na tela (0..255) -> Pan (0..15)
+    lda SFX_Pan_Temp
+    lsr a
+    lsr a
+    lsr a
+    lsr a
+    sta SFX_Pan_Temp
+
+    ; 2. Drena fila pendente antes de enfileirar
     jsr spcProcess
 
-    ; 2. Rotaciona o canal DSP (0 -> 1 -> ... -> 7 -> 0) para nunca prender vozes
+    ; 3. Alterna canais 6 e 7 (polifonia de 2 SFX simultaneos; 0..5 p/ musica)
     lda SFX_Channel_Next
-    and #$07
-    tax                     ; X = canal DSP (0..7)
+    and #$01
+    ora #$06                ; Canal 6 ou 7
+    tax
     inc SFX_Channel_Next
-    lda #7                  ; A = Pan central (7)
+
+    lda SFX_Pan_Temp        ; A = Pan calculado (0=Esquerda .. 15=Direita)
     jsr spcFxParams
 
-    ; 3. Enfileira o disparo do efeito sonoro
-    pla                     ; Recupera SFX ID (0..5)
+    ; 4. Dispara o SFX
+    pla                     ; Recupera SFX ID
     and #$0F
-    tax                     ; X = SFX ID (0..5)
-    lda #SFX_DEFAULT_VOLUME ; A = volume (15)
-    ldy #SFX_DEFAULT_PITCH  ; Y = pitch (36 = C5)
+    tax
+    lda #SFX_DEFAULT_VOLUME
+    ldy #SFX_DEFAULT_PITCH
     jsr spcEffect
     bra @Done
 
 @SkipSFX:
-    pla                     ; Limpa pilha antes de sair
+    pla
 
 @Done:
     pld

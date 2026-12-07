@@ -61,8 +61,8 @@ spc-ca65.s.o:
     BSS               Offs=00019F  Size=000039  Align=00001  Fill=0000
     ZEROPAGE          Offs=000000  Size=00000F  Align=00001  Fill=0000
 Audio.s.o:
-    CODE              Offs=002B20  Size=0000DD  Align=00001  Fill=0000
-    BSS               Offs=0001D8  Size=000001  Align=00001  Fill=0000
+    CODE              Offs=002B20  Size=000125  Align=00001  Fill=0000
+    BSS               Offs=0001D8  Size=000003  Align=00001  Fill=0000
 
 
 Segment list:
@@ -70,9 +70,9 @@ Segment list:
 Name                   Start     End    Size  Align
 ----------------------------------------------------
 ZEROPAGE              0000E0  0000EE  00000F  00001
-BSS                   000100  0002D8  0001D9  00001
-CODE                  008000  00ABFC  002BFD  00001
-RODATA                00ABFD  00BDB5  0011B9  00001
+BSS                   000100  0002DA  0001DB  00001
+CODE                  008000  00AC44  002C45  00001
+RODATA                00AC45  00BDFD  0011B9  00001
 HEADER                00FFC0  00FFDF  000020  00001
 VECTOR                00FFE4  00FFFF  00001C  00001
 SPRITEDATA            018000  01C021  004022  00001
@@ -91,7 +91,7 @@ Current_Stage             000297 RLA    DengueCrab                0001B9 RLA
 DrawAllActorsSorted       00A32E RLA    DrawAllBullets            0091FD RLA    
 DrawBigHero               00864A RLA    DrawDroppedWeapon         008FA0 RLA    
 DrawHUDPortraits          009E15 RLA    DrawMeleeCrab             009799 RLA    
-Enemy_AI_Pool             00BDAE RLA    FrameCounter              000291 RLA    
+Enemy_AI_Pool             00BDF6 RLA    FrameCounter              000291 RLA    
 GameOver_Shown            00029C RLA    Game_State                000296 RLA    
 HUD_Dirty_Flag            00029A RLA    HUD_Last_Enemy_Ptr        000298 RLA    
 InitAudio                 00AB20 RLA    InitDemo                  0081D6 RLA    
@@ -100,18 +100,18 @@ LoadActiveWeaponToY       00910C RLA    LoadVRAM                  00A63F RLA
 Mosaic_Level              00029E RLA    Mosaic_Timer              00029D RLA    
 MoveBigHero               008816 RLA    MoveMeleeCrab             009296 RLA    
 NMIHandler                00A7DE RLA    PennyCrab                 000151 RLA    
-PlaySFX                   00ABA5 RLA    ProcessFireAttack         009153 RLA    
+PlaySFX                   00AB9F RLA    ProcessFireAttack         009153 RLA    
 ProcessMeleeAttack        0091CC RLA    ProcessWeaponAttack       008E3F RLA    
 RapaNuiCrab               0001ED RLA    ReadJoypad1               008195 RLA    
 ResetHandler              00A6B1 RLA    SNESMOD_SPC               03C37E RLA    
 SNESMOD_SPC_END           03D7E9 RLA    SOUNDBANK_DATA            038000 RLA    
 SetupPreSpawnMeleeStats   0084A2 RLA    SetupWeaponStats          00850A RLA    
 SlowMo_Counter            00029B RLA    SpriteData                018000 RLA    
-Stage2_Sky_Color          00BD51 RLA    Stage_Script_Ptr          000294 RLA    
-Stage_Scripts_Table       00BD4D RLA    Test_BG_Palettes          00ABFD RLA    
-Test_BG_Tiles             00AC3D RLA    UpdateAllBullets          0091DC RLA    
+Stage2_Sky_Color          00BD99 RLA    Stage_Script_Ptr          000294 RLA    
+Stage_Scripts_Table       00BD95 RLA    Test_BG_Palettes          00AC45 RLA    
+Test_BG_Tiles             00AC85 RLA    UpdateAllBullets          0091DC RLA    
 UpdateAllCollisions       009A39 RLA    UpdateAllEnemies          00A428 RLA    
-UpdateAudio               00ABE2 RLA    UpdateBG3HUD              00A028 RLA    
+UpdateAudio               00AC2A RLA    UpdateBG3HUD              00A028 RLA    
 UpdateFloorHDMA           00A236 RLA    UpdateGameOverMosaic      00A2E9 RLA    
 UpdateHitMosaic           00A313 RLA    UpdateMenu                009F96 RLA    
 UpdateOAMRAM              00A68D RLA    UpdateProjectiles         008E6B RLA    
@@ -168,10 +168,10 @@ spcProcess                00AA60 RLA    spcPlay                   00AAA2 RLA
 spcStop                   00AAA9 RLA    spcGlobalVolume           00AAE1 RLA    
 spcSetModuleVolume        00AAE8 RLA    spcEffect                 00AAF9 RLA    
 spcFxParams               00AB0C RLA    InitAudio                 00AB20 RLA    
-PlaySFX                   00ABA5 RLA    UpdateAudio               00ABE2 RLA    
-Test_BG_Palettes          00ABFD RLA    Test_BG_Tiles             00AC3D RLA    
-Stage_Scripts_Table       00BD4D RLA    Stage2_Sky_Color          00BD51 RLA    
-Enemy_AI_Pool             00BDAE RLA    SpriteData                018000 RLA    
+PlaySFX                   00AB9F RLA    UpdateAudio               00AC2A RLA    
+Test_BG_Palettes          00AC45 RLA    Test_BG_Tiles             00AC85 RLA    
+Stage_Scripts_Table       00BD95 RLA    Stage2_Sky_Color          00BD99 RLA    
+Enemy_AI_Pool             00BDF6 RLA    SpriteData                018000 RLA    
 VaderData                 01A000 RLA    ColorData                 01C000 RLA    
 SOUNDBANK_DATA            038000 RLA    SNESMOD_SPC               03C37E RLA    
 SNESMOD_SPC_END           03D7E9 RLA    
@@ -202,6 +202,7 @@ Bullet2 (Main.s.o):
     Weapon2.s.o               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Weapon2.s(30)
     Init.s.o                  /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Init.s(38)
 Camera_X (Main.s.o):
+    Audio.s.o                 /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Audio.s(22)
     EnemyAI.s.o               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/EnemyAI.s(24)
     Effects.s.o               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Effects.s(12)
     Collision.s.o             /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Collision.s(20)
@@ -315,7 +316,7 @@ SNESMOD_SPC (AudioData.s.o):
 SNESMOD_SPC_END (AudioData.s.o):
     spc-ca65.s.o              /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/spc-ca65.s(1)
 SOUNDBANK_DATA (AudioData.s.o):
-    Audio.s.o                 /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Audio.s(20)
+    Audio.s.o                 /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Audio.s(21)
 SetupPreSpawnMeleeStats (Init.s.o):
     Stage.s.o                 /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Init.inc(11)
 SetupWeaponStats (Init.s.o):
@@ -404,27 +405,27 @@ WeaponE (Main.s.o):
 rand (Util.s.o):
     BigHero.s.o               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/BigHero.s(24)
 spcBoot (spc-ca65.s.o):
-    Audio.s.o                 /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Audio.s(7)
-spcEffect (spc-ca65.s.o):
-    Audio.s.o                 /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Audio.s(14)
-spcFlush (spc-ca65.s.o):
-    Audio.s.o                 /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Audio.s(18)
-spcFxParams (spc-ca65.s.o):
-    Audio.s.o                 /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Audio.s(15)
-spcGlobalVolume (spc-ca65.s.o):
-    Audio.s.o                 /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Audio.s(16)
-spcLoad (spc-ca65.s.o):
-    Audio.s.o                 /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Audio.s(9)
-spcLoadEffect (spc-ca65.s.o):
-    Audio.s.o                 /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Audio.s(13)
-spcPlay (spc-ca65.s.o):
-    Audio.s.o                 /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Audio.s(10)
-spcProcess (spc-ca65.s.o):
-    Audio.s.o                 /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Audio.s(17)
-spcSetBank (spc-ca65.s.o):
     Audio.s.o                 /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Audio.s(8)
-spcSetModuleVolume (spc-ca65.s.o):
-    Audio.s.o                 /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Audio.s(12)
-spcStop (spc-ca65.s.o):
+spcEffect (spc-ca65.s.o):
+    Audio.s.o                 /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Audio.s(15)
+spcFlush (spc-ca65.s.o):
+    Audio.s.o                 /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Audio.s(19)
+spcFxParams (spc-ca65.s.o):
+    Audio.s.o                 /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Audio.s(16)
+spcGlobalVolume (spc-ca65.s.o):
+    Audio.s.o                 /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Audio.s(17)
+spcLoad (spc-ca65.s.o):
+    Audio.s.o                 /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Audio.s(10)
+spcLoadEffect (spc-ca65.s.o):
+    Audio.s.o                 /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Audio.s(14)
+spcPlay (spc-ca65.s.o):
     Audio.s.o                 /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Audio.s(11)
+spcProcess (spc-ca65.s.o):
+    Audio.s.o                 /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Audio.s(18)
+spcSetBank (spc-ca65.s.o):
+    Audio.s.o                 /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Audio.s(9)
+spcSetModuleVolume (spc-ca65.s.o):
+    Audio.s.o                 /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Audio.s(13)
+spcStop (spc-ca65.s.o):
+    Audio.s.o                 /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Audio.s(12)
 
