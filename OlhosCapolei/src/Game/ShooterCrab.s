@@ -279,41 +279,44 @@ SHOOTER_ATK_DURATION    = 20        ; Tempo exibindo pose pos-disparo (balao ja 
         jmp @DesalinharY
 
 @Encurralado:
-        ; Encostou na borda da tela! Corre para o lado oposto da camera
-        rep #$20
-        .a16
-        lda Camera_X
-        clc
-        adc #104                        ; Centro da tela (Camera_X + 104)
-        cmp a:MeleeCrabStruct::X_Pos, y
-        bcc @CruzarParaEsquerda
-
-@CruzarParaDireita:
-        rep #$20
-        .a16
-        lda a:MeleeCrabStruct::X_Pos, y
-        clc
-        adc #2                          ; Corre mais rapido (2px/frame) para escapar do canto
-        sta a:MeleeCrabStruct::X_Pos, y
         sep #$20
         .a8
-        lda #1
-        sta a:MeleeCrabStruct::Facing, y
-        jsr UpdateWalkAnimation
-        bra @DesalinharY
 
-@CruzarParaEsquerda:
-        rep #$20
-        .a16
-        lda a:MeleeCrabStruct::X_Pos, y
+        ; Calcula distancia vertical com sinal: (Shooter.Y - Hero.Y)
+        lda a:MeleeCrabStruct::Y_Pos, y
         sec
-        sbc #2
-        sta a:MeleeCrabStruct::X_Pos, y
-        sep #$20
-        .a8
-        lda #0
-        sta a:MeleeCrabStruct::Facing, y
+        sbc BigHero + BigHeroStruct::Y_Pos
+        bmi @EstaAcimaDoHeroi
+
+@EstaAbaixoOuIgual:
+        ; Shooter.Y >= Hero.Y: ja abriu 32px para baixo?
+        cmp #32
+        bcc @Continua
+        JMP @IdleParado
+        
+@Continua:
         jsr UpdateWalkAnimation
+        lda a:MeleeCrabStruct::Y_Pos, y
+        clc
+        adc #2                          ; Foge continuamente para baixo
+        sta a:MeleeCrabStruct::Y_Pos, y
+        rts
+
+@EstaAcimaDoHeroi:
+        ; Shooter.Y < Hero.Y (A e negativo): ja abriu 32px para cima?
+        eor #$FF
+        inc a                           ; Converte para distancia absoluta
+        cmp #32
+        BCC @Foge
+        jmp @IdleParado
+
+@Foge:
+        jsr UpdateWalkAnimation
+        lda a:MeleeCrabStruct::Y_Pos, y
+        sec
+        sbc #2                          ; Foge continuamente para cima
+        sta a:MeleeCrabStruct::Y_Pos, y
+        rts
 
 @DesalinharY:
         ; Enquanto foge/cruza, abre folga vertical para nao colidir de frente com o heroi
