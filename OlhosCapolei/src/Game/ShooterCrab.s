@@ -282,30 +282,29 @@ SHOOTER_ATK_DURATION    = 20        ; Tempo exibindo pose pos-disparo (balao ja 
         sep #$20
         .a8
 
-        ; Se o heroi ja esta muito perto do topo da rua (Y < 108), nao da para fugir pra cima -> foge pra baixo!
+        ; Se o heroi esta perto do topo da rua (< STREET_TOP_Y + 20), foge obrigatoriamente para baixo
         lda BigHero + BigHeroStruct::Y_Pos
-        cmp #108
+        cmp #(STREET_TOP_Y + 20)
         bcc @EstaAbaixoOuIgual
 
-        ; Se o heroi ja esta muito perto do fundo da rua (Y >= 156), foge obrigatoriamente pra cima!
-        cmp #156
+        ; Se o heroi esta perto do fundo da rua (>= STREET_BOTTOM_Y - 20), foge obrigatoriamente para cima
+        cmp #(STREET_BOTTOM_Y - 20)
         bcs @EstaAcimaDoHeroi
 
-        ; Calcula distancia vertical com sinal: (Shooter.Y - Hero.Y)
+        ; Caso contrario, foge para o lado em que ja esta em relacao ao heroi
         lda a:MeleeCrabStruct::Y_Pos, y
-        sec
-        sbc BigHero + BigHeroStruct::Y_Pos
-        bmi @EstaAcimaDoHeroi
+        cmp BigHero + BigHeroStruct::Y_Pos
+        bcc @EstaAcimaDoHeroi
 
 @EstaAbaixoOuIgual:
-        ; Shooter.Y >= Hero.Y: ja abriu 32px para baixo?
         lda a:MeleeCrabStruct::Y_Pos, y
+        cmp #STREET_BOTTOM_Y
+        bcc @CheckDistBaixo
+        jmp @IdleParado                 ; Ja chegou no fundo da rua -> para!
+
+@CheckDistBaixo:
         sec
         sbc BigHero + BigHeroStruct::Y_Pos
-        bpl @AbsBaixoEnc
-        eor #$FF
-        inc a
-@AbsBaixoEnc:
         cmp #32
         bcc @Continua
         jmp @IdleParado
@@ -315,18 +314,25 @@ SHOOTER_ATK_DURATION    = 20        ; Tempo exibindo pose pos-disparo (balao ja 
         lda a:MeleeCrabStruct::Y_Pos, y
         clc
         adc #2                          ; Foge continuamente para baixo
+        cmp #STREET_BOTTOM_Y
+        bcc @SaveYBaixo
+        lda #STREET_BOTTOM_Y
+@SaveYBaixo:
         sta a:MeleeCrabStruct::Y_Pos, y
         rts
 
 @EstaAcimaDoHeroi:
-        ; Shooter.Y < Hero.Y: ja abriu 32px para cima?
+        lda a:MeleeCrabStruct::Y_Pos, y
+        cmp #STREET_TOP_Y
+        beq @PararNoTopo
+        bcs @CheckDistCima
+@PararNoTopo:
+        jmp @IdleParado                 ; Ja chegou no meio-fio (STREET_TOP_Y) -> para!
+
+@CheckDistCima:
         lda BigHero + BigHeroStruct::Y_Pos
         sec
         sbc a:MeleeCrabStruct::Y_Pos, y
-        bpl @AbsCimaEnc
-        eor #$FF
-        inc a
-@AbsCimaEnc:
         cmp #32
         bcc @Foge
         jmp @IdleParado
@@ -336,14 +342,15 @@ SHOOTER_ATK_DURATION    = 20        ; Tempo exibindo pose pos-disparo (balao ja 
         lda a:MeleeCrabStruct::Y_Pos, y
         sec
         sbc #2                          ; Foge continuamente para cima
-        bcs @SaveFogeY                  ; Protege contra underflow (< 0 -> 255)
-        lda #0
+        cmp #STREET_TOP_Y
+        bcs @SaveFogeY                  ; Trava exatamente em STREET_TOP_Y (96)
+        lda #STREET_TOP_Y
 @SaveFogeY:
         sta a:MeleeCrabStruct::Y_Pos, y
         rts
 
 @DesalinharY:
-        ; Enquanto foge/cruza, abre folga vertical para nao colidir de frente com o heroi
+        ; Enquanto recua em X, abre folga vertical para nao colidir de frente com o heroi
         lda a:MeleeCrabStruct::Y_Pos, y
         sec
         sbc BigHero + BigHeroStruct::Y_Pos
@@ -356,11 +363,10 @@ SHOOTER_ATK_DURATION    = 20        ; Tempo exibindo pose pos-disparo (balao ja 
         jmp @FimMove
 
 @Decide:
-        ; Decide lado de esquiva sem tremer (baseado na posicao do heroi, nao em 128)
         lda BigHero + BigHeroStruct::Y_Pos
-        cmp #108
+        cmp #(STREET_TOP_Y + 20)
         bcc @DesalinharBaixo
-        cmp #156
+        cmp #(STREET_BOTTOM_Y - 20)
         bcs @DesalinharCima
 
         lda a:MeleeCrabStruct::Y_Pos, y
@@ -368,20 +374,24 @@ SHOOTER_ATK_DURATION    = 20        ; Tempo exibindo pose pos-disparo (balao ja 
         bcc @DesalinharCima
 
 @DesalinharBaixo:
+        lda a:MeleeCrabStruct::Y_Pos, y
+        cmp #STREET_BOTTOM_Y
+        BCC @Cont
+        JMP @FimMove
+@Cont:
         inc a
         sta a:MeleeCrabStruct::Y_Pos, y
         rts
 
 @DesalinharCima:
         lda a:MeleeCrabStruct::Y_Pos, y
-        beq @FimMove                    ; Protege contra underflow se Y == 0
+        cmp #STREET_TOP_Y
+        beq @FimMove
+        bcc @FimMove
         dec a
         sta a:MeleeCrabStruct::Y_Pos, y
         rts
-@FugirParaCima:
-        dec a
-        sta a:MeleeCrabStruct::Y_Pos, y
-        rts
+
 
 ; -----------------------------------------------------------------------------
 ; ZONA LONGE (>= 184px): Anda na direcao do heroi ate entrar na tela

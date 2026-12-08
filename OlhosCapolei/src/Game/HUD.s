@@ -40,7 +40,8 @@ Enemy_HUD_Portraits:
         .byte $02, $04                  ; 0: ENEMY_TYPE_VADER
         .byte $E2, $E4                  ; 1: ENEMY_TYPE_RAPA
         .byte $06, $08                  ; 2: ENEMY_TYPE_DENGUE
-        .byte $02, $04                  ; 3: ENEMY_TYPE_PENNY
+        .byte $48, $4A                  ; 3: ENEMY_TYPE_PENNY
+
 
 ; Strings do Menu ("FASE 1" e "FASE 2", 6 tiles cada)
 Menu_Text_Stage1:
