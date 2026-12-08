@@ -29,7 +29,7 @@
 Stage1_Script:
     ; Assim que o jogo começa (Cam_X = 0), já tem uma rachadura esperando em X = 180!
     .word 0, 180
-    .byte 130, ENEMY_TYPE_DENGUE, $00, 0
+    .byte 130, ENEMY_TYPE_PENNY, $00, 0
 
     ; Arma logo no início (Cam_X = 0) em X = 120, Y = 150:
     ; Byte 5 = SPAWN_KIND_WEAPON | WEAPON_ID_*

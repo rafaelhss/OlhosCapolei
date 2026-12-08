@@ -1,0 +1,433 @@
+; -----------------------------------------------------------------------------
+;   File: EnemyBullets.s
+;   Description: Gerencia os projéteis dos inimigos (Balão que murcha no ar)
+; -----------------------------------------------------------------------------
+
+.export     ResetEnemyBullets
+.export     SpawnEnemyBalloon
+.export     UpdateAllEnemyBullets
+.export     DrawAllEnemyBullets
+
+.p816
+.a8
+.i16
+
+.include "GameConstants.inc"
+.include "MemoryMapWRAM.inc"
+.include "Util.inc"
+
+BALLOON_LIFE_FRAMES = 64        ; Duração total do balão no ar (4 estágios de 16 frames)
+BALLOON_SPEED_X     = 2         ; Velocidade horizontal (2 px/frame)
+
+.import EnemyBullet1
+.import EnemyBullet2
+.import BigHero
+.import Camera_X
+
+.segment "CODE"
+
+; =============================================================================
+;   ResetEnemyBullets
+; =============================================================================
+.proc ResetEnemyBullets
+        lda #ENEMY_BULLET_INACTIVE
+        sta EnemyBullet1 + EnemyBulletStruct::Active
+        sta EnemyBullet2 + EnemyBulletStruct::Active
+        rts
+.endproc
+
+; =============================================================================
+;   SpawnEnemyBalloon
+;   Entrada: Y = Ponteiro 16-bit para MeleeCrabStruct (ShooterCrab)
+; =============================================================================
+.proc SpawnEnemyBalloon
+        ; Procura um slot livre entre EnemyBullet1 e EnemyBullet2
+        lda EnemyBullet1 + EnemyBulletStruct::Active
+        beq @UseSlot1
+
+        lda EnemyBullet2 + EnemyBulletStruct::Active
+        beq @UseSlot2
+        rts                             ; Ambos ocupados: aborta disparo
+
+@UseSlot1:
+        ldx #.loword(EnemyBullet1)
+        bra @InitBalloon
+
+@UseSlot2:
+        ldx #.loword(EnemyBullet2)
+
+@InitBalloon:
+        lda #ENEMY_BULLET_ACTIVE
+        sta a:EnemyBulletStruct::Active, x
+
+        lda #BALLOON_LIFE_FRAMES
+        sta a:EnemyBulletStruct::Life_Timer, x
+
+        ; Y_Pos inicial = Shooter.Y + 12 (altura da mão)
+        lda a:MeleeCrabStruct::Y_Pos, y
+        clc
+        adc #12
+        sta a:EnemyBulletStruct::Y_Pos, x
+
+        ; Verifica direção do Shooter (0 = Esquerda, 1 = Direita)
+        lda a:MeleeCrabStruct::Facing, y
+        bne @SpawnRight
+
+@SpawnLeft:
+        rep #$20
+        .a16
+        lda a:MeleeCrabStruct::X_Pos, y
+        sec
+        sbc #12                         ; Sai na frente do lado esquerdo
+        bcs @SaveXLeft
+        lda #0
+@SaveXLeft:
+        sta a:EnemyBulletStruct::X_Pos, x
+        sep #$20
+        .a8
+        lda #<(-BALLOON_SPEED_X)
+        sta a:EnemyBulletStruct::Speed_X, x
+        bra @CalcSpeedY
+
+@SpawnRight:
+        rep #$20
+        .a16
+        lda a:MeleeCrabStruct::X_Pos, y
+        clc
+        adc #44                         ; Sai exatamente onde estava o balão inflado
+        sta a:EnemyBulletStruct::X_Pos, x
+        sep #$20
+        .a8
+        lda #BALLOON_SPEED_X
+        sta a:EnemyBulletStruct::Speed_X, x
+
+@CalcSpeedY:
+        ; Leve inclinação vertical em direção ao tronco do BigHero (-1, 0 ou +1)
+        lda BigHero + BigHeroStruct::Y_Pos
+        clc
+        adc #16
+        sec
+        sbc a:EnemyBulletStruct::Y_Pos, x
+        beq @ZeroSpeedY
+        bmi @NegSpeedY
+
+        cmp #12
+        bcc @ZeroSpeedY
+        lda #1
+        sta a:EnemyBulletStruct::Speed_Y, x
+        bra @DoneSpawn
+
+@NegSpeedY:
+        eor #$FF
+        inc a
+        cmp #12
+        bcc @ZeroSpeedY
+        lda #<(-1)
+        sta a:EnemyBulletStruct::Speed_Y, x
+        bra @DoneSpawn
+
+@ZeroSpeedY:
+        lda #0
+        sta a:EnemyBulletStruct::Speed_Y, x
+
+@DoneSpawn:
+        jsr UpdateBalloonHitbox
+        rts
+.endproc
+
+; =============================================================================
+;   UpdateAllEnemyBullets
+; =============================================================================
+.proc UpdateAllEnemyBullets
+        ldx #.loword(EnemyBullet1)
+        jsr UpdateSingleBalloon
+
+        ldx #.loword(EnemyBullet2)
+        jsr UpdateSingleBalloon
+        rts
+.endproc
+
+.proc UpdateSingleBalloon
+        lda a:EnemyBulletStruct::Active, x
+        bne @IsActive
+        rts
+
+@IsActive:
+        ; 1. Decrementa tempo de vida (murchando)
+        lda a:EnemyBulletStruct::Life_Timer, x
+        sec
+        sbc #1
+        sta a:EnemyBulletStruct::Life_Timer, x
+        beq @Deactivate
+
+        ; 2. Movimento Horizontal (16-bit com extensão de sinal)
+        lda a:EnemyBulletStruct::Speed_X, x
+        rep #$20
+        .a16
+        and #$00FF
+        cmp #$0080
+        bcc @PosSpeedX
+        ora #$FF00
+@PosSpeedX:
+        clc
+        adc a:EnemyBulletStruct::X_Pos, x
+        sta a:EnemyBulletStruct::X_Pos, x
+
+        ; Desativa se sair muito longe da câmera visível
+        sec
+        sbc Camera_X
+        clc
+        adc #32
+        cmp #(256 + 64)
+        sep #$20
+        .a8
+        bcs @Deactivate
+
+        ; 3. Movimento Vertical suave (a cada 2 frames para não curvar demais)
+        lda a:EnemyBulletStruct::Life_Timer, x
+        and #$01
+        bne @SkipMoveY
+        lda a:EnemyBulletStruct::Y_Pos, x
+        clc
+        adc a:EnemyBulletStruct::Speed_Y, x
+        sta a:EnemyBulletStruct::Y_Pos, x
+
+@SkipMoveY:
+        jsr UpdateBalloonHitbox
+        rts
+
+@Deactivate:
+        lda #ENEMY_BULLET_INACTIVE
+        sta a:EnemyBulletStruct::Active, x
+        rts
+.endproc
+
+; =============================================================================
+;   UpdateBalloonHitbox - Encolhe a hitbox conforme o balão murcha
+;   Entrada: X = Ponteiro 16-bit para EnemyBulletStruct
+; =============================================================================
+.proc UpdateBalloonHitbox
+        ; Define margem interna (inset) baseada no Life_Timer:
+        ; 64..49 -> inset 0 (32x32)
+        ; 48..33 -> inset 3 (26x26)
+        ; 32..17 -> inset 6 (20x20)
+        ; 16..1  -> inset 8 (16x16)
+        lda a:EnemyBulletStruct::Life_Timer, x
+        cmp #49
+        bcs @Stage0
+        cmp #33
+        bcs @Stage1
+        cmp #17
+        bcs @Stage2
+
+@Stage3:
+        lda #8
+        bra @CalcBox
+@Stage2:
+        lda #6
+        bra @CalcBox
+@Stage1:
+        lda #3
+        bra @CalcBox
+@Stage0:
+        lda #0
+
+@CalcBox:
+        sta z:DP_TEMP_00                ; DP_TEMP_00 = inset
+
+        ; Hitbox_Y1 = Y_Pos + inset | Hitbox_Y2 = Y_Pos + 32 - inset
+        lda a:EnemyBulletStruct::Y_Pos, x
+        clc
+        adc z:DP_TEMP_00
+        sta a:EnemyBulletStruct::Hitbox_Y1, x
+
+        lda a:EnemyBulletStruct::Y_Pos, x
+        clc
+        adc #32
+        sec
+        sbc z:DP_TEMP_00
+        sta a:EnemyBulletStruct::Hitbox_Y2, x
+
+        ; Hitbox_X1 = X_Pos + inset | Hitbox_X2 = X_Pos + 32 - inset
+        rep #$20
+        .a16
+        lda z:DP_TEMP_00
+        and #$00FF
+        sta z:DP_TEMP_01
+
+        lda a:EnemyBulletStruct::X_Pos, x
+        clc
+        adc z:DP_TEMP_01
+        sta a:EnemyBulletStruct::Hitbox_X1, x
+
+        lda a:EnemyBulletStruct::X_Pos, x
+        clc
+        adc #32
+        sec
+        sbc z:DP_TEMP_01
+        sta a:EnemyBulletStruct::Hitbox_X2, x
+        sep #$20
+        .a8
+        rts
+.endproc
+
+; =============================================================================
+;   DrawAllEnemyBullets - Desenha os 4 quadrantes do balão murchando na OAM
+;   Entrada/Saída: X = cursor atual na OAMMIRROR (preservado e avançado)
+; =============================================================================
+.proc DrawAllEnemyBullets
+        ldy #.loword(EnemyBullet1)
+        jsr DrawSingleBalloon
+
+        ldy #.loword(EnemyBullet2)
+        jsr DrawSingleBalloon
+        rts
+.endproc
+
+.proc DrawSingleBalloon
+        lda a:EnemyBulletStruct::Active, y
+        bne @CheckOAMSpace
+        rts
+
+@CheckOAMSpace:
+        cpx #(512 - 16)                 ; Garante espaço para 4 sprites (16 bytes)
+        bcc @CalcScreenCoords
+        rts
+
+@CalcScreenCoords:
+        rep #$20
+        .a16
+        lda a:EnemyBulletStruct::X_Pos, y
+        sec
+        sbc Camera_X
+        sta z:DP_TEMP_00                ; Screen_X base (assinado)
+
+        CLC
+        adc #32
+        cmp #(256 + 32)
+        sep #$20
+        .a8
+        bcc @ContinueDraw
+        rts
+
+@ContinueDraw:
+
+        ; Calcula o fator de aproximação dos quadrantes (0, 3, 6 ou 8 px)
+        lda a:EnemyBulletStruct::Life_Timer, y
+        cmp #49
+        bcs @Shrink0
+        cmp #33
+        bcs @Shrink1
+        cmp #17
+        bcs @Shrink2
+
+@Shrink3:
+        lda #8
+        bra @StoreShrink
+@Shrink2:
+        lda #6
+        bra @StoreShrink
+@Shrink1:
+        lda #3
+        bra @StoreShrink
+@Shrink0:
+        lda #0
+
+@StoreShrink:
+        sta z:DP_TEMP_02                ; DP_TEMP_02 = shrink (0, 3, 6 ou 8)
+
+        ; Coordenadas dos 4 quadrantes:
+        ; Left_X  = Screen_X + shrink
+        ; Right_X = Screen_X + 16 - shrink
+        ; Top_Y   = Y_Pos + shrink
+        ; Bot_Y   = Y_Pos + 16 - shrink
+        lda a:EnemyBulletStruct::Y_Pos, y
+        clc
+        adc z:DP_TEMP_02
+        sta z:DP_TEMP_03                ; Top_Y
+
+        lda a:EnemyBulletStruct::Y_Pos, y
+        clc
+        adc #16
+        sec
+        sbc z:DP_TEMP_02
+        sta z:DP_TEMP_04                ; Bot_Y
+
+        ; --- SPRITE 1: Topo-Esquerda ---
+        lda z:DP_TEMP_02
+        jsr @CalcQuadX
+        sta OAMMIRROR, x
+        inx
+        lda z:DP_TEMP_03
+        sta OAMMIRROR, x
+        inx
+        lda #BALLOON_TILE_TOP
+        sta OAMMIRROR, x
+        inx
+        lda #BALLOON_ATTR_LEFT
+        sta OAMMIRROR, x
+        inx
+
+        ; --- SPRITE 2: Topo-Direita (H-Flip) ---
+        lda #16
+        sec
+        sbc z:DP_TEMP_02
+        jsr @CalcQuadX
+        sta OAMMIRROR, x
+        inx
+        lda z:DP_TEMP_03
+        sta OAMMIRROR, x
+        inx
+        lda #BALLOON_TILE_TOP
+        sta OAMMIRROR, x
+        inx
+        lda #BALLOON_ATTR_RIGHT
+        sta OAMMIRROR, x
+        inx
+
+        ; --- SPRITE 3: Baixo-Esquerda ---
+        lda z:DP_TEMP_02
+        jsr @CalcQuadX
+        sta OAMMIRROR, x
+        inx
+        lda z:DP_TEMP_04
+        sta OAMMIRROR, x
+        inx
+        lda #BALLOON_TILE_BOT
+        sta OAMMIRROR, x
+        inx
+        lda #BALLOON_ATTR_LEFT
+        sta OAMMIRROR, x
+        inx
+
+        ; --- SPRITE 4: Baixo-Direita (H-Flip) ---
+        lda #16
+        sec
+        sbc z:DP_TEMP_02
+        jsr @CalcQuadX
+        sta OAMMIRROR, x
+        inx
+        lda z:DP_TEMP_04
+        sta OAMMIRROR, x
+        inx
+        lda #BALLOON_TILE_BOT
+        sta OAMMIRROR, x
+        inx
+        lda #BALLOON_ATTR_RIGHT
+        sta OAMMIRROR, x
+        inx
+
+@SkipDraw:
+        rts
+
+; Sub-rotina auxiliar: soma offset A (8-bit) a DP_TEMP_00 (Screen_X 16-bit)
+@CalcQuadX:
+        rep #$20
+        .a16
+        and #$00FF
+        clc
+        adc z:DP_TEMP_00
+        sep #$20
+        .a8
+        rts
+.endproc

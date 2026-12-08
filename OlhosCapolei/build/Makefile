@@ -193,6 +193,14 @@ src/Game/EnemyAI.s.o:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/OlhosCapolei.dir/build.make CMakeFiles/OlhosCapolei.dir/src/Game/EnemyAI.s.o
 .PHONY : src/Game/EnemyAI.s.o
 
+src/Game/EnemyBullets.o: src/Game/EnemyBullets.s.o
+.PHONY : src/Game/EnemyBullets.o
+
+# target to build an object file
+src/Game/EnemyBullets.s.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/OlhosCapolei.dir/build.make CMakeFiles/OlhosCapolei.dir/src/Game/EnemyBullets.s.o
+.PHONY : src/Game/EnemyBullets.s.o
+
 src/Game/HUD.o: src/Game/HUD.s.o
 .PHONY : src/Game/HUD.o
 
@@ -224,6 +232,14 @@ src/Game/MeleeCrab.o: src/Game/MeleeCrab.s.o
 src/Game/MeleeCrab.s.o:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/OlhosCapolei.dir/build.make CMakeFiles/OlhosCapolei.dir/src/Game/MeleeCrab.s.o
 .PHONY : src/Game/MeleeCrab.s.o
+
+src/Game/ShooterCrab.o: src/Game/ShooterCrab.s.o
+.PHONY : src/Game/ShooterCrab.o
+
+# target to build an object file
+src/Game/ShooterCrab.s.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/OlhosCapolei.dir/build.make CMakeFiles/OlhosCapolei.dir/src/Game/ShooterCrab.s.o
+.PHONY : src/Game/ShooterCrab.s.o
 
 src/Game/Stage.o: src/Game/Stage.s.o
 .PHONY : src/Game/Stage.o
@@ -314,10 +330,12 @@ help:
 	@echo "... src/Game/Collision.o"
 	@echo "... src/Game/Effects.o"
 	@echo "... src/Game/EnemyAI.o"
+	@echo "... src/Game/EnemyBullets.o"
 	@echo "... src/Game/HUD.o"
 	@echo "... src/Game/Init.o"
 	@echo "... src/Game/Input.o"
 	@echo "... src/Game/MeleeCrab.o"
+	@echo "... src/Game/ShooterCrab.o"
 	@echo "... src/Game/Stage.o"
 	@echo "... src/Game/Weapon2.o"
 	@echo "... src/Main.o"

@@ -1,5 +1,11 @@
 .export     MoveMeleeCrab
 .export     DrawMeleeCrab
+.export     UpdateDyingState
+.export     UpdatePreSpawnState
+.export     UpdateSpawningState
+.export     UpdateWalkAnimation
+.export     UpdateMeleeCrabGeometry
+.export     ClampEnemyY
 
 .p816
 .a8
@@ -260,7 +266,7 @@ Done:
         sec
         sbc BigHero + BigHeroStruct::X_Pos
         bcs @AbsDist
-        eor #$FFFF
+        EOR #$FFFF
         clc
         adc #1
 @AbsDist:
@@ -1550,6 +1556,42 @@ RapaNuiCrab_Layout_PreSpawning1:
 .byte 0, 48,$8C,$31, 16, 48,$00,$31, 32, 48,$8C,$F1, 48, 48,$FF,$71
 
 
+; =============================================================================
+; BANCO DE MATRIZES EXCLUSIVAS DO PennyCRAB (BALÃO INFLANDO)
+; =============================================================================
+PennyCrab_Layout_FramePreparing0:
+; Linha 0: Balão topo-esq e topo-dir bem próximos (sobrepostos -> ~20x20)
+.byte 46, 18,BALLOON_TILE_TOP,BALLOON_ATTR_LEFT,  16,  0,$E2,$31, 32,  0,$E4,$31, 50, 18,BALLOON_TILE_TOP,BALLOON_ATTR_RIGHT
+; Linha 1: Balão baixo-esq e baixo-dir próximos
+.byte 46, 22,BALLOON_TILE_BOT,BALLOON_ATTR_LEFT,  16, 16,$E6,$31, 32, 16,$E8,$31, 50, 22,BALLOON_TILE_BOT,BALLOON_ATTR_RIGHT
+; Linhas 2 e 3: Corpo padrão do caranguejo
+.byte 0, 32,$40,$31, 16, 32,$42,$31, 32, 32,$44,$31, 48, 32,$46,$31
+.byte 0, 48,$60,$31, 16, 48,$62,$31, 32, 48,$64,$31, 48, 48,$66,$31
+
+PennyCrab_Layout_FramePreparing1:
+; Linha 0: Balão expandindo (~26x26)
+.byte 45, 15,BALLOON_TILE_TOP,BALLOON_ATTR_LEFT,  16,  0,$E2,$31, 32,  0,$E4,$31, 55, 15,BALLOON_TILE_TOP,BALLOON_ATTR_RIGHT
+; Linha 1: Balão expandindo
+.byte 45, 25,BALLOON_TILE_BOT,BALLOON_ATTR_LEFT,  16, 16,$E6,$31, 32, 16,$E8,$31, 55, 25,BALLOON_TILE_BOT,BALLOON_ATTR_RIGHT
+; Linhas 2 e 3: Corpo padrão
+.byte 0, 32,$40,$31, 16, 32,$42,$31, 32, 32,$44,$31, 48, 32,$46,$31
+.byte 0, 48,$60,$31, 16, 48,$62,$31, 32, 48,$64,$31, 48, 48,$66,$31
+
+PennyCrab_Layout_FramePreparing2:
+; Linha 0: Balão cheio 32x32 (44+16 = 60 no X, 12+16 = 28 no Y)
+.byte 44, 12,BALLOON_TILE_TOP,BALLOON_ATTR_LEFT,  16,  0,$E2,$31, 32,  0,$E4,$31, 60, 12,BALLOON_TILE_TOP,BALLOON_ATTR_RIGHT
+; Linha 1: Balão cheio 32x32
+.byte 44, 28,BALLOON_TILE_BOT,BALLOON_ATTR_LEFT,  16, 16,$E6,$31, 32, 16,$E8,$31, 60, 28,BALLOON_TILE_BOT,BALLOON_ATTR_RIGHT
+; Linhas 2 e 3: Corpo padrão
+.byte 0, 32,$40,$31, 16, 32,$42,$31, 32, 32,$44,$31, 48, 32,$46,$31
+.byte 0, 48,$60,$31, 16, 48,$62,$31, 32, 48,$64,$31, 48, 48,$66,$31
+
+PennyCrab_Layout_FrameAttacking0:
+; Pose de disparo: cabeça inclinada para frente ($86/$88) e balão vazio ($FF) pois já foi solto!
+.byte 0,  0,$FF,$31, 16,  0,$86,$31, 32,  0,$88,$31, 48,  0,$FF,$31
+.byte 0, 16,$FF,$31, 16, 16,$82,$31, 32, 16,$84,$31, 48, 16,$FF,$31
+.byte 0, 32,$40,$31, 16, 32,$42,$31, 32, 32,$44,$31, 48, 32,$46,$31
+.byte 0, 48,$60,$31, 16, 48,$62,$31, 32, 48,$64,$31, 48, 48,$66,$31
 
 
 ; --- Tabelas de Animação de 16-bit ---
@@ -1602,19 +1644,21 @@ Penny_Animation_Table:
 .word .loword(RapaNuiCrab_Layout)
 .word .loword(RapaNuiCrab_Layout_Frame1)
 .word .loword(RapaNuiCrab_Layout_Hurt)
-.word .loword(RapaNuiCrab_Layout_FramePreparing0)
-.word .loword(RapaNuiCrab_Layout_FramePreparing1)
-.word .loword(RapaNuiCrab_Layout_FramePreparing2)
-.word .loword(RapaNuiCrab_Layout_FrameAttacking0)
-.word .loword(RapaNuiCrab_Layout_FrameAttacking1)
-.word .loword(RapaNuiCrab_Layout_Dying0)    ; Índice 16 (Dying 0)
-.word .loword(RapaNuiCrab_Layout_Dying1)    ; Índice 18 (Dying 1)
-.word .loword(RapaNuiCrab_Layout_PreSpawning0)    
-.word .loword(RapaNuiCrab_Layout_PreSpawning1)    
-.word .loword(RapaNuiCrab_Layout_Spawning0)    
-.word .loword(RapaNuiCrab_Layout_Spawning1)    
+.word .loword(PennyCrab_Layout_FramePreparing0)
+.word .loword(PennyCrab_Layout_FramePreparing1)
+.word .loword(PennyCrab_Layout_FramePreparing2)
+.word .loword(PennyCrab_Layout_FrameAttacking0)
+.word .loword(PennyCrab_Layout_FrameAttacking0)
+.word .loword(RapaNuiCrab_Layout_Dying0)
+.word .loword(RapaNuiCrab_Layout_Dying1)
+.word .loword(RapaNuiCrab_Layout_PreSpawning0)
+.word .loword(RapaNuiCrab_Layout_PreSpawning1)
+.word .loword(RapaNuiCrab_Layout_Spawning0)
+.word .loword(RapaNuiCrab_Layout_Spawning1)
+ 
 
 Enemy_Master_Animation_Table:
 .word .loword(Vader_Animation_Table)
 .word .loword(Dengue_Animation_Table)
 .word .loword(Rapa_Animation_Table)
+.word .loword(Penny_Animation_Table)

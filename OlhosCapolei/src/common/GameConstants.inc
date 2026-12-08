@@ -133,6 +133,16 @@ CAMERA_SCROLL_RIGHT_EDGE = 140          ; Se o herói passar de X=140 na tela, c
 CAMERA_SCROLL_LEFT_EDGE  = 80           ; Se o herói recuar abaixo de X=80 na tela, câmera recua
 
 
+; --- Projéteis de Inimigos (Balão do PennyCrab) ---
+ENEMY_BULLET_INACTIVE = 0
+ENEMY_BULLET_ACTIVE   = 1
+
+BALLOON_TILE_TOP      = $0E     ; Metade superior esquerda (segunda página)
+BALLOON_TILE_BOT      = $2E     ; Metade inferior esquerda (segunda página)
+BALLOON_ATTR_LEFT     = $31     ; Paleta 0, Prioridade 3, Página 1, Sem Flip
+BALLOON_ATTR_RIGHT    = $71     ; Paleta 0, Prioridade 3, Página 1, H-Flip ($40)
+
+
 ; =============================================================================
 ; DEFINIÇÕES DE ESTRUTURAS DE DADOS (WRAM TABLES)
 ; =============================================================================
@@ -214,6 +224,19 @@ CAMERA_SCROLL_LEFT_EDGE  = 80           ; Se o herói recuar abaixo de X=80 na t
     Knockback_Vel_X     .byte   ; Velocidade por frame durante arremesso (ex: +5 ou -5)
 
  
+.endstruct
+
+.struct EnemyBulletStruct
+    Active      .byte   ; 0 = Inativo, 1 = Voando
+    X_Pos       .word   ; Posição X no mundo (canto superior esquerdo do balão)
+    Y_Pos       .byte   ; Posição Y no mundo
+    Speed_X     .byte   ; Velocidade horizontal com sinal (ex: +2 ou -2)
+    Speed_Y     .byte   ; Velocidade vertical com sinal (-1, 0, +1)
+    Life_Timer  .byte   ; Contador regressivo (ex: 64 -> 0) que controla o tamanho (murchar)
+    Hitbox_X1   .word
+    Hitbox_X2   .word
+    Hitbox_Y1   .byte
+    Hitbox_Y2   .byte
 .endstruct
 
 

@@ -14,4 +14,6 @@ target_sources( ${PROJECT_NAME}
     PRIVATE Collision.s
     PRIVATE HUD.s
     PRIVATE Effects.s
-    PRIVATE EnemyAI.s)
+    PRIVATE EnemyAI.s
+    PRIVATE EnemyBullets.s
+    PRIVATE ShooterCrab.s)

@@ -47,6 +47,8 @@
 
 .import Weapon_Data_Table
 
+.import ResetEnemyBullets
+
 
 .segment "RODATA"
 
@@ -244,7 +246,10 @@ HUD_BG3_Tiles:
 
 
         ; --- INICIALIZAÇÃO DOS INIMIGOS MELEE ---
-        jsr InitAllMeleeCrabs
+        JSR InitAllMeleeCrabs
+        
+        JSR ResetEnemyBullets
+
 
 
 

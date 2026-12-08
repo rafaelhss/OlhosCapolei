@@ -8,7 +8,12 @@ MELEECRAB_INC = 1
 ;----- Import ------------------------------------------------------------------
 .import     MoveMeleeCrab
 .import     DrawMeleeCrab
-.import     DrawMeleeHitboxDebug
+.import     UpdateDyingState
+.import     UpdatePreSpawnState
+.import     UpdateSpawningState
+.import     UpdateWalkAnimation
+.import     UpdateMeleeCrabGeometry
+.import     ClampEnemyY
 ;-------------------------------------------------------------------------------
 
 .endif

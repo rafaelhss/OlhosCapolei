@@ -35,6 +35,8 @@
 
 .include "Audio.inc"
 
+.import UpdateAllEnemyBullets
+.import DrawAllEnemyBullets
 
 ;-------------------------------------------------------------------------------
 
@@ -229,7 +231,8 @@ NaoRespawn:
         ldy #.loword(WeaponE)
         jsr UpdateProjectiles
 
-        jsr UpdateAllBullets
+        JSR UpdateAllBullets
+        jsr UpdateAllEnemyBullets
 
         ; 3. FILTRO DE COLISÕES & REGRAS DE GAMEPLAY
         JSR UpdateAllCollisions
@@ -244,7 +247,9 @@ NaoRespawn:
         jsr DrawAllBullets
 
         ; Ordena e desenha Herói (+ arma equipada) + Inimigos por profundidade Y (Y-Sorting 2.5D)
-        jsr DrawAllActorsSorted
+        JSR DrawAllActorsSorted
+        
+        jsr DrawAllEnemyBullets
 
         ; Desenha apenas as armas no chão ou arremessadas (pula a arma equipada pelo herói)
         ldy #.loword(WeaponA)
@@ -405,4 +410,7 @@ Mosaic_Timer: .res 1                    ; Divisor de velocidade (frames entre ca
 Mosaic_Level: .res 1                    ; Nível atual do mosaico (0 a 15)
 .export Mosaic_Level
 
-
+EnemyBullet1:    .tag EnemyBulletStruct
+EnemyBullet2:    .tag EnemyBulletStruct
+.export EnemyBullet1
+.export EnemyBullet2

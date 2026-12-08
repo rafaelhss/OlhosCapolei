@@ -22,6 +22,7 @@
 .import     HUD_Dirty_Flag
 .import     Mosaic_Level
 .import     Enemy_AI_Pool
+.import     EnemyBullet1, EnemyBullet2
 
 
 ;----- Includes ----------------------------------------------------------------
@@ -65,6 +66,8 @@ BULLET_POOL_COUNT = 2
 
         ; 1. Limites da rua para o Herói
         jsr ApplyEdgeCollisions
+
+        jsr CheckEnemyBulletsVsHero
 
         ; 2. Loop sobre todos os inimigos ativos
         ldx #0
@@ -804,5 +807,196 @@ BULLET_POOL_COUNT = 2
 @SetMegaKnockLeft:
         lda #<(-6)
         sta a:MeleeCrabStruct::Knockback_Vel_X, y
+        rts
+.endproc
+
+; =============================================================================
+;   CheckEnemyBulletsVsHero
+;   Verifica colisão AABB dos balões inimigos contra BigHero e aplica knockback
+; =============================================================================
+.proc CheckEnemyBulletsVsHero
+        lda BigHero + BigHeroStruct::State
+        cmp #STATE_DYING
+        beq @DoneAll
+        cmp #STATE_DEAD
+        beq @DoneAll
+
+        lda BigHero + BigHeroStruct::HurtTimer
+        bne @DoneAll
+
+        lda BigHero + BigHeroStruct::Hurtbox_Active
+        beq @DoneAll
+
+        ldx #.loword(EnemyBullet1)
+        jsr @CheckSingleBalloon
+
+        ; Se o primeiro balão já acertou, BigHero ganhou HurtTimer != 0; não toma hit duplo
+        lda BigHero + BigHeroStruct::HurtTimer
+        bne @DoneAll
+
+        ldx #.loword(EnemyBullet2)
+        jsr @CheckSingleBalloon
+
+@DoneAll:
+        rts
+
+@CheckSingleBalloon:
+        lda a:EnemyBulletStruct::Active, x
+        BNE @IsActive
+        rts
+
+@IsActive:
+
+        ; Checagem de profundidade 2.5D (linha dos pés):
+        ; O balão foi lançado em (Shooter.Y + 12), então a linha de profundidade dele é (Hitbox_Y1 - 12)
+        sep #$20
+        .a8
+        lda a:EnemyBulletStruct::Y_Pos, x
+        sec
+        sbc #12                         ; Converte altura da mão para linha do chão
+        sec
+        sbc BigHero + BigHeroStruct::Y_Pos
+        bpl @AbsDepthY
+        eor #$FF
+        inc a
+@AbsDepthY:
+        cmp #16                         ; Tolerância de profundidade: 16px para cima ou para baixo
+        bcc @CheckAABB
+        rts
+
+@CheckAABB:
+        rep #$20
+        .a16
+
+
+        ; Eixo X (16-bit)
+        lda a:EnemyBulletStruct::Hitbox_X2, x
+        sta z:DP_TEMP_00
+        lda BigHero + BigHeroStruct::Hurtbox_X1
+        cmp z:DP_TEMP_00
+        BCC @CheckX2
+        jmp @Miss16
+
+@CheckX2:
+        rep #$20
+        .a16
+
+        lda a:EnemyBulletStruct::Hitbox_X1, x
+        sta z:DP_TEMP_00
+        lda BigHero + BigHeroStruct::Hurtbox_X2
+        cmp z:DP_TEMP_00
+        BEQ @ForceMissX
+        bcs @CheckY1
+@ForceMissX:
+        JMP @Miss16
+
+@CheckY1:
+        ; Eixo Y (8-bit com máscara)
+        lda a:EnemyBulletStruct::Hitbox_Y2, x
+        and #$00FF
+        sta z:DP_TEMP_00
+        lda BigHero + BigHeroStruct::Hurtbox_Y1
+        and #$00FF
+        cmp z:DP_TEMP_00
+        bcc @CheckY2
+        jmp @Miss16                     ; Hurtbox_Y1 >= Hitbox_Y2 -> balão acima da cabeça
+
+@CheckY2:
+        lda a:EnemyBulletStruct::Hitbox_Y1, x
+        and #$00FF
+        sta z:DP_TEMP_00
+        lda BigHero + BigHeroStruct::Hurtbox_Y2
+        and #$00FF
+        cmp z:DP_TEMP_00
+        beq @ForceMissY
+        bcs @HitConfirmed               ; Hurtbox_Y2 > Hitbox_Y1 -> COLIDIU!
+@ForceMissY:
+        jmp @Miss16
+
+@HitConfirmed:
+        ; --- IMPACTO CONFIRMADO! ---
+        sep #$20
+        .a8
+        lda #ENEMY_BULLET_INACTIVE
+        sta a:EnemyBulletStruct::Active, x
+
+        lda #SFX_TOING
+        jsr PlaySFX
+
+        stz BigHero + BigHeroStruct::Hurtbox_Active
+
+        lda BigHero + BigHeroStruct::HP
+        sec
+        sbc #1
+        bcs @SaveHP
+        lda #0
+@SaveHP:
+        sta BigHero + BigHeroStruct::HP
+        lda #1
+        sta HUD_Dirty_Flag
+
+        lda BigHero + BigHeroStruct::HP
+        beq @HeroDied
+
+        lda #30
+        sta BigHero + BigHeroStruct::HurtTimer
+        lda #3
+        sta Mosaic_Level
+
+        ; Knockback direcional baseado no Speed_X do balão
+        lda a:EnemyBulletStruct::Speed_X, x
+        bmi @KnockHeroLeft
+
+@KnockHeroRight:
+        rep #$20
+        .a16
+        lda Camera_X
+        clc
+        adc #(SCREEN_RIGHT - 32)
+        sta z:DP_TEMP_00
+        lda BigHero + BigHeroStruct::X_Pos
+        clc
+        adc #10
+        cmp z:DP_TEMP_00
+        bcc @SaveHeroX
+        lda z:DP_TEMP_00
+        bra @SaveHeroX
+
+@KnockHeroLeft:
+        rep #$20
+        .a16
+        lda Camera_X
+        clc
+        adc #SCREEN_LEFT
+        sta z:DP_TEMP_00
+        lda BigHero + BigHeroStruct::X_Pos
+        sec
+        sbc #10
+        bcc @ClampHeroLeft
+        cmp z:DP_TEMP_00
+        bcs @SaveHeroX
+@ClampHeroLeft:
+        lda z:DP_TEMP_00
+
+@SaveHeroX:
+        sta BigHero + BigHeroStruct::X_Pos
+        sep #$20
+        .a8
+        rts
+
+@HeroDied:
+        lda #STATE_DYING
+        sta BigHero + BigHeroStruct::State
+        stz BigHero + BigHeroStruct::HurtTimer
+        stz BigHero + BigHeroStruct::Dying_Timer
+        stz BigHero + BigHeroStruct::Dying_Anim_Frame
+        lda #15
+        sta BigHero + BigHeroStruct::Dying_Anim_Timer
+        rts
+
+@Miss16:
+        sep #$20
+        .a8
+@Miss:
         rts
 .endproc

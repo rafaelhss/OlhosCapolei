@@ -24,6 +24,7 @@
 .import     Camera_X
 .import     WeaponA, WeaponB, WeaponC, WeaponD, WeaponE
 .import DrawDroppedWeapon
+.import     MoveShooterCrab
 
 ;----- Includes ----------------------------------------------------------------
 .include    "GameConstants.inc"
@@ -242,11 +243,23 @@ Sort_Actor_Y:       .res 5              ; 5 valores Y_Pos (8-bit)
         phy
         rep #$20
         .a16
-        lda a:Enemy_AI_Pool, y
+        LDA a:Enemy_AI_Pool, y
+        TAX                             ; X = ponteiro para checar Enemy_Type
         pha                             ; Passa ponteiro da struct via pilha (3,s)
         sep #$20
         .a8
-        jsr MoveMeleeCrab
+        
+        LDA a:MeleeCrabStruct::Enemy_Type, x
+        cmp #ENEMY_TYPE_PENNY
+        beq @CallShooter
+        
+        
+        JSR MoveMeleeCrab
+        bra @AfterMove
+
+@CallShooter:
+        JSR MoveShooterCrab
+@AfterMove:
         pla
         pla
         ply
@@ -353,6 +366,12 @@ Sort_Actor_Y:       .res 5              ; 5 valores Y_Pos (8-bit)
         rts
 
 @ActiveEnemy:
+        ; Atiradores não ocupam papéis de cerco corpo-a-corpo (0..3)
+        lda a:MeleeCrabStruct::Enemy_Type, x
+        cmp #ENEMY_TYPE_PENNY
+        bne @AssignMeleeRole
+        RTS
+@AssignMeleeRole:
         ; Atribui o papel atual (0, 1, 2 ou 3) e incrementa o contador
         lda AI_Role_Counter
         sta a:MeleeCrabStruct::Attack_Sector, x
