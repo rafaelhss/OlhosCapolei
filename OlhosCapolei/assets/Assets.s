@@ -19,7 +19,7 @@
 ;----- Assset Data -------------------------------------------------------------
 .segment "SPRITEDATA"
 SpriteData: .incbin "SpritesBig10.vra"
-VaderData: .incbin "VaderSprites8.vra"
+VaderData: .incbin "VaderSprites9.vra"
 ColorData:  .incbin "SpritesBig8c.pal"
 BackgroundData: .incbin "Background.pal"
 

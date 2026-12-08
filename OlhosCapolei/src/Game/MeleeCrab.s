@@ -1331,155 +1331,175 @@ CheckHurtTimer:
 ; =============================================================================
 ; BANCO DE MATRIZES DE ANIMAÇÃO DO VADERCRAB
 ; =============================================================================
-; =============================================================================
-; BANCO DE MATRIZES DE ANIMAÇÃO DO VADERCRAB
-; =============================================================================
 VaderCrab_Layout:
 .byte 0,  0,EMPTY_TILE,$31, 16,  0,$02,$31, 32,  0,$04,$31, 48,  0,EMPTY_TILE,$31
 .byte 0, 16,WING_SLOT, $71, 16, 16,$22,$31, 32, 16,$24,$31, 48, 16,WING_SLOT, $31
-.byte 0, 32,$40,$31,        16, 32,$42,$31, 32, 32,$44,$31, 48, 32,$46,$31
-.byte 0, 48,$60,$31,        16, 48,$62,$31, 32, 48,$64,$31, 48, 48,$66,$31
+.byte 0, 32,$40,$31,        16, 32,$42,$31, 32, 32,$42,$71, 48, 32,$40,$71
+.byte 0, 48,$60,$31,        16, 48,$62,$31, 32, 48,$62,$71, 48, 48,$60,$71
+
 VaderCrab_Layout_Frame1:
 .byte 0,  0,EMPTY_TILE,$31, 16,  0,$02,$31, 32,  0,$04,$31, 48,  0,EMPTY_TILE,$31
 .byte 0, 16,WING_SLOT, $71, 16, 16,$22,$31, 32, 16,$24,$31, 48, 16,WING_SLOT, $31
-.byte 0, 32,$48,$31,        16, 32,$42,$31, 32, 32,$44,$31, 48, 32,$4E,$31
-.byte 0, 48,$68,$31,        16, 48,$6A,$31, 32, 48,$6C,$31, 48, 48,$6E,$31
+.byte 0, 32,$46,$71,        16, 32,$44,$71, 32, 32,$44,$31, 48, 32,$46,$31
+.byte 0, 48,$66,$71,        16, 48,$64,$71, 32, 48,$64,$31, 48, 48,$66,$31
+
 VaderCrab_Layout_Hurt:
 .byte 0, 10,EMPTY_TILE,$31, 16, 10,$02,$31, 32, 10,$04,$31, 48, 10,EMPTY_TILE,$31
 .byte 0, 22,WING_SLOT, $71, 16, 16,$22,$31, 32, 16,$24,$31, 48, 22,WING_SLOT, $31
-.byte 0, 32,$48,$31,        16, 32,$4A,$31, 32, 32,$4C,$31, 48, 32,$4E,$31
-.byte 0, 48,$68,$31,        16, 48,$6A,$31, 32, 48,$6C,$31, 48, 48,$6E,$31
+.byte 0, 32,$46,$71,        16, 32,$44,$71, 32, 32,$44,$31, 48, 32,$46,$31
+.byte 0, 48,$66,$71,        16, 48,$64,$71, 32, 48,$64,$31, 48, 48,$66,$31
+
 VaderCrab_Layout_FramePreparing0:
 .byte 0,  0,EMPTY_TILE,$31, 16,  0,$02,$31, 32,  0,$04,$31, 48,  0,EMPTY_TILE,$31
 .byte 0, 16,WING_SLOT, $71, 16, 16,$22,$31, 32, 16,$24,$31, 48, 16,WING_SLOT, $31
 .byte 0, 32,$48,$31,        16, 32,$4A,$31, 32, 32,$4C,$31, 48, 32,$4E,$31
 .byte 0, 48,$C0,$31,        16, 48,$C2,$31, 32, 48,$C4,$31, 48, 48,$C6,$31
+
 VaderCrab_Layout_FramePreparing1:
 .byte 0,  0,EMPTY_TILE,$31, 16,  0,$02,$31, 32,  0,$04,$31, 48,  0,EMPTY_TILE,$31
 .byte 0, 16,WING_SLOT, $71, 16, 16,$22,$31, 32, 16,$24,$31, 48, 16,WING_SLOT, $31
 .byte 0, 32,$A0,$31,        16, 32,$A2,$31, 32, 32,$A4,$31, 48, 32,$A6,$31
 .byte 0, 48,$C0,$31,        16, 48,$C2,$31, 32, 48,$C4,$31, 48, 48,$C6,$31
+
 VaderCrab_Layout_FramePreparing2:
 .byte 0,  0,EMPTY_TILE,$31, 16,  0,$02,$31, 32,  0,$04,$31, 48,  0,EMPTY_TILE,$31
 .byte 0, 16,$80,$31,        16, 16,$22,$31, 32, 16,$24,$31, 48, 16,WING_SLOT, $31
 .byte 0, 32,$A0,$31,        16, 32,$A2,$31, 32, 32,$A4,$31, 48, 32,$A6,$31
 .byte 0, 48,$C0,$31,        16, 48,$C2,$31, 32, 48,$C4,$31, 48, 48,$C6,$31
+
 VaderCrab_Layout_FrameAttacking0:
 .byte 0,  0,EMPTY_TILE,$31, 16,  0,$0A,$31, 32,  0,$0C,$31, 48,  0,EMPTY_TILE,$31
 .byte 0, 16,$80,$31,        16, 16,$2A,$31, 32, 16,$2C,$31, 48, 16,WING_SLOT, $31
 .byte 0, 32,$A0,$31,        16, 32,$A2,$31, 32, 32,$A4,$31, 48, 32,$A6,$31
 .byte 0, 48,$C0,$31,        16, 48,$C2,$31, 32, 48,$C4,$31, 48, 48,$C6,$31
+
 VaderCrab_Layout_FrameAttacking1:
 .byte 0,  0,EMPTY_TILE,$31, 16,  0,$0A,$31, 32,  0,$0C,$31, 48,  0,EMPTY_TILE,$31
 .byte 0, 16,WING_SLOT, $71, 16, 16,$2A,$31, 32, 16,$2C,$31, 48, 16,$8E,$31
 .byte 0, 32,$A8,$31,        16, 32,$AA,$31, 32, 32,$AC,$31, 48, 32,$AE,$31
 .byte 0, 48,$C8,$31,        16, 48,$CA,$31, 32, 48,$CC,$31, 48, 48,$CE,$31
+
 VaderCrab_Layout_Dying0:
 .byte 0,  0,EMPTY_TILE,$31, 16,  0,$EE,$31, 32,  0,$EE,$31, 48,  0,EMPTY_TILE,$31
 .byte 0, 16,EMPTY_TILE,$31, 16, 16,$EE,$31, 32, 16,$EE,$31, 48, 16,EMPTY_TILE,$31
 .byte 0, 32,$EE,$31,        16, 32,$EE,$31, 32, 32,$EE,$31, 48, 32,$EE,$31
 .byte 0, 48,$EE,$31,        16, 48,$EE,$31, 32, 48,$EE,$31, 48, 48,$EE,$31
+
 VaderCrab_Layout_Dying1:
 .byte 3,  2,EMPTY_TILE,$31, 14,  2,$EE,$31, 30,  1,$EE,$31, 47,  0,EMPTY_TILE,$31
 .byte 1, 14,EMPTY_TILE,$31, 18, 14,$EE,$31, 34, 18,$EE,$31, 50, 16,EMPTY_TILE,$31
 .byte 2, 30,$EE,$31,        17, 30,$EE,$31, 31, 30,$EE,$31, 49, 32,$EE,$31
 .byte 3, 46,$EE,$31,        15, 47,$EE,$31, 33, 50,$EE,$31, 47, 48,$EE,$31
+
 VaderCrab_Layout_Spawning0:
 .byte 0,  0,EMPTY_TILE,$31, 16,  0,$0A,$31, 32,  0,$0C,$31, 48,  0,EMPTY_TILE,$31
 .byte 0, 16,$80,$31,        16, 16,$2A,$31, 32, 16,$2C,$31, 48, 16,EMPTY_TILE,$31
 .byte 0, 32,$A0,$31,        16, 32,$A2,$31, 32, 32,$A4,$31, 48, 32,$A6,$31
 .byte 0, 48,$C0,$31,        16, 48,$C2,$31, 32, 48,$C4,$31, 48, 48,$C6,$31
+
 VaderCrab_Layout_Spawning1:
 .byte 0,  0,EMPTY_TILE,$31, 16,  0,$0A,$31, 32,  0,$0C,$31, 48,  0,EMPTY_TILE,$31
 .byte 0, 16,EMPTY_TILE,$31, 16, 16,$2A,$31, 32, 16,$2C,$31, 48, 16,$8E,$31
 .byte 0, 32,$A8,$31,        16, 32,$AA,$31, 32, 32,$AC,$31, 48, 32,$AE,$31
 .byte 0, 48,$C8,$31,        16, 48,$CA,$31, 32, 48,$CC,$31, 48, 48,$CE,$31
+
 VaderCrab_Layout_PreSpawning0:
 .byte 3,  2,EMPTY_TILE,$31, 14,  2,EMPTY_TILE,$31, 30,  1,EMPTY_TILE,$31, 47,  0,EMPTY_TILE,$31
 .byte 1, 14,EMPTY_TILE,$31, 18, 14,EMPTY_TILE,$31, 34, 18,EMPTY_TILE,$31, 50, 16,EMPTY_TILE,$31
 .byte 2, 30,EMPTY_TILE,$31, 17, 30,EMPTY_TILE,$31, 31, 30,EMPTY_TILE,$31, 49, 32,EMPTY_TILE,$31
 .byte 0, 48,$8C,$31,        16, 48,$00,$71,        32, 48,$8C,$F1,        48, 48,EMPTY_TILE,$71
+
 VaderCrab_Layout_PreSpawning1:
 .byte 3,  2,EMPTY_TILE,$31, 14,  2,EMPTY_TILE,$31, 30,  1,EMPTY_TILE,$31, 47,  0,EMPTY_TILE,$31
 .byte 1, 14,EMPTY_TILE,$31, 18, 14,EMPTY_TILE,$31, 34, 18,EMPTY_TILE,$31, 50, 16,EMPTY_TILE,$31
 .byte 2, 30,EMPTY_TILE,$31, 17, 30,EMPTY_TILE,$31, 31, 30,EMPTY_TILE,$31, 49, 32,EMPTY_TILE,$31
 .byte 0, 48,$8C,$31,        16, 48,$00,$31,        32, 48,$8C,$F1,        48, 48,EMPTY_TILE,$71
-
-
 ; =============================================================================
 ; BANCO DE MATRIZES DE ANIMAÇÃO DO DengueCRAB
 ; =============================================================================
 DengueCrab_Layout:
 .byte 30, 18,$EA,$31,          46, 18,$EC,$31, 16,  0,$06,$31, 30,  0,$08,$31
 .byte 0, 16,WING_SLOT,$71,     16, 16,$26,$31, 32, 16,$28,$31, 48, 16,WING_SLOT,$31
-.byte 0, 32,$40,$31,           16, 32,$42,$31, 32, 32,$44,$31, 48, 32,$46,$31
-.byte 0, 48,$60,$31,           16, 48,$62,$31, 32, 48,$64,$31, 48, 48,$66,$31
+.byte 0, 32,$40,$31,           16, 32,$42,$31, 32, 32,$42,$71, 48, 32,$40,$71
+.byte 0, 48,$60,$31,           16, 48,$62,$31, 32, 48,$62,$71, 48, 48,$60,$71
+
 DengueCrab_Layout_Frame1:
 .byte 30, 18,$EA,$31,          46, 18,$EC,$31, 16,  0,$06,$31, 30,  0,$08,$31
 .byte 0, 16,WING_SLOT,$71,     16, 16,$26,$31, 32, 16,$28,$31, 48, 16,WING_SLOT,$31
-.byte 0, 32,$48,$31,           16, 32,$42,$31, 32, 32,$44,$31, 48, 32,$4E,$31
-.byte 0, 48,$68,$31,           16, 48,$6A,$31, 32, 48,$6C,$31, 48, 48,$6E,$31
+.byte 0, 32,$46,$71,           16, 32,$44,$71, 32, 32,$44,$31, 48, 32,$46,$31
+.byte 0, 48,$66,$71,           16, 48,$64,$71, 32, 48,$64,$31, 48, 48,$66,$31
+
 DengueCrab_Layout_Hurt:
 .byte 30, 26,$EA,$31,          46, 26,$EC,$31, 16,  8,$06,$31, 30,  8,$08,$31
 .byte 0, 24,WING_SLOT,$71,     16, 24,$26,$31, 32, 24,$28,$31, 48, 24,WING_SLOT,$31
-.byte 0, 32,$48,$31,           16, 32,$4A,$31, 32, 32,$4C,$31, 48, 32,$4E,$31
-.byte 0, 48,$68,$31,           16, 48,$6A,$31, 32, 48,$6C,$31, 48, 48,$6E,$31
+.byte 0, 32,$46,$71,           16, 32,$44,$71, 32, 32,$44,$31, 48, 32,$46,$31
+.byte 0, 48,$66,$71,           16, 48,$64,$71, 32, 48,$64,$31, 48, 48,$66,$31
+
 DengueCrab_Layout_FramePreparing0:
 .byte 27, 18,$EA,$31,          43, 18,$EC,$31, 13,  0,$06,$31, 27,  0,$08,$31
 .byte <(-3), 16,WING_SLOT,$71, 13, 16,$26,$31, 29, 16,$28,$31, 45, 16,WING_SLOT,$31
-.byte 0, 32,$40,$31,           16, 32,$42,$31, 32, 32,$44,$31, 48, 32,$46,$31
-.byte 0, 48,$60,$31,           16, 48,$62,$31, 32, 48,$64,$31, 48, 48,$66,$31
+.byte 0, 32,$40,$31,           16, 32,$42,$31, 32, 32,$42,$71, 48, 32,$40,$71
+.byte 0, 48,$60,$31,           16, 48,$62,$31, 32, 48,$62,$71, 48, 48,$60,$71
+
 DengueCrab_Layout_FramePreparing1:
 .byte 30, 18,$EA,$31,          46, 18,$EC,$31, 16,  0,$06,$31, 30,  0,$08,$31
 .byte 0, 16,WING_SLOT,$71,     16, 16,$26,$31, 32, 16,$28,$31, 48, 16,WING_SLOT,$31
-.byte 0, 32,$40,$31,           16, 32,$42,$31, 32, 32,$44,$31, 48, 32,$46,$31
-.byte 0, 48,$60,$31,           16, 48,$62,$31, 32, 48,$64,$31, 48, 48,$66,$31
+.byte 0, 32,$40,$31,           16, 32,$42,$31, 32, 32,$42,$71, 48, 32,$40,$71
+.byte 0, 48,$60,$31,           16, 48,$62,$31, 32, 48,$62,$71, 48, 48,$60,$71
+
 DengueCrab_Layout_FramePreparing2:
 .byte 24, 18,$EA,$31,          40, 18,$EC,$31, 10,  0,$06,$31, 24,  0,$08,$31
 .byte <(-6), 16,WING_SLOT,$71, 10, 16,$26,$31, 26, 16,$28,$31, 42, 16,WING_SLOT,$31
-.byte 0, 32,$40,$31,           16, 32,$42,$31, 32, 32,$44,$31, 48, 32,$46,$31
-.byte 0, 48,$60,$31,           16, 48,$62,$31, 32, 48,$64,$31, 48, 48,$66,$31
+.byte 0, 32,$40,$31,           16, 32,$42,$31, 32, 32,$42,$71, 48, 32,$40,$71
+.byte 0, 48,$60,$31,           16, 48,$62,$31, 32, 48,$62,$71, 48, 48,$60,$71
+
 DengueCrab_Layout_FrameAttacking0:
 .byte 33, 18,$EA,$31,          49, 18,$EC,$31, 19,  0,$06,$31, 33,  0,$08,$31
 .byte 3, 16,WING_SLOT,$71,     19, 16,$26,$31, 35, 16,$28,$31, 51, 16,WING_SLOT,$31
-.byte 0, 32,$40,$31,           16, 32,$42,$31, 32, 32,$44,$31, 48, 32,$46,$31
-.byte 0, 48,$60,$31,           16, 48,$62,$31, 32, 48,$64,$31, 48, 48,$66,$31
+.byte 0, 32,$40,$31,           16, 32,$42,$31, 32, 32,$42,$71, 48, 32,$40,$71
+.byte 0, 48,$60,$31,           16, 48,$62,$31, 32, 48,$62,$71, 48, 48,$60,$71
+
 DengueCrab_Layout_FrameAttacking1:
 .byte 36, 18,$EA,$31,          52, 18,$EC,$31, 19,  0,$06,$31, 33,  0,$08,$31
 .byte 3, 16,WING_SLOT,$71,     19, 16,$26,$31, 35, 16,$28,$31, 51, 16,WING_SLOT,$31
-.byte 0, 32,$40,$31,           16, 32,$42,$31, 32, 32,$44,$31, 48, 32,$46,$31
-.byte 0, 48,$60,$31,           16, 48,$62,$31, 32, 48,$64,$31, 48, 48,$66,$31
+.byte 0, 32,$40,$31,           16, 32,$42,$31, 32, 32,$42,$71, 48, 32,$40,$71
+.byte 0, 48,$60,$31,           16, 48,$62,$31, 32, 48,$62,$71, 48, 48,$60,$71
+
 DengueCrab_Layout_Dying0:
 .byte 0,  0,EMPTY_TILE,$31,    16,  0,$EE,$31, 32,  0,$EE,$31, 48,  0,EMPTY_TILE,$31
 .byte 0, 16,EMPTY_TILE,$31,    16, 16,$EE,$31, 32, 16,$EE,$31, 48, 16,EMPTY_TILE,$31
 .byte 0, 32,$EE,$31,           16, 32,$EE,$31, 32, 32,$EE,$31, 48, 32,$EE,$31
 .byte 0, 48,$EE,$31,           16, 48,$EE,$31, 32, 48,$EE,$31, 48, 48,$EE,$31
+
 DengueCrab_Layout_Dying1:
 .byte 3,  2,EMPTY_TILE,$31,    14,  2,$EE,$31, 30,  1,$EE,$31, 47,  0,EMPTY_TILE,$31
 .byte 1, 14,EMPTY_TILE,$31,    18, 14,$EE,$31, 34, 18,$EE,$31, 50, 16,EMPTY_TILE,$31
 .byte 2, 30,$EE,$31,           17, 30,$EE,$31, 31, 30,$EE,$31, 49, 32,$EE,$31
 .byte 3, 46,$EE,$31,           15, 47,$EE,$31, 33, 50,$EE,$31, 47, 48,$EE,$31
+
 DengueCrab_Layout_Spawning0:
 .byte 33, 18,$EA,$31,          49, 18,$EC,$31, 19,  0,$06,$31, 33,  0,$08,$31
 .byte 3, 16,EMPTY_TILE,$31,    19, 16,$26,$31, 35, 16,$28,$31, 51, 16,EMPTY_TILE,$31
-.byte 0, 32,$40,$31,           16, 32,$42,$31, 32, 32,$44,$31, 48, 32,$46,$31
-.byte 0, 48,$60,$31,           16, 48,$62,$31, 32, 48,$64,$31, 48, 48,$66,$31
+.byte 0, 32,$40,$31,           16, 32,$42,$31, 32, 32,$42,$71, 48, 32,$40,$71
+.byte 0, 48,$60,$31,           16, 48,$62,$31, 32, 48,$62,$71, 48, 48,$60,$71
+
 DengueCrab_Layout_Spawning1:
 .byte 36, 18,$EA,$31,          52, 18,$EC,$31, 19,  0,$06,$31, 33,  0,$08,$31
 .byte 3, 16,EMPTY_TILE,$31,    19, 16,$26,$31, 35, 16,$28,$31, 51, 16,EMPTY_TILE,$31
-.byte 0, 32,$40,$31,           16, 32,$42,$31, 32, 32,$44,$31, 48, 32,$46,$31
-.byte 0, 48,$60,$31,           16, 48,$62,$31, 32, 48,$64,$31, 48, 48,$66,$31
+.byte 0, 32,$40,$31,           16, 32,$42,$31, 32, 32,$42,$71, 48, 32,$40,$71
+.byte 0, 48,$60,$31,           16, 48,$62,$31, 32, 48,$62,$71, 48, 48,$60,$71
+
 DengueCrab_Layout_PreSpawning0:
 .byte 3,  2,EMPTY_TILE,$31,    14,  2,EMPTY_TILE,$31, 30,  1,EMPTY_TILE,$31, 47,  0,EMPTY_TILE,$31
 .byte 1, 14,EMPTY_TILE,$31,    18, 14,EMPTY_TILE,$31, 34, 18,EMPTY_TILE,$31, 50, 16,EMPTY_TILE,$31
 .byte 2, 30,EMPTY_TILE,$31,    17, 30,EMPTY_TILE,$31, 31, 30,EMPTY_TILE,$31, 49, 32,EMPTY_TILE,$31
 .byte 0, 48,$8C,$31,           16, 48,$00,$71,        32, 48,$8C,$F1,        48, 48,EMPTY_TILE,$71
+
 DengueCrab_Layout_PreSpawning1:
 .byte 3,  2,EMPTY_TILE,$31,    14,  2,EMPTY_TILE,$31, 30,  1,EMPTY_TILE,$31, 47,  0,EMPTY_TILE,$31
 .byte 1, 14,EMPTY_TILE,$31,    18, 14,EMPTY_TILE,$31, 34, 18,EMPTY_TILE,$31, 50, 16,EMPTY_TILE,$31
 .byte 2, 30,EMPTY_TILE,$31,    17, 30,EMPTY_TILE,$31, 31, 30,EMPTY_TILE,$31, 49, 32,EMPTY_TILE,$31
 .byte 0, 48,$8C,$31,           16, 48,$00,$31,        32, 48,$8C,$F1,        48, 48,EMPTY_TILE,$71
-
 
 ; =============================================================================
 ; BANCO DE MATRIZES DE ANIMAÇÃO DO RapaCRAB
@@ -1487,112 +1507,130 @@ DengueCrab_Layout_PreSpawning1:
 RapaNuiCrab_Layout:
 .byte 0,  0,$FF,$31, 16,  0,$E2,$31, 32,  0,$E4,$31, 48,  0,$FF,$31
 .byte 0, 16,$FF,$31, 16, 16,$E6,$31, 32, 16,$E8,$31, 48, 16,$FF,$31
-.byte 0, 32,$40,$31, 16, 32,$42,$31, 32, 32,$44,$31, 48, 32,$46,$31
-.byte 0, 48,$60,$31, 16, 48,$62,$31, 32, 48,$64,$31, 48, 48,$66,$31
+.byte 0, 32,$40,$31, 16, 32,$42,$31, 32, 32,$42,$71, 48, 32,$40,$71
+.byte 0, 48,$60,$31, 16, 48,$62,$31, 32, 48,$62,$71, 48, 48,$60,$71
+
 RapaNuiCrab_Layout_Frame1:
 .byte 0,  0,$FF,$31, 16,  0,$E2,$31, 32,  0,$E4,$31, 48,  0,$FF,$31
 .byte 0, 16,$FF,$31, 16, 16,$E6,$31, 32, 16,$E8,$31, 48, 16,$FF,$31
-.byte 0, 32,$48,$31, 16, 32,$42,$31, 32, 32,$44,$31, 48, 32,$4E,$31
-.byte 0, 48,$68,$31, 16, 48,$6A,$31, 32, 48,$6C,$31, 48, 48,$6E,$31
+.byte 0, 32,$46,$71, 16, 32,$44,$71, 32, 32,$44,$31, 48, 32,$46,$31
+.byte 0, 48,$66,$71, 16, 48,$64,$71, 32, 48,$64,$31, 48, 48,$66,$31
+
 RapaNuiCrab_Layout_Hurt:
 .byte 0,  0,$FF,$31, 16,  8,$E2,$31, 32,  8,$E4,$31, 48,  0,$FF,$31
 .byte 0, 16,$FF,$31, 16, 16,$E6,$31, 32, 16,$E8,$31, 48, 16,$FF,$31
-.byte 0, 32,$40,$31, 16, 32,$42,$31, 32, 32,$44,$31, 48, 32,$46,$31
-.byte 0, 48,$60,$31, 16, 48,$62,$31, 32, 48,$64,$31, 48, 48,$66,$31
+.byte 0, 32,$46,$71, 16, 32,$44,$71, 32, 32,$44,$31, 48, 32,$46,$31
+.byte 0, 48,$66,$71, 16, 48,$64,$71, 32, 48,$64,$31, 48, 48,$66,$31
 RapaNuiCrab_Layout_FramePreparing0:
 .byte 0,  0,$FF,$31, 16,  0,$E2,$31, 32,  0,$E4,$31, 48,  0,$FF,$31
 .byte 0, 16,$FF,$31, 16, 16,$E6,$31, 32, 16,$E8,$31, 48, 16,$FF,$31
-.byte 0, 32,$40,$31, 16, 32,$42,$31, 32, 32,$44,$31, 48, 32,$46,$31
-.byte 0, 48,$60,$31, 16, 48,$62,$31, 32, 48,$64,$31, 48, 48,$66,$31
+.byte 0, 32,$40,$31, 16, 32,$42,$31, 32, 32,$42,$71, 48, 32,$40,$71
+.byte 0, 48,$60,$31, 16, 48,$62,$31, 32, 48,$62,$71, 48, 48,$60,$71
+
 RapaNuiCrab_Layout_FramePreparing1:
 .byte 0,  0,$FF,$31, 16,  0,$E2,$31, 32,  0,$E4,$31, 48,  0,$FF,$31
 .byte 0, 16,$FF,$31, 16, 16,$E6,$31, 32, 16,$E8,$31, 48, 16,$FF,$31
-.byte 0, 32,$40,$31, 16, 32,$42,$31, 32, 32,$44,$31, 48, 32,$46,$31
-.byte 0, 48,$60,$31, 16, 48,$62,$31, 32, 48,$64,$31, 48, 48,$66,$31
+.byte 0, 32,$40,$31, 16, 32,$42,$31, 32, 32,$42,$71, 48, 32,$40,$71
+.byte 0, 48,$60,$31, 16, 48,$62,$31, 32, 48,$62,$71, 48, 48,$60,$71
+
 RapaNuiCrab_Layout_FramePreparing2:
 .byte 0,  0,$FF,$31, 16,  0,$E2,$31, 32,  0,$E4,$31, 48,  0,$FF,$31
 .byte 0, 16,$FF,$31, 16, 16,$E6,$31, 32, 16,$E8,$31, 48, 16,$FF,$31
-.byte 0, 32,$40,$31, 16, 32,$42,$31, 32, 32,$44,$31, 48, 32,$46,$31
-.byte 0, 48,$60,$31, 16, 48,$62,$31, 32, 48,$64,$31, 48, 48,$66,$31
+.byte 0, 32,$40,$31, 16, 32,$42,$31, 32, 32,$42,$71, 48, 32,$40,$71
+.byte 0, 48,$60,$31, 16, 48,$62,$31, 32, 48,$62,$71, 48, 48,$60,$71
+
 RapaNuiCrab_Layout_FrameAttacking0:
 .byte 0,  0,$FF,$31, 16,  0,$86,$31, 32,  0,$88,$31, 48,  0,$FF,$31
 .byte 0, 16,$FF,$31, 16, 16,$82,$31, 32, 16,$84,$31, 48, 16,$FF,$31
-.byte 0, 32,$40,$31, 16, 32,$42,$31, 32, 32,$44,$31, 48, 32,$46,$31
-.byte 0, 48,$60,$31, 16, 48,$62,$31, 32, 48,$64,$31, 48, 48,$66,$31
+.byte 0, 32,$40,$31, 16, 32,$42,$31, 32, 32,$42,$71, 48, 32,$40,$71
+.byte 0, 48,$60,$31, 16, 48,$62,$31, 32, 48,$62,$71, 48, 48,$60,$71
+
 RapaNuiCrab_Layout_FrameAttacking1:
 .byte 0,  0,$FF,$31, 16,  0,$86,$31, 32,  0,$88,$31, 48,  0,$FF,$31
 .byte 0, 16,$FF,$31, 16, 16,$82,$31, 32, 16,$84,$31, 48, 16,$FF,$31
-.byte 0, 32,$40,$31, 16, 32,$42,$31, 32, 32,$44,$31, 48, 32,$46,$31
-.byte 0, 48,$60,$31, 16, 48,$62,$31, 32, 48,$64,$31, 48, 48,$66,$31
+.byte 0, 32,$40,$31, 16, 32,$42,$31, 32, 32,$42,$71, 48, 32,$40,$71
+.byte 0, 48,$60,$31, 16, 48,$62,$31, 32, 48,$62,$71, 48, 48,$60,$71
+
 RapaNuiCrab_Layout_Dying0:
 .byte 0,  0,$FF,$31, 16,  0,$EE,$31, 32,  0,$EE,$31, 48,  0,$FF,$31
 .byte 0, 16,$FF,$31, 16, 16,$EE,$31, 32, 16,$EE,$31, 48, 16,$FF,$31
 .byte 0, 32,$EE,$31, 16, 32,$EE,$31, 32, 32,$EE,$31, 48, 32,$EE,$31
 .byte 0, 48,$EE,$31, 16, 48,$EE,$31, 32, 48,$EE,$31, 48, 48,$EE,$31
+
 RapaNuiCrab_Layout_Dying1:
 .byte 3,  2,$FF,$31, 14,  2,$EE,$31, 30,  1,$EE,$31, 47,  0,$FF,$31
 .byte 1, 14,$FF,$31, 18, 14,$EE,$31, 34, 18,$EE,$31, 50, 16,$FF,$31
 .byte 2, 30,$EE,$31, 17, 30,$EE,$31, 31, 30,$EE,$31, 49, 32,$EE,$31
 .byte 3, 46,$EE,$31, 15, 47,$EE,$31, 33, 50,$EE,$31, 47, 48,$EE,$31
+
 RapaNuiCrab_Layout_Spawning0:
 .byte 0,  0,$FF,$31, 16,  0,$86,$31, 32,  0,$88,$31, 48,  0,$FF,$31
 .byte 0, 16,$FF,$31, 16, 16,$82,$31, 32, 16,$84,$31, 48, 16,$FF,$31
-.byte 0, 32,$40,$31, 16, 32,$42,$31, 32, 32,$44,$31, 48, 32,$46,$31
-.byte 0, 48,$60,$31, 16, 48,$62,$31, 32, 48,$64,$31, 48, 48,$66,$31
+.byte 0, 32,$40,$31, 16, 32,$42,$31, 32, 32,$42,$71, 48, 32,$40,$71
+.byte 0, 48,$60,$31, 16, 48,$62,$31, 32, 48,$62,$71, 48, 48,$60,$71
+
 RapaNuiCrab_Layout_Spawning1:
 .byte 0,  0,$FF,$31, 16,  0,$86,$31, 32,  0,$88,$31, 48,  0,$FF,$31
 .byte 0, 16,$FF,$31, 16, 16,$82,$31, 32, 16,$84,$31, 48, 16,$FF,$31
-.byte 0, 32,$40,$31, 16, 32,$42,$31, 32, 32,$44,$31, 48, 32,$46,$31
-.byte 0, 48,$60,$31, 16, 48,$62,$31, 32, 48,$64,$31, 48, 48,$66,$31
+.byte 0, 32,$40,$31, 16, 32,$42,$31, 32, 32,$42,$71, 48, 32,$40,$71
+.byte 0, 48,$60,$31, 16, 48,$62,$31, 32, 48,$62,$71, 48, 48,$60,$71
+
 RapaNuiCrab_Layout_PreSpawning0:
 .byte 3,  2,$FF,$31, 14,  2,$FF,$31, 30,  1,$FF,$31, 47,  0,$FF,$31
 .byte 1, 14,$FF,$31, 18, 14,$FF,$31, 34, 18,$FF,$31, 50, 16,$FF,$31
 .byte 2, 30,$FF,$31, 17, 30,$FF,$31, 31, 30,$FF,$31, 49, 32,$FF,$31
 .byte 0, 48,$8C,$31, 16, 48,$00,$71, 32, 48,$8C,$F1, 48, 48,$FF,$71
+
 RapaNuiCrab_Layout_PreSpawning1:
 .byte 3,  2,$FF,$31, 14,  2,$FF,$31, 30,  1,$FF,$31, 47,  0,$FF,$31
 .byte 1, 14,$FF,$31, 18, 14,$FF,$31, 34, 18,$FF,$31, 50, 16,$FF,$31
 .byte 2, 30,$FF,$31, 17, 30,$FF,$31, 31, 30,$FF,$31, 49, 32,$FF,$31
 .byte 0, 48,$8C,$31, 16, 48,$00,$31, 32, 48,$8C,$F1, 48, 48,$FF,$71
 
+; =============================================================================
+; BANCO DE MATRIZES EXCLUSIVAS DO PennyCRAB (CABEÇA $48/$4A/$68/$6A + BALÃO)
+; =============================================================================
+PennyCrab_Layout:
+.byte 0,  0,$FF,$31, 16,  0,$48,$31, 32,  0,$4A,$31, 48,  0,$FF,$31
+.byte 0, 16,$FF,$31, 16, 16,$68,$31, 32, 16,$6A,$31, 48, 16,$FF,$31
+.byte 0, 32,$40,$31, 16, 32,$42,$31, 32, 32,$42,$71, 48, 32,$40,$71
+.byte 0, 48,$60,$31, 16, 48,$62,$31, 32, 48,$62,$71, 48, 48,$60,$71
 
-; =============================================================================
-; BANCO DE MATRIZES EXCLUSIVAS DO PennyCRAB (BALÃO INFLANDO)
-; =============================================================================
+PennyCrab_Layout_Frame1:
+.byte 0,  0,$FF,$31, 16,  0,$48,$31, 32,  0,$4A,$31, 48,  0,$FF,$31
+.byte 0, 16,$FF,$31, 16, 16,$68,$31, 32, 16,$6A,$31, 48, 16,$FF,$31
+.byte 0, 32,$46,$71, 16, 32,$44,$71, 32, 32,$44,$31, 48, 32,$46,$31
+.byte 0, 48,$66,$71, 16, 48,$64,$71, 32, 48,$64,$31, 48, 48,$66,$31
+
+PennyCrab_Layout_Hurt:
+.byte 0,  0,$FF,$31, 16,  8,$48,$31, 32,  8,$4A,$31, 48,  0,$FF,$31
+.byte 0, 16,$FF,$31, 16, 16,$68,$31, 32, 16,$6A,$31, 48, 16,$FF,$31
+.byte 0, 32,$46,$71, 16, 32,$44,$71, 32, 32,$44,$31, 48, 32,$46,$31
+.byte 0, 48,$66,$71, 16, 48,$64,$71, 32, 48,$64,$31, 48, 48,$66,$31
+
 PennyCrab_Layout_FramePreparing0:
-; Linha 0: Balão topo-esq e topo-dir bem próximos (sobrepostos -> ~20x20)
-.byte 46, 18,BALLOON_TILE_TOP,BALLOON_ATTR_LEFT,  16,  0,$E2,$31, 32,  0,$E4,$31, 50, 18,BALLOON_TILE_TOP,BALLOON_ATTR_RIGHT
-; Linha 1: Balão baixo-esq e baixo-dir próximos
-.byte 46, 22,BALLOON_TILE_BOT,BALLOON_ATTR_LEFT,  16, 16,$E6,$31, 32, 16,$E8,$31, 50, 22,BALLOON_TILE_BOT,BALLOON_ATTR_RIGHT
-; Linhas 2 e 3: Corpo padrão do caranguejo
-.byte 0, 32,$40,$31, 16, 32,$42,$31, 32, 32,$44,$31, 48, 32,$46,$31
-.byte 0, 48,$60,$31, 16, 48,$62,$31, 32, 48,$64,$31, 48, 48,$66,$31
+.byte 46, 18,BALLOON_TILE_TOP,BALLOON_ATTR_LEFT,  16,  0,$48,$31, 32,  0,$4A,$31, 50, 18,BALLOON_TILE_TOP,BALLOON_ATTR_RIGHT
+.byte 46, 22,BALLOON_TILE_BOT,BALLOON_ATTR_LEFT,  16, 16,$68,$31, 32, 16,$6A,$31, 50, 22,BALLOON_TILE_BOT,BALLOON_ATTR_RIGHT
+.byte 0, 32,$40,$31, 16, 32,$42,$31, 32, 32,$42,$71, 48, 32,$40,$71
+.byte 0, 48,$60,$31, 16, 48,$62,$31, 32, 48,$62,$71, 48, 48,$60,$71
 
 PennyCrab_Layout_FramePreparing1:
-; Linha 0: Balão expandindo (~26x26)
-.byte 45, 15,BALLOON_TILE_TOP,BALLOON_ATTR_LEFT,  16,  0,$E2,$31, 32,  0,$E4,$31, 55, 15,BALLOON_TILE_TOP,BALLOON_ATTR_RIGHT
-; Linha 1: Balão expandindo
-.byte 45, 25,BALLOON_TILE_BOT,BALLOON_ATTR_LEFT,  16, 16,$E6,$31, 32, 16,$E8,$31, 55, 25,BALLOON_TILE_BOT,BALLOON_ATTR_RIGHT
-; Linhas 2 e 3: Corpo padrão
-.byte 0, 32,$40,$31, 16, 32,$42,$31, 32, 32,$44,$31, 48, 32,$46,$31
-.byte 0, 48,$60,$31, 16, 48,$62,$31, 32, 48,$64,$31, 48, 48,$66,$31
+.byte 45, 15,BALLOON_TILE_TOP,BALLOON_ATTR_LEFT,  16,  0,$48,$31, 32,  0,$4A,$31, 55, 15,BALLOON_TILE_TOP,BALLOON_ATTR_RIGHT
+.byte 45, 25,BALLOON_TILE_BOT,BALLOON_ATTR_LEFT,  16, 16,$68,$31, 32, 16,$6A,$31, 55, 25,BALLOON_TILE_BOT,BALLOON_ATTR_RIGHT
+.byte 0, 32,$40,$31, 16, 32,$42,$31, 32, 32,$42,$71, 48, 32,$40,$71
+.byte 0, 48,$60,$31, 16, 48,$62,$31, 32, 48,$62,$71, 48, 48,$60,$71
 
 PennyCrab_Layout_FramePreparing2:
-; Linha 0: Balão cheio 32x32 (44+16 = 60 no X, 12+16 = 28 no Y)
-.byte 44, 12,BALLOON_TILE_TOP,BALLOON_ATTR_LEFT,  16,  0,$E2,$31, 32,  0,$E4,$31, 60, 12,BALLOON_TILE_TOP,BALLOON_ATTR_RIGHT
-; Linha 1: Balão cheio 32x32
-.byte 44, 28,BALLOON_TILE_BOT,BALLOON_ATTR_LEFT,  16, 16,$E6,$31, 32, 16,$E8,$31, 60, 28,BALLOON_TILE_BOT,BALLOON_ATTR_RIGHT
-; Linhas 2 e 3: Corpo padrão
-.byte 0, 32,$40,$31, 16, 32,$42,$31, 32, 32,$44,$31, 48, 32,$46,$31
-.byte 0, 48,$60,$31, 16, 48,$62,$31, 32, 48,$64,$31, 48, 48,$66,$31
+.byte 44, 12,BALLOON_TILE_TOP,BALLOON_ATTR_LEFT,  16,  0,$48,$31, 32,  0,$4A,$31, 60, 12,BALLOON_TILE_TOP,BALLOON_ATTR_RIGHT
+.byte 44, 28,BALLOON_TILE_BOT,BALLOON_ATTR_LEFT,  16, 16,$68,$31, 32, 16,$6A,$31, 60, 28,BALLOON_TILE_BOT,BALLOON_ATTR_RIGHT
+.byte 0, 32,$40,$31, 16, 32,$42,$31, 32, 32,$42,$71, 48, 32,$40,$71
+.byte 0, 48,$60,$31, 16, 48,$62,$31, 32, 48,$62,$71, 48, 48,$60,$71
 
 PennyCrab_Layout_FrameAttacking0:
-; Pose de disparo: cabeça inclinada para frente ($86/$88) e balão vazio ($FF) pois já foi solto!
-.byte 0,  0,$FF,$31, 16,  0,$86,$31, 32,  0,$88,$31, 48,  0,$FF,$31
-.byte 0, 16,$FF,$31, 16, 16,$82,$31, 32, 16,$84,$31, 48, 16,$FF,$31
-.byte 0, 32,$40,$31, 16, 32,$42,$31, 32, 32,$44,$31, 48, 32,$46,$31
-.byte 0, 48,$60,$31, 16, 48,$62,$31, 32, 48,$64,$31, 48, 48,$66,$31
-
+.byte 0,  0,$FF,$31, 16,  0,$48,$31, 32,  0,$4A,$31, 48,  0,$FF,$31
+.byte 0, 16,$FF,$31, 16, 16,$68,$31, 32, 16,$6A,$31, 48, 16,$FF,$31
+.byte 0, 32,$40,$31, 16, 32,$42,$31, 32, 32,$42,$71, 48, 32,$40,$71
+.byte 0, 48,$60,$31, 16, 48,$62,$31, 32, 48,$62,$71, 48, 48,$60,$71
 
 ; --- Tabelas de Animação de 16-bit ---
 Vader_Animation_Table:
@@ -1604,12 +1642,13 @@ Vader_Animation_Table:
 .word .loword(VaderCrab_Layout_FramePreparing2)
 .word .loword(VaderCrab_Layout_FrameAttacking0)
 .word .loword(VaderCrab_Layout_FrameAttacking1)
-.word .loword(VaderCrab_Layout_Dying0)    ; Índice 16 (Dying 0)
-.word .loword(VaderCrab_Layout_Dying1)    ; Índice 18 (Dying 1)
-.word .loword(VaderCrab_Layout_PreSpawning0) ; Índice 20 (PreSpawning0 temporário)
-.word .loword(VaderCrab_Layout_PreSpawning1) ; Índice 22 (PreSpawning1 temporário)
-.word .loword(VaderCrab_Layout_Spawning0) ; Índice 24 (Spawning0 temporário)
-.word .loword(VaderCrab_Layout_Spawning1) ; Índice 26 (Spawning1 temporário)
+.word .loword(VaderCrab_Layout_Dying0)
+.word .loword(VaderCrab_Layout_Dying1)
+.word .loword(VaderCrab_Layout_PreSpawning0)
+.word .loword(VaderCrab_Layout_PreSpawning1)
+.word .loword(VaderCrab_Layout_Spawning0)
+.word .loword(VaderCrab_Layout_Spawning1)
+
 Dengue_Animation_Table:
 .word .loword(DengueCrab_Layout)
 .word .loword(DengueCrab_Layout_Frame1)
@@ -1619,12 +1658,13 @@ Dengue_Animation_Table:
 .word .loword(DengueCrab_Layout_FramePreparing2)
 .word .loword(DengueCrab_Layout_FrameAttacking0)
 .word .loword(DengueCrab_Layout_FrameAttacking1)
-.word .loword(DengueCrab_Layout_Dying0)    ; Índice 16 (Dying 0)
-.word .loword(DengueCrab_Layout_Dying1)    ; Índice 18 (Dying 1)
-.word .loword(DengueCrab_Layout_PreSpawning0) ; Índice 20 (PreSpawning0 temporário)
-.word .loword(DengueCrab_Layout_PreSpawning1) ; Índice 22 (PreSpawning1 temporário)
-.word .loword(DengueCrab_Layout_Spawning0) ; Índice 24 (Spawning0 temporário)
-.word .loword(DengueCrab_Layout_Spawning1) ; Índice 26 (Spawning1 temporário)
+.word .loword(DengueCrab_Layout_Dying0)
+.word .loword(DengueCrab_Layout_Dying1)
+.word .loword(DengueCrab_Layout_PreSpawning0)
+.word .loword(DengueCrab_Layout_PreSpawning1)
+.word .loword(DengueCrab_Layout_Spawning0)
+.word .loword(DengueCrab_Layout_Spawning1)
+
 Rapa_Animation_Table:
 .word .loword(RapaNuiCrab_Layout)
 .word .loword(RapaNuiCrab_Layout_Frame1)
@@ -1634,16 +1674,17 @@ Rapa_Animation_Table:
 .word .loword(RapaNuiCrab_Layout_FramePreparing2)
 .word .loword(RapaNuiCrab_Layout_FrameAttacking0)
 .word .loword(RapaNuiCrab_Layout_FrameAttacking1)
-.word .loword(RapaNuiCrab_Layout_Dying0)    ; Índice 16 (Dying 0)
-.word .loword(RapaNuiCrab_Layout_Dying1)    ; Índice 18 (Dying 1)
-.word .loword(RapaNuiCrab_Layout_PreSpawning0)    
-.word .loword(RapaNuiCrab_Layout_PreSpawning1)    
-.word .loword(RapaNuiCrab_Layout_Spawning0)    
-.word .loword(RapaNuiCrab_Layout_Spawning1)  
+.word .loword(RapaNuiCrab_Layout_Dying0)
+.word .loword(RapaNuiCrab_Layout_Dying1)
+.word .loword(RapaNuiCrab_Layout_PreSpawning0)
+.word .loword(RapaNuiCrab_Layout_PreSpawning1)
+.word .loword(RapaNuiCrab_Layout_Spawning0)
+.word .loword(RapaNuiCrab_Layout_Spawning1)
+
 Penny_Animation_Table:
-.word .loword(RapaNuiCrab_Layout)
-.word .loword(RapaNuiCrab_Layout_Frame1)
-.word .loword(RapaNuiCrab_Layout_Hurt)
+.word .loword(PennyCrab_Layout)
+.word .loword(PennyCrab_Layout_Frame1)
+.word .loword(PennyCrab_Layout_Hurt)
 .word .loword(PennyCrab_Layout_FramePreparing0)
 .word .loword(PennyCrab_Layout_FramePreparing1)
 .word .loword(PennyCrab_Layout_FramePreparing2)
@@ -1653,9 +1694,8 @@ Penny_Animation_Table:
 .word .loword(RapaNuiCrab_Layout_Dying1)
 .word .loword(RapaNuiCrab_Layout_PreSpawning0)
 .word .loword(RapaNuiCrab_Layout_PreSpawning1)
-.word .loword(RapaNuiCrab_Layout_Spawning0)
-.word .loword(RapaNuiCrab_Layout_Spawning1)
- 
+.word .loword(PennyCrab_Layout)
+.word .loword(PennyCrab_Layout_Frame1)
 
 Enemy_Master_Animation_Table:
 .word .loword(Vader_Animation_Table)
