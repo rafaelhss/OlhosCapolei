@@ -113,19 +113,27 @@ BigHero_Layout_Attack_Frame2:
     .byte 0,32,$8C,$30, 16,32,$8E,$30
     .byte 0,48,$60,$30, 16,48,$62,$30
 
-; FRAME: Morte 0 (Herói atingido / colapso)
-BigHero_Layout_Dead0:
+; FRAME: Morrendo 0 (Herói atingido / colapso)
+BigHero_Layout_Dying0:
     .byte <(-2), 0,$80,$30, 14, 0,$82,$30
     .byte <(-2),16,$20,$30, 14,16,$22,$30
     .byte 0,32,$8C,$30, 16,32,$8E,$30
     .byte 0,48,$60,$30, 16,48,$62,$30
 
-; FRAME: Morte 1 (Explosão/Desaparecimento estilo arcade)
-BigHero_Layout_Dead1:
+; FRAME: Morrendo 1 (Colapso frame 2)
+BigHero_Layout_Dying1:
     .byte 3, 0,$80,$30, 19, 0,$82,$30
     .byte 3,16,$20,$30, 19,16,$22,$30
     .byte 0,32,$AC,$30, 16,32,$AE,$30
     .byte 0,48,$60,$30, 16,48,$62,$30
+
+; FRAME: Morto (Herói deitado de barriga para cima no chão - 64x32)
+BigHero_Layout_Dead:
+    .byte <(-16),32,$08,$30, <(-16),48,$28,$30   ; Cabeça (esq/dir)
+    .byte      0,32,$0A,$30,      0,48,$2A,$30   ; Tronco superior (esq/dir)
+    .byte     16,32,$48,$30,     16,48,$68,$30   ; Barriga (esq/dir)
+    .byte     32,32,$4A,$30,     32,48,$6A,$30   ; Pés (esq/dir)
+
 
 
 ; FRAME: Estrela 0 (Arranque - Diagonal Normal, sobe -4px)
@@ -171,7 +179,10 @@ BigHero_Layout_Dodge3:
         lda BigHero + BigHeroStruct::State
         cmp #STATE_DEAD
         bne @CheckDying
-        rts                             ; Morto: não desenha o herói na OAM
+        
+        LDY #.loword(BigHero_Layout_Dead)
+        sty z:DP_HERO_LAYOUT_PTR
+        jmp @StartDraw
 
 @CheckDying:
         sep #$20
@@ -181,14 +192,14 @@ BigHero_Layout_Dodge3:
 
         lda BigHero + BigHeroStruct::Dying_Anim_Frame
         beq @DrawDeadFrame0
-        ldy #.loword(BigHero_Layout_Dead1)
+        ldy #.loword(BigHero_Layout_Dying1)
         sty z:DP_HERO_LAYOUT_PTR
         jmp @StartDraw
 
 @DrawDeadFrame0:
         sep #$20
         .a8
-        ldy #.loword(BigHero_Layout_Dead0)
+        ldy #.loword(BigHero_Layout_Dying0)
         sty z:DP_HERO_LAYOUT_PTR
         jmp @StartDraw
 
