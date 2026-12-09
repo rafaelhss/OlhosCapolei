@@ -23,8 +23,9 @@
 .import     MoveMeleeCrab, DrawMeleeCrab
 .import     Camera_X
 .import     WeaponA, WeaponB, WeaponC, WeaponD, WeaponE
-.import DrawDroppedWeapon
+.import     DrawDroppedWeapon
 .import     MoveShooterCrab
+.import     MoveStomperCrab
 
 ;----- Includes ----------------------------------------------------------------
 .include    "GameConstants.inc"
@@ -252,13 +253,18 @@ Sort_Actor_Y:       .res 5              ; 5 valores Y_Pos (8-bit)
         LDA a:MeleeCrabStruct::Enemy_Type, x
         cmp #ENEMY_TYPE_PENNY
         beq @CallShooter
-        
+        cmp #ENEMY_TYPE_RAPA
+        beq @CallStomper
         
         JSR MoveMeleeCrab
         bra @AfterMove
 
 @CallShooter:
         JSR MoveShooterCrab
+        bra @AfterMove
+
+@CallStomper:
+        JSR MoveStomperCrab
 @AfterMove:
         pla
         pla
@@ -366,11 +372,14 @@ Sort_Actor_Y:       .res 5              ; 5 valores Y_Pos (8-bit)
         rts
 
 @ActiveEnemy:
-        ; Atiradores não ocupam papéis de cerco corpo-a-corpo (0..3)
+        ; Atiradores e Stompers não ocupam papéis de cerco corpo-a-corpo (0..3)
         lda a:MeleeCrabStruct::Enemy_Type, x
         cmp #ENEMY_TYPE_PENNY
+        beq @SkipRoleAssign
+        cmp #ENEMY_TYPE_RAPA
         bne @AssignMeleeRole
-        RTS
+@SkipRoleAssign:
+            rts
 @AssignMeleeRole:
         ; Atribui o papel atual (0, 1, 2 ou 3) e incrementa o contador
         lda AI_Role_Counter

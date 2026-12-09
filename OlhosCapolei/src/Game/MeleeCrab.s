@@ -1028,9 +1028,22 @@ CheckHurtTimer:
         .a8
         bcs @AbortaDesenho
 
-        ; 3. Guarda Y_Pos, Facing e índice do frame
+        ; 3. Guarda Y_Pos (descontando altura de salto se for RapaNuiCrab pulando), Facing e frame
         lda a:MeleeCrabStruct::Y_Pos, y
         sta z:DP_ENEMY_DRAW_Y
+
+        lda a:MeleeCrabStruct::Enemy_Type, y
+        cmp #ENEMY_TYPE_RAPA
+        bne @StoreFacing
+        lda a:MeleeCrabStruct::State, y
+        cmp #STATE_ATACKING
+        bne @StoreFacing
+        lda z:DP_ENEMY_DRAW_Y
+        sec
+        sbc a:MeleeCrabStruct::Spawn_Vel_Y, y
+        sta z:DP_ENEMY_DRAW_Y
+
+@StoreFacing:
         lda a:MeleeCrabStruct::Facing, y
         sta z:DP_TEMP_03
 

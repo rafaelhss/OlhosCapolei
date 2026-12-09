@@ -163,9 +163,18 @@ BULLET_POOL_COUNT = 2
         cmp #STATE_DYING
         bcs @NoCollision
 
-        lda a:MeleeCrabStruct::HurtTimer, y
-        beq @StartAABB
-        rts
+        LDA a:MeleeCrabStruct::HurtTimer, y
+        bne @NoCollision
+
+        ; Invencivel enquanto estiver no ar durante o salto do Stomper
+        lda a:MeleeCrabStruct::Enemy_Type, y
+        cmp #ENEMY_TYPE_RAPA
+        bne @StartAABB
+        lda a:MeleeCrabStruct::State, y
+        cmp #STATE_ATACKING
+        bne @StartAABB
+        lda a:MeleeCrabStruct::Spawn_Vel_Y, y
+        bne @NoCollision
 
 @StartAABB:
         ; --- EIXO X EM 16-BIT COMPLETO ---
@@ -247,8 +256,18 @@ BULLET_POOL_COUNT = 2
         cmp #STATE_DYING
         bcs @EnemyDeadOrDying
 
-        lda a:MeleeCrabStruct::HurtTimer, y
-        beq @StartAABB
+        LDA a:MeleeCrabStruct::HurtTimer, y
+        bne @EnemyDeadOrDying
+
+        ; Invencivel enquanto estiver no ar durante o salto do Stomper
+        lda a:MeleeCrabStruct::Enemy_Type, y
+        cmp #ENEMY_TYPE_RAPA
+        bne @StartAABB
+        lda a:MeleeCrabStruct::State, y
+        cmp #STATE_ATACKING
+        bne @StartAABB
+        lda a:MeleeCrabStruct::Spawn_Vel_Y, y
+        bne @EnemyDeadOrDying
 
 @EnemyDeadOrDying:
         ldy z:DP_WEAPON_POOL_PTR        ; Restaura Y da arma
@@ -345,8 +364,18 @@ BULLET_POOL_COUNT = 2
         cmp #STATE_DYING
         bcs @EnemyDeadOrDying
 
-        lda a:MeleeCrabStruct::HurtTimer, y
-        beq @StartAABB
+        LDA a:MeleeCrabStruct::HurtTimer, y
+        bne @EnemyDeadOrDying
+
+        ; Invencivel enquanto estiver no ar durante o salto do Stomper
+        lda a:MeleeCrabStruct::Enemy_Type, y
+        cmp #ENEMY_TYPE_RAPA
+        bne @StartAABB
+        lda a:MeleeCrabStruct::State, y
+        cmp #STATE_ATACKING
+        bne @StartAABB
+        lda a:MeleeCrabStruct::Spawn_Vel_Y, y
+        bne @EnemyDeadOrDying
 
 @EnemyDeadOrDying:
         ldy z:DP_WEAPON_POOL_PTR        ; Restaura Y da arma

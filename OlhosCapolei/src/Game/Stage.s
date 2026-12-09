@@ -29,7 +29,7 @@
 Stage1_Script:
     ; Assim que o jogo começa (Cam_X = 0), já tem uma rachadura esperando em X = 180!
     .word 0, 180
-    .byte 130, ENEMY_TYPE_PENNY, $00, 0
+    .byte 130, ENEMY_TYPE_RAPA, $00, 0
 
     ; Arma logo no início (Cam_X = 0) em X = 120, Y = 150:
     ; Byte 5 = SPAWN_KIND_WEAPON | WEAPON_ID_*
@@ -62,7 +62,7 @@ Stage1_Script:
 
     ; Emboscada dupla em Cam_X = 300
     .word 300, 320
-    .byte 140, ENEMY_TYPE_RAPA, $02, 0
+    .byte 140, ENEMY_TYPE_PENNY, $02, 0
 
     .word 300, 360
     .byte 105, ENEMY_TYPE_RAPA, $03, 90

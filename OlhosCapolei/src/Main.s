@@ -34,9 +34,12 @@
 .INCLUDE "EnemyAI.inc"
 
 .include "Audio.inc"
+.include "StomperCrab.inc"
+
 
 .import UpdateAllEnemyBullets
 .import DrawAllEnemyBullets
+
 
 ;-------------------------------------------------------------------------------
 
@@ -316,6 +319,26 @@ NaoRespawn:
         sta BG2HOFS             ; Byte baixo
         xba                     ; Passa byte alto para a parte baixa de A
         sta BG2HOFS             ; Byte alto
+
+        ; 4. Efeito de Terremoto (Screen Shake no impacto do Stomper)
+        lda Screen_Shake_Timer
+        beq @NoScreenShake
+        dec Screen_Shake_Timer
+        and #$01
+        beq @ShakeUp
+        lda #3                  ; Desloca +3px para baixo
+        bra @WriteVOFS
+@ShakeUp:
+        lda #<(-3)              ; Desloca -3px para cima ($FD)
+        bra @WriteVOFS
+@NoScreenShake:
+        lda #0
+@WriteVOFS:
+        sta BG1VOFS
+        stz BG1VOFS
+        sta BG2VOFS
+        stz BG2VOFS
+
 
 ;=== codigo para degrade no ceu e chao
        jsr ApplyEffectsHDMA

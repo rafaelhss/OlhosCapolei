@@ -27,7 +27,8 @@
 .INCLUDE "Registers.inc"
 .INCLUDE "Stage.inc"
 
-.include "Audio.inc"
+.INCLUDE "Audio.inc"
+.include "StomperCrab.s"
 
 ;-------------------------------------------------------------------------------
 
@@ -130,6 +131,7 @@ HUD_BG3_Tiles:
         stz GameOver_Shown
         stz SlowMo_Counter
         stz HUD_Dirty_Flag
+        stz Screen_Shake_Timer
 
 
 
