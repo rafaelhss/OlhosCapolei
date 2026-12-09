@@ -158,8 +158,10 @@ BALLOON_SPEED_X     = 2         ; Velocidade horizontal (2 px/frame)
         sec
         sbc #1
         sta a:EnemyBulletStruct::Life_Timer, x
-        beq @Deactivate
-
+        bne @Continue
+        JMP @Deactivate
+        
+@Continue:
         ; 2. Movimento Horizontal (16-bit com extensão de sinal)
         lda a:EnemyBulletStruct::Speed_X, x
         rep #$20
@@ -183,18 +185,86 @@ BALLOON_SPEED_X     = 2         ; Velocidade horizontal (2 px/frame)
         .a8
         bcs @Deactivate
 
-        ; 3. Movimento Vertical suave (a cada 2 frames para não curvar demais)
+        ; 3. Movimento Vertical: mira leve + onda triangular (sobe/desce de 1 em 1)
+        ; Layout interno de Speed_Y:
+        ;   Bit 0 ($01)    = Mira suave original (0 ou +1)
+        ;   Bits 1..6 ($7E)= Passo atual da onda (0..20, centro = 10)
+        ;   Bit 7 ($80)    = Direção da onda (0 = subindo -1px, 1 = descendo +1px)
+
+        ; Inicializa o contador central na primeira execução (quando bits 1..7 == 0)
+        lda a:EnemyBulletStruct::Speed_Y, x
+        and #$FE
+        bne @StepWave
+        lda a:EnemyBulletStruct::Speed_Y, x
+        ora #(10 << 1)                  ; Começa no meio da onda (passo 10, subindo)
+        sta a:EnemyBulletStruct::Speed_Y, x
+
+@StepWave:
+        ; Aplica mira leve original a cada 4 frames (usando apenas bit 0)
         lda a:EnemyBulletStruct::Life_Timer, x
+        and #$03
+        bne @CheckWaveDir
+
+        lda a:EnemyBulletStruct::Speed_Y, x
         and #$01
-        bne @SkipMoveY
-        lda a:EnemyBulletStruct::Y_Pos, x
         clc
-        adc a:EnemyBulletStruct::Speed_Y, x
+        adc a:EnemyBulletStruct::Y_Pos, x
         sta a:EnemyBulletStruct::Y_Pos, x
 
-@SkipMoveY:
+@CheckWaveDir:
+        lda a:EnemyBulletStruct::Speed_Y, x
+        bmi @WaveGoingDown              ; Se bit 7 == 1, está descendo
+
+@WaveGoingUp:
+        ; Sobe 1 pixel (Y_Pos - 1) e decrementa passo até o teto (passo 0)
+        dec a:EnemyBulletStruct::Y_Pos, x
+        lda a:EnemyBulletStruct::Speed_Y, x
+        sec
+        sbc #(1 << 1)                   ; Decrementa passo
+        sta a:EnemyBulletStruct::Speed_Y, x
+        and #$7E                        ; Passo chegou a 0 (teto)?
+        bne @ClampBalloonY
+
+        ; Atingiu o teto: inverte para descer (liga bit 7)
+        lda a:EnemyBulletStruct::Speed_Y, x
+        ora #$80
+        sta a:EnemyBulletStruct::Speed_Y, x
+        bra @ClampBalloonY
+
+@WaveGoingDown:
+        ; Desce 1 pixel (Y_Pos + 1) e incrementa passo até o piso (passo 20)
+        inc a:EnemyBulletStruct::Y_Pos, x
+        lda a:EnemyBulletStruct::Speed_Y, x
+        clc
+        adc #(1 << 1)                   ; Incrementa passo
+        sta a:EnemyBulletStruct::Speed_Y, x
+        and #$7E
+        cmp #(20 << 1)                  ; Passo chegou a 20 (piso)?
+        bcc @ClampBalloonY
+
+        ; Atingiu o piso: inverte para subir (desliga bit 7)
+        lda a:EnemyBulletStruct::Speed_Y, x
+        and #$7F
+        sta a:EnemyBulletStruct::Speed_Y, x
+
+@ClampBalloonY:
+        ; Trava de segurança para não dar wrap-around no topo/base da tela (Y entre 16 e 215)
+        lda a:EnemyBulletStruct::Y_Pos, x
+        cmp #16
+        bcc @ForceMinY
+        cmp #216
+        bcc @DoneVertical
+        lda #215
+        sta a:EnemyBulletStruct::Y_Pos, x
+        bra @DoneVertical
+@ForceMinY:
+        lda #16
+        sta a:EnemyBulletStruct::Y_Pos, x
+
+@DoneVertical:
         jsr UpdateBalloonHitbox
         rts
+
 
 @Deactivate:
         lda #ENEMY_BULLET_INACTIVE
