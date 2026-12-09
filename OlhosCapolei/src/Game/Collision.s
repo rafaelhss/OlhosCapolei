@@ -601,7 +601,9 @@ BULLET_POOL_COUNT = 2
         stz BigHero + BigHeroStruct::Dying_Timer
         stz BigHero + BigHeroStruct::Dying_Anim_Frame
         lda #15
-        sta BigHero + BigHeroStruct::Dying_Anim_Timer
+        STA BigHero + BigHeroStruct::Dying_Anim_Timer
+        stz BigHero + BigHeroStruct::Consecutive_Hits
+        stz BigHero + BigHeroStruct::SuperKnock_Timer
         rts
 .endproc
 
@@ -617,6 +619,28 @@ BULLET_POOL_COUNT = 2
         lda #HURT_TIME
         sta BigHero + BigHeroStruct::HurtTimer
 
+        ; --- CONTROLE DE 3 HITS SEGUIDOS ---
+        inc BigHero + BigHeroStruct::Consecutive_Hits
+        lda BigHero + BigHeroStruct::Consecutive_Hits
+        cmp #3
+        bcc @NormalKnockback
+
+        ; --- ATIVA SUPER KNOCKBACK (80px = 16 frames * 5px) ---
+        stz BigHero + BigHeroStruct::Consecutive_Hits
+        lda #16
+        STA BigHero + BigHeroStruct::SuperKnock_Timer
+        
+        LDA a:MeleeCrabStruct::Facing, y
+        bne @SuperPushRight
+        lda #1
+        sta BigHero + BigHeroStruct::SuperKnock_Dir     ; 1 = Esquerda
+        rts
+
+@SuperPushRight:
+        stz BigHero + BigHeroStruct::SuperKnock_Dir     ; 0 = Direita
+        rts
+
+@NormalKnockback:
         lda a:MeleeCrabStruct::Facing, y
         bne @PushToRight
 
@@ -723,6 +747,9 @@ BULLET_POOL_COUNT = 2
 ;            z:DP_TEMP_03 = Direção (0 = Direita, $80 = Esquerda)
 ; =============================================================================
 .proc ApplyEnemyHit
+
+        stz BigHero + BigHeroStruct::Consecutive_Hits   ; Acertou o inimigo: reseta sequência!
+
         ldy z:DP_ENEMY_STRUCT_PTR       ; Y = Inimigo atingido
         sty HUD_Last_Enemy_Ptr          ; Atualiza alvo no HUD
         lda #1
@@ -972,6 +999,26 @@ BULLET_POOL_COUNT = 2
         lda #3
         sta Mosaic_Level
 
+        ; --- CONTROLE DE 3 HITS SEGUIDOS (BALÃO) ---
+        inc BigHero + BigHeroStruct::Consecutive_Hits
+        lda BigHero + BigHeroStruct::Consecutive_Hits
+        cmp #3
+        bcc @NormalBalloonKnockback
+
+        stz BigHero + BigHeroStruct::Consecutive_Hits
+        lda #16
+        sta BigHero + BigHeroStruct::SuperKnock_Timer
+
+        lda a:EnemyBulletStruct::Speed_X, x
+        bmi @SuperBalloonLeft
+        stz BigHero + BigHeroStruct::SuperKnock_Dir     ; 0 = Direita
+        rts
+@SuperBalloonLeft:
+        lda #1
+        sta BigHero + BigHeroStruct::SuperKnock_Dir     ; 1 = Esquerda
+        rts
+
+@NormalBalloonKnockback:
         ; Knockback direcional baseado no Speed_X do balão
         lda a:EnemyBulletStruct::Speed_X, x
         bmi @KnockHeroLeft
@@ -1020,7 +1067,9 @@ BULLET_POOL_COUNT = 2
         stz BigHero + BigHeroStruct::Dying_Timer
         stz BigHero + BigHeroStruct::Dying_Anim_Frame
         lda #15
-        sta BigHero + BigHeroStruct::Dying_Anim_Timer
+        STA BigHero + BigHeroStruct::Dying_Anim_Timer
+        stz BigHero + BigHeroStruct::Consecutive_Hits
+        stz BigHero + BigHeroStruct::SuperKnock_Timer
         rts
 
 @Miss16:

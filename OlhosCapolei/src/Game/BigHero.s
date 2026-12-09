@@ -115,17 +115,17 @@ BigHero_Layout_Attack_Frame2:
 
 ; FRAME: Morte 0 (Herói atingido / colapso)
 BigHero_Layout_Dead0:
-    .byte 0, 0,$80,$30, 16, 0,$82,$30
-    .byte 0,16,$20,$30, 16,16,$22,$30
-    .byte 0,32,$40,$30, 16,32,$42,$30
+    .byte <(-2), 0,$80,$30, 14, 0,$82,$30
+    .byte <(-2),16,$20,$30, 14,16,$22,$30
+    .byte 0,32,$8C,$30, 16,32,$8E,$30
     .byte 0,48,$60,$30, 16,48,$62,$30
 
-; FRAME: Morte 1 (Explosão/Desaparecimento estilo arcade, usando tile $EE)
+; FRAME: Morte 1 (Explosão/Desaparecimento estilo arcade)
 BigHero_Layout_Dead1:
-    .byte 0, 0,$EE,$30, 16, 0,$EE,$30
-    .byte 0,16,$EE,$30, 16,16,$EE,$30
-    .byte 0,32,$EE,$30, 16,32,$EE,$30
-    .byte 0,48,$EE,$30, 16,48,$EE,$30
+    .byte 3, 0,$80,$30, 19, 0,$82,$30
+    .byte 3,16,$20,$30, 19,16,$22,$30
+    .byte 0,32,$AC,$30, 16,32,$AE,$30
+    .byte 0,48,$60,$30, 16,48,$62,$30
 
 
 ; FRAME: Estrela 0 (Arranque - Diagonal Normal, sobe -4px)
@@ -552,7 +552,13 @@ SkipHeroDraw:
 @CheckActiveDodge:
         sep #$20
         .a8
-        ; Se já está executando a estrela, roda física dedicada da estrela
+        ; Se estiver sofrendo Super Knockback (80px), executa deslize e bloqueia D-Pad
+        lda BigHero + BigHeroStruct::SuperKnock_Timer
+        beq @CheckDodgeState
+        jsr UpdateHeroSuperKnockback
+        jmp ProcessarArrastePipeline
+
+@CheckDodgeState:
         lda BigHero + BigHeroStruct::State
         cmp #STATE_DODGING
         bne @NotDodgingNow
@@ -1123,6 +1129,62 @@ MoveDone:
         sta BigHero + BigHeroStruct::Hurtbox_Active
         rts
 .endproc
+
+
+;-------------------------------------------------------------------------------
+;   UpdateHeroSuperKnockback
+;   Desloca o BigHero por 80px (16 frames x 5px) respeitando os limites da câmera
+;-------------------------------------------------------------------------------
+.proc UpdateHeroSuperKnockback
+        sep #$20
+        .a8
+
+        dec BigHero + BigHeroStruct::SuperKnock_Timer
+
+        lda BigHero + BigHeroStruct::SuperKnock_Dir
+        bne @PushLeft
+
+@PushRight:
+        rep #$20
+        .a16
+        lda Camera_X
+        clc
+        adc #(SCREEN_RIGHT - 32)
+        sta z:DP_TEMP_00
+
+        lda BigHero + BigHeroStruct::X_Pos
+        clc
+        adc #DODGE_SPEED_X              ; 5 px/frame
+        cmp z:DP_TEMP_00
+        bcc @SaveX
+        lda z:DP_TEMP_00
+        bra @SaveX
+
+@PushLeft:
+        rep #$20
+        .a16
+        lda Camera_X
+        clc
+        adc #SCREEN_LEFT
+        sta z:DP_TEMP_00
+
+        lda BigHero + BigHeroStruct::X_Pos
+        sec
+        sbc #DODGE_SPEED_X              ; 5 px/frame
+        bcc @ClampLeft
+        cmp z:DP_TEMP_00
+        bcs @SaveX
+
+@ClampLeft:
+        lda z:DP_TEMP_00
+
+@SaveX:
+        sta BigHero + BigHeroStruct::X_Pos
+        sep #$20
+        .a8
+        rts
+.endproc
+
 
 ;-------------------------------------------------------------------------------
 ;   UpdateHeroDodgeState

@@ -175,6 +175,10 @@ BALLOON_ATTR_TOP_HVFLIP = $F1   ; + H-Flip ($40) + V-Flip ($80)
     Dying_Anim_Frame    .byte   ; Frame atual da morte (0 ou 1)
     Dodge_Timer         .byte   ; Contador regressivo da estrela (16 -> 0)
     Dodge_Cooldown      .byte   ; Recarga após a estrela para evitar spam
+    Consecutive_Hits    .byte   ; Conta hits seguidos sofridos sem acertar inimigos (0..3)
+    SuperKnock_Timer    .byte   ; Timer do deslize de 80px (16 frames * 5 px)
+    SuperKnock_Dir      .byte   ; 0 = Empurra p/ Direita (+5px), 1 = Empurra p/ Esquerda (-5px)
+
 
 .endstruct
 
