@@ -574,7 +574,8 @@ BULLET_POOL_COUNT = 2
         lda #0
 
 @SaveHP:
-        sta BigHero + BigHeroStruct::HP
+        ;Debug- lembrar de tirar
+        ;sta BigHero + BigHeroStruct::HP
 
         lda #1
         sta HUD_Dirty_Flag
@@ -613,7 +614,9 @@ BULLET_POOL_COUNT = 2
 ;   Entrada: Y = ponteiro para MeleeCrabStruct
 ; =============================================================================
 .proc TriggerHeroDamageEffect
-        HURT_TIME       = 30
+        ;HURT_TIME       = 30
+        HURT_TIME = 40                  ; Cobre os 32 frames no ar + 8 frames levantando no caso de super knockback
+
         KNOCKBACK_FORCE = 8
 
         lda #HURT_TIME
@@ -627,7 +630,7 @@ BULLET_POOL_COUNT = 2
 
         ; --- ATIVA SUPER KNOCKBACK (80px = 16 frames * 5px) ---
         stz BigHero + BigHeroStruct::Consecutive_Hits
-        lda #16
+        lda #32
         STA BigHero + BigHeroStruct::SuperKnock_Timer
         
         LDA a:MeleeCrabStruct::Facing, y

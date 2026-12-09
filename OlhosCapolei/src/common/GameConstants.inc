@@ -178,6 +178,7 @@ BALLOON_ATTR_TOP_HVFLIP = $F1   ; + H-Flip ($40) + V-Flip ($80)
     Consecutive_Hits    .byte   ; Conta hits seguidos sofridos sem acertar inimigos (0..3)
     SuperKnock_Timer    .byte   ; Timer do deslize de 80px (16 frames * 5 px)
     SuperKnock_Dir      .byte   ; 0 = Empurra p/ Direita (+5px), 1 = Empurra p/ Esquerda (-5px)
+    Z_Pos               .byte ; Altura vertical em relação ao chão (0 = no chão, >0 = no ar) usada pro superknockback
 
 
 .endstruct

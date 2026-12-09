@@ -165,6 +165,19 @@ BigHero_Layout_Dodge3:
     .byte <(-16), 40,$64,$30, 0, 40,$66,$30
 
 
+; Tabela de Delta Y (signed 8-bit) por frame para o pulo parabólico de 32 frames.
+; Soma total = 0 (sobe 22px nos primeiros 16 frames e desce 22px nos últimos 16 frames).
+SuperKnock_VelY_Table:
+    .byte 0                                         ; Índice 0 (inativo)
+    .byte 3, 2, 2, 2, 2, 2, 1, 1                    ; Frames 1..8   (Descida até o chão: +15px)
+    .byte 1, 1, 1, 1, 1, 1, 1, 0                    ; Frames 9..16  (Início da queda: +7px -> total +22px)
+    .byte 0, <(-1), <(-1), <(-1)                    ; Frames 17..20 (Ápice da parábola -22px)
+    .byte <(-1), <(-1), <(-1), <(-1)                ; Frames 21..24 (Subida desacelerando)
+    .byte <(-1), <(-1), <(-2), <(-2)                ; Frames 25..28 (Subida)
+    .byte <(-2), <(-2), <(-2), <(-3)                ; Frames 29..32 (Impulso inicial: -22px)
+
+
+
 
 .segment "CODE"
 
@@ -188,7 +201,7 @@ BigHero_Layout_Dodge3:
         sep #$20
         .a8
         cmp #STATE_DYING
-        bne @CheckHurtState
+        bne @CheckSuperKnockback
 
         lda BigHero + BigHeroStruct::Dying_Anim_Frame
         beq @DrawDeadFrame0
@@ -203,6 +216,16 @@ BigHero_Layout_Dodge3:
         sty z:DP_HERO_LAYOUT_PTR
         jmp @StartDraw
 
+@CheckSuperKnockback:
+        sep #$20
+        .a8
+        lda BigHero + BigHeroStruct::SuperKnock_Timer
+        beq @CheckHurtState
+
+        ldy #.loword(BigHero_Layout_Dead)
+        sty z:DP_HERO_LAYOUT_PTR
+        jmp @StartDraw
+
 @CheckHurtState:
         sep #$20
         .a8
@@ -214,6 +237,7 @@ BigHero_Layout_Dodge3:
         ldy #.loword(BigHero_Layout_Hurt)
         sty z:DP_HERO_LAYOUT_PTR
         jmp @StartDraw
+
 
 @CheckDodgeState:
         sep #$20
@@ -431,12 +455,16 @@ DrawLoop:
         iny
 
         ; --- EIXO Y ---
-        clc
+        ; --- EIXO Y (Subtraindo altura Z virtual do chão) ---
         lda BigHero + BigHeroStruct::Y_Pos
+        sec
+        sbc BigHero + BigHeroStruct::Z_Pos      ; Eleva o sprite conforme Z_Pos (0 se no chão)
+        clc
         adc (DP_HERO_LAYOUT_PTR),y
         sta OAMMIRROR, x
         inx
         iny                     
+                  
 
         ; --- TILE ID ---
         lda (DP_HERO_LAYOUT_PTR),y
@@ -1141,17 +1169,89 @@ MoveDone:
         rts
 .endproc
 
+;-------------------------------------------------------------------------------
+;-------------------------------------------------------------------------------
+;   CalcSuperKnockParabolaY
+;   Calcula Altura_Y = (t * (32 - t) * 11) >> 7  (Parábola exata: T=32, H=22px)
+;   Retorna em A (8-bit) a altura em pixels acima do chão (0..22).
+;   NÃO usa DP_TEMP e NÃO altera Y_Pos (ignora clamp da rua).
+;-------------------------------------------------------------------------------
+.proc CalcSuperKnockParabolaY
+        sep #$20
+        .a8
+
+        lda BigHero + BigHeroStruct::SuperKnock_Timer
+        beq @ZeroHeight                 ; t == 0 -> no chão
+        cmp #32
+        bcs @ZeroHeight                 ; t >= 32 -> no chão
+
+        sta $4202                       ; Multiplicando A = t (1..31)
+        lda #32
+        sec
+        sbc BigHero + BigHeroStruct::SuperKnock_Timer
+        sta $4203                       ; Multiplicando B = (32 - t)
+
+        nop                             ; Aguarda 8 ciclos para multiplicação de hardware
+        nop
+        nop
+        nop
+
+        rep #$20
+        .a16
+        lda $4216                       ; A = t * (32 - t) (máx 256)
+        tax                             ; X = x (guarda 1x no registrador X de 16-bit!)
+
+        asl a                           ; A = 2x
+        pha                             ; Salva 2x na pilha
+        asl a                           ; A = 4x
+        asl a                           ; A = 8x
+        clc
+        adc 1,s                         ; A = 8x + 2x = 10x
+        ply                             ; Limpa o 2x da pilha (preservando A!)
+        txy                             ; (opcional, A ainda tem 10x)
+        stx $4204                       ; (não precisa) -> soma X direto via transferência:
+        pha                             ; Salva 10x na pilha
+        txa                             ; A = x
+        clc
+        adc 1,s                         ; A = 10x + x = 11x
+        ply                             ; Limpa 10x da pilha
+
+        ; Divide por 64 (>> 6) -> resultado garantido entre 0 e 44 pixels!
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+
+
+        sep #$20
+        .a8
+        rts
+
+@ZeroHeight:
+        lda #0
+        rts
+.endproc
+
 
 ;-------------------------------------------------------------------------------
 ;   UpdateHeroSuperKnockback
-;   Desloca o BigHero por 80px (16 frames x 5px) respeitando os limites da câmera
+;   Controla timer (32 frames), movimento horizontal (160px @ 5px/frame),
+;   Wall-Bounce e acompanhamento da câmera em tempo real.
 ;-------------------------------------------------------------------------------
 .proc UpdateHeroSuperKnockback
         sep #$20
         .a8
 
+        ; 1. Decrementa timer (32 -> 0)
         dec BigHero + BigHeroStruct::SuperKnock_Timer
 
+        ; 2. Calcula altura Z da parábola (0..22px) e grava na struct
+        jsr CalcSuperKnockParabolaY
+        sta BigHero + BigHeroStruct::Z_Pos
+
+        ; 3. Aplica deslocamento horizontal (5 px/frame = 160px em 32 frames) + Bounce
         lda BigHero + BigHeroStruct::SuperKnock_Dir
         bne @PushLeft
 
@@ -1168,8 +1268,19 @@ MoveDone:
         adc #DODGE_SPEED_X              ; 5 px/frame
         cmp z:DP_TEMP_00
         bcc @SaveX
+
+        ; Bateu na parede direita: trava na borda e faz Wall-Bounce
         lda z:DP_TEMP_00
-        bra @SaveX
+        sta BigHero + BigHeroStruct::X_Pos
+        sep #$20
+        .a8
+        lda #1
+        sta BigHero + BigHeroStruct::SuperKnock_Dir
+        lda BigHero + BigHeroStruct::Facing
+        eor #$01
+        sta BigHero + BigHeroStruct::Facing
+        jsr UpdateHeroCamera
+        rts
 
 @PushLeft:
         rep #$20
@@ -1182,21 +1293,34 @@ MoveDone:
         lda BigHero + BigHeroStruct::X_Pos
         sec
         sbc #DODGE_SPEED_X              ; 5 px/frame
-        bcc @ClampLeft
+        bcc @WallBounceLeft
         cmp z:DP_TEMP_00
         bcs @SaveX
 
-@ClampLeft:
+@WallBounceLeft:
+        rep #$20
+        .a16
+        ; Bateu na parede esquerda: trava na borda e faz Wall-Bounce
         lda z:DP_TEMP_00
-
-@SaveX:
         sta BigHero + BigHeroStruct::X_Pos
         sep #$20
         .a8
+        stz BigHero + BigHeroStruct::SuperKnock_Dir
+        lda BigHero + BigHeroStruct::Facing
+        eor #$01
+        sta BigHero + BigHeroStruct::Facing
+        jsr UpdateHeroCamera
+        rts
+
+@SaveX:
+        rep #$20
+        .a16
+        sta BigHero + BigHeroStruct::X_Pos
+        sep #$20
+        .a8
+        jsr UpdateHeroCamera
         rts
 .endproc
-
-
 ;-------------------------------------------------------------------------------
 ;   UpdateHeroDodgeState
 ;   Executa o deslocamento de 80px (16 frames x 5px) + esquiva diagonal Y
@@ -1491,6 +1615,61 @@ MoveDone:
         .a8
         
 @Exit:
+        sep #$20
+        .a8
+        rts
+.endproc
+
+
+;-------------------------------------------------------------------------------
+;   UpdateHeroCamera
+;   Mantém Camera_X sincronizada com BigHero.X_Pos (zonas mortas: < 80 e > 140)
+;-------------------------------------------------------------------------------
+.proc UpdateHeroCamera
+        rep #$20
+        .a16
+
+        ; Calcula Screen_X atual = X_Pos - Camera_X
+        lda BigHero + BigHeroStruct::X_Pos
+        sec
+        sbc Camera_X
+        bcc @ScrollLeft                 ; Se X_Pos < Camera_X, puxa câmera para esquerda
+        cmp #80
+        bcc @ScrollLeft                 ; Se Screen_X < 80, puxa câmera para esquerda
+        cmp #141
+        bcs @ScrollRight                ; Se Screen_X > 140, empurra câmera para direita
+
+        sep #$20
+        .a8
+        rts
+
+@ScrollRight:
+        rep #$20
+        .a16
+        ; Camera_X = X_Pos - 140 (limitado a WORLD_RIGHT - 256)
+        lda BigHero + BigHeroStruct::X_Pos
+        sec
+        sbc #140
+        cmp #(WORLD_RIGHT - 256)
+        bcc @SaveCamX
+        lda #(WORLD_RIGHT - 256)
+        bra @SaveCamX
+
+@ScrollLeft:
+        rep #$20
+        .a16
+        ; Camera_X = X_Pos - 80 (limitado a 0)
+        lda BigHero + BigHeroStruct::X_Pos
+        cmp #80
+        bcs @SubLeft
+        lda #0
+        bra @SaveCamX
+@SubLeft:
+        sec
+        sbc #80
+
+@SaveCamX:
+        sta Camera_X
         sep #$20
         .a8
         rts
