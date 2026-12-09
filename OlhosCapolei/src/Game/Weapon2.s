@@ -699,12 +699,20 @@ Draw:
         lda a:WeaponStruct::Active, y
         cmp #WEAPON_STATE_EQUIPPED
         bne @CheckSingleOrMulti
+
         lda BigHero + BigHeroStruct::State
         cmp #STATE_DODGING
-        bne @CheckSingleOrMulti
-        RTS
+        beq @HideEquippedWeapon
+
+        ; --- NOVO: OCULTA A ARMA EQUIPADA DURANTE O SUPER KNOCKBACK ---
+        lda BigHero + BigHeroStruct::SuperKnock_Timer
+        beq @CheckSingleOrMulti
+
+@HideEquippedWeapon:
+        rts
         
 @CheckSingleOrMulti:
+
         ; --- 1. SELEÇÃO RÁPIDA: SE FOR SINGLE-TILE (1), ENTRA NO FAST PATH ---
         lda a:WeaponStruct::Tile_Size, y
         cmp #1
