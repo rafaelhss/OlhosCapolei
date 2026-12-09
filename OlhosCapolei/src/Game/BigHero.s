@@ -165,18 +165,6 @@ BigHero_Layout_Dodge3:
     .byte <(-16), 40,$64,$30, 0, 40,$66,$30
 
 
-; Tabela de Delta Y (signed 8-bit) por frame para o pulo parabólico de 32 frames.
-; Soma total = 0 (sobe 22px nos primeiros 16 frames e desce 22px nos últimos 16 frames).
-SuperKnock_VelY_Table:
-    .byte 0                                         ; Índice 0 (inativo)
-    .byte 3, 2, 2, 2, 2, 2, 1, 1                    ; Frames 1..8   (Descida até o chão: +15px)
-    .byte 1, 1, 1, 1, 1, 1, 1, 0                    ; Frames 9..16  (Início da queda: +7px -> total +22px)
-    .byte 0, <(-1), <(-1), <(-1)                    ; Frames 17..20 (Ápice da parábola -22px)
-    .byte <(-1), <(-1), <(-1), <(-1)                ; Frames 21..24 (Subida desacelerando)
-    .byte <(-1), <(-1), <(-2), <(-2)                ; Frames 25..28 (Subida)
-    .byte <(-2), <(-2), <(-2), <(-3)                ; Frames 29..32 (Impulso inicial: -22px)
-
-
 
 
 .segment "CODE"
@@ -796,29 +784,11 @@ MoveRight:
 @SaveRightX:
         rep #$20
         .a16
-        STA BigHero + BigHeroStruct::X_Pos
-
-        ; Verifica se o herói passou do ponto de empurrar a câmera para a direita (Screen_X > 140)
-        sec
-        sbc Camera_X
-        cmp #140
-        bcc @DoneRightCam
-
-        ; Atualiza Camera_X = BigHero.X_Pos - 140 (limitado a CAMERA_MAX_X = 1792)
-        lda BigHero + BigHeroStruct::X_Pos
-        sec
-        sbc #140
-        cmp #(WORLD_RIGHT - 256)
-        bcc @SaveCamRight
-        lda #(WORLD_RIGHT - 256)
-@SaveCamRight:
-        rep #$20
-        .a16
-        sta Camera_X
-@DoneRightCam:
+        sta BigHero + BigHeroStruct::X_Pos
         sep #$20
         .a8
-        bra CheckUp      
+        jsr UpdateHeroCamera
+        bra CheckUp
 
 CheckLeft:
         rep #$20                
@@ -859,35 +829,11 @@ MoveLeft:
         rep #$20
         .a16
         sta BigHero + BigHeroStruct::X_Pos
-
-        ; Verifica se o herói recuou abaixo de Screen_X = 80
-        sec
-        sbc Camera_X
-        bcc @RecenterCamLeft
-        cmp #80
-        bcs @DoneLeftCam                ; Se Screen_X >= 80, não precisa recuar câmera
-
-@RecenterCamLeft:
-        rep #$20
-        .a16
-        ; Atualiza Camera_X = BigHero.X_Pos - 80 (limitado a 0 na esquerda)
-        lda BigHero + BigHeroStruct::X_Pos
-        cmp #80
-        bcs @SubCamLeft
-        lda #0
-        bra @SaveCamLeft
-@SubCamLeft:
-        rep #$20
-        .a16
-        sec
-        sbc #80
-@SaveCamLeft:
-        rep #$20
-        .a16
-        sta Camera_X
-@DoneLeftCam:
         sep #$20
         .a8
+        jsr UpdateHeroCamera
+
+
 CheckUp:
         rep #$20                
         .a16
@@ -1342,27 +1288,11 @@ MoveDone:
         cmp #(WORLD_RIGHT - 32)
         bcc @SaveDodgeRightX
         lda #(WORLD_RIGHT - 32)
+
 @SaveDodgeRightX:
         rep #$20
         .a16
         sta BigHero + BigHeroStruct::X_Pos
-
-        ; Empurra câmera suavemente se passar de Screen_X = 140 (idêntico ao MoveRight)
-        sec
-        sbc Camera_X
-        cmp #140
-        bcc @DoneDodgeHoriz
-
-        lda BigHero + BigHeroStruct::X_Pos
-        sec
-        sbc #140
-        cmp #(WORLD_RIGHT - 256)
-        bcc @SaveDodgeCamRight
-        lda #(WORLD_RIGHT - 256)
-@SaveDodgeCamRight:
-        rep #$20
-        .a16
-        sta Camera_X
         bra @DoneDodgeHoriz
 
 @DodgeLeft:
@@ -1386,32 +1316,12 @@ MoveDone:
         .a16
         sta BigHero + BigHeroStruct::X_Pos
 
-        ; Puxa a câmera suavemente se recuar abaixo de Screen_X = 80 (idêntico ao MoveLeft)
-        sec
-        sbc Camera_X
-        bcc @RecenterDodgeCamLeft
-        cmp #80
-        bcs @DoneDodgeHoriz
-
-@RecenterDodgeCamLeft:
-        rep #$20
-        .a16
-        lda BigHero + BigHeroStruct::X_Pos
-        cmp #80
-        bcs @SubDodgeCamLeft
-        lda #0
-        bra @SaveDodgeCamLeft
-@SubDodgeCamLeft:
-        rep #$20
-        .a16
-        sec
-        sbc #80
-@SaveDodgeCamLeft:
-        rep #$20
-        .a16
-        sta Camera_X
-
 @DoneDodgeHoriz:
+        sep #$20
+        .a8
+        jsr UpdateHeroCamera
+
+
         ; --- 2. DESLOCAMENTO VERTICAL 2.5D (±1 px/frame com limites de rua) ---
         rep #$20
         .a16

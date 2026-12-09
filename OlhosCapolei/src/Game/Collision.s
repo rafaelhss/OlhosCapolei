@@ -574,8 +574,7 @@ BULLET_POOL_COUNT = 2
         lda #0
 
 @SaveHP:
-        ;Debug- lembrar de tirar
-        ;sta BigHero + BigHeroStruct::HP
+        sta BigHero + BigHeroStruct::HP
 
         lda #1
         sta HUD_Dirty_Flag
