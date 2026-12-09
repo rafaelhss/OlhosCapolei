@@ -20,6 +20,7 @@ STOMPER_MIN_DIST_X      = 68        ; Distancia minima X para iniciar salto
 STOMPER_MAX_DIST_X      = 140       ; Distancia maxima X para iniciar salto
 STOMPER_ALIGN_Y_RANGE   = 12        ; Tolerancia Y para iniciar salto
 STOMPER_COOLDOWN_FRAMES = 100       ; Cooldown entre saltos (~1.6s)
+STOMPER_MAX_JUMP_HEIGHT_Y = 90
 
 STOMPER_PREP_DURATION   = 45        ; Frames agachado/telegrafando (~0.75s)
 STOMPER_PREP_ANIM_SPEED = 15
@@ -554,7 +555,7 @@ Screen_Shake_Timer: .res 1
         lsr a
         lsr a
         sta z:DP_TEMP_01
-        lda #56
+        lda #STOMPER_MAX_JUMP_HEIGHT_Y 
         sec
         sbc z:DP_TEMP_01
         bpl @ClampMinHeight
