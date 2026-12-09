@@ -137,10 +137,14 @@ CAMERA_SCROLL_LEFT_EDGE  = 80           ; Se o herói recuar abaixo de X=80 na t
 ENEMY_BULLET_INACTIVE = 0
 ENEMY_BULLET_ACTIVE   = 1
 
-BALLOON_TILE_TOP      = $0E     ; Metade superior esquerda (segunda página)
-BALLOON_TILE_BOT      = $2E     ; Metade inferior esquerda (segunda página)
-BALLOON_ATTR_LEFT     = $31     ; Paleta 0, Prioridade 3, Página 1, Sem Flip
-BALLOON_ATTR_RIGHT    = $71     ; Paleta 0, Prioridade 3, Página 1, H-Flip ($40)
+BALLOON_TILE_BIG        = $0E   ; Parte maior inferior (lado redondo)
+BALLOON_TILE_SMALL      = $2E   ; Parte menor inferior (lado do bico)
+
+BALLOON_ATTR_BOT_NORMAL = $31   ; Paleta 0, Prioridade 3, Página 1, Sem Flip
+BALLOON_ATTR_TOP_VFLIP  = $B1   ; + V-Flip ($80) -> forma a metade superior!
+BALLOON_ATTR_BOT_HFLIP  = $71   ; + H-Flip ($40) -> quando voa para a esquerda
+BALLOON_ATTR_TOP_HVFLIP = $F1   ; + H-Flip ($40) + V-Flip ($80)
+
 
 
 ; =============================================================================

@@ -302,7 +302,7 @@ BALLOON_SPEED_X     = 2         ; Velocidade horizontal (2 px/frame)
         sbc Camera_X
         sta z:DP_TEMP_00                ; Screen_X base (assinado)
 
-        CLC
+        clc
         adc #32
         cmp #(256 + 32)
         sep #$20
@@ -311,7 +311,15 @@ BALLOON_SPEED_X     = 2         ; Velocidade horizontal (2 px/frame)
         rts
 
 @ContinueDraw:
+        ; Nos últimos 10 frames, pisca (frame sim, frame não) antes de sumir
+        lda a:EnemyBulletStruct::Life_Timer, y
+        cmp #11
+        bcs @CalcShrink
+        and #$01
+        bne @CalcShrink
+        rts
 
+@CalcShrink:
         ; Calcula o fator de aproximação dos quadrantes (0, 3, 6 ou 8 px)
         lda a:EnemyBulletStruct::Life_Timer, y
         cmp #49
@@ -322,13 +330,13 @@ BALLOON_SPEED_X     = 2         ; Velocidade horizontal (2 px/frame)
         bcs @Shrink2
 
 @Shrink3:
-        lda #8
+        lda #3
         bra @StoreShrink
 @Shrink2:
-        lda #6
+        lda #2
         bra @StoreShrink
 @Shrink1:
-        lda #3
+        lda #1
         bra @StoreShrink
 @Shrink0:
         lda #0
@@ -336,11 +344,7 @@ BALLOON_SPEED_X     = 2         ; Velocidade horizontal (2 px/frame)
 @StoreShrink:
         sta z:DP_TEMP_02                ; DP_TEMP_02 = shrink (0, 3, 6 ou 8)
 
-        ; Coordenadas dos 4 quadrantes:
-        ; Left_X  = Screen_X + shrink
-        ; Right_X = Screen_X + 16 - shrink
-        ; Top_Y   = Y_Pos + shrink
-        ; Bot_Y   = Y_Pos + 16 - shrink
+        ; Top_Y = Y_Pos + shrink | Bot_Y = Y_Pos + 16 - shrink
         lda a:EnemyBulletStruct::Y_Pos, y
         clc
         adc z:DP_TEMP_02
@@ -353,7 +357,16 @@ BALLOON_SPEED_X     = 2         ; Velocidade horizontal (2 px/frame)
         sbc z:DP_TEMP_02
         sta z:DP_TEMP_04                ; Bot_Y
 
-        ; --- SPRITE 1: Topo-Esquerda ---
+        ; Verifica direção do voo (Speed_X >= 0: voa p/ direita; Speed_X < 0: voa p/ esquerda)
+        lda a:EnemyBulletStruct::Speed_X, y
+        bmi @DrawFlyingLeft
+
+; -----------------------------------------------------------------------------
+; VOANDO PARA A DIREITA (Speed_X > 0):
+; Esquerda = Parte Maior ($E0, sem H-Flip) | Direita = Parte Menor ($2E, sem H-Flip)
+; -----------------------------------------------------------------------------
+@DrawFlyingRight:
+        ; --- SPRITE 1: Topo-Esquerda ($2E normal) ---
         lda z:DP_TEMP_02
         jsr @CalcQuadX
         sta OAMMIRROR, x
@@ -361,14 +374,14 @@ BALLOON_SPEED_X     = 2         ; Velocidade horizontal (2 px/frame)
         lda z:DP_TEMP_03
         sta OAMMIRROR, x
         inx
-        lda #BALLOON_TILE_TOP
+        lda #BALLOON_TILE_SMALL
         sta OAMMIRROR, x
         inx
-        lda #BALLOON_ATTR_LEFT
+        lda #BALLOON_ATTR_TOP_HVFLIP
         sta OAMMIRROR, x
         inx
 
-        ; --- SPRITE 2: Topo-Direita (H-Flip) ---
+        ; --- SPRITE 2: Topo-Direita ($E0 normal) ---
         lda #16
         sec
         sbc z:DP_TEMP_02
@@ -378,14 +391,14 @@ BALLOON_SPEED_X     = 2         ; Velocidade horizontal (2 px/frame)
         lda z:DP_TEMP_03
         sta OAMMIRROR, x
         inx
-        lda #BALLOON_TILE_TOP
+        lda #BALLOON_TILE_BIG
         sta OAMMIRROR, x
         inx
-        lda #BALLOON_ATTR_RIGHT
+        lda #BALLOON_ATTR_TOP_HVFLIP
         sta OAMMIRROR, x
         inx
 
-        ; --- SPRITE 3: Baixo-Esquerda ---
+        ; --- SPRITE 3: Baixo-Esquerda ($2E + V-Flip) ---
         lda z:DP_TEMP_02
         jsr @CalcQuadX
         sta OAMMIRROR, x
@@ -393,14 +406,14 @@ BALLOON_SPEED_X     = 2         ; Velocidade horizontal (2 px/frame)
         lda z:DP_TEMP_04
         sta OAMMIRROR, x
         inx
-        lda #BALLOON_TILE_BOT
+        lda #BALLOON_TILE_SMALL
         sta OAMMIRROR, x
         inx
-        lda #BALLOON_ATTR_LEFT
+        lda #BALLOON_ATTR_BOT_HFLIP
         sta OAMMIRROR, x
         inx
 
-        ; --- SPRITE 4: Baixo-Direita (H-Flip) ---
+        ; --- SPRITE 4: Baixo-Direita ($E0 + V-Flip) ---
         lda #16
         sec
         sbc z:DP_TEMP_02
@@ -410,15 +423,80 @@ BALLOON_SPEED_X     = 2         ; Velocidade horizontal (2 px/frame)
         lda z:DP_TEMP_04
         sta OAMMIRROR, x
         inx
-        lda #BALLOON_TILE_BOT
+        lda #BALLOON_TILE_BIG
         sta OAMMIRROR, x
         inx
-        lda #BALLOON_ATTR_RIGHT
+        lda #BALLOON_ATTR_BOT_HFLIP
         sta OAMMIRROR, x
         inx
-
-@SkipDraw:
         rts
+
+@DrawFlyingLeft:
+        ; --- SPRITE 1: Topo-Esquerda ($E0 + H-Flip) ---
+        lda z:DP_TEMP_02
+        jsr @CalcQuadX
+        sta OAMMIRROR, x
+        inx
+        lda z:DP_TEMP_03
+        sta OAMMIRROR, x
+        inx
+        lda #BALLOON_TILE_BIG
+        sta OAMMIRROR, x
+        inx
+        lda #BALLOON_ATTR_TOP_VFLIP
+        sta OAMMIRROR, x
+        inx
+
+        ; --- SPRITE 2: Topo-Direita ($2E + H-Flip) ---
+        lda #16
+        sec
+        sbc z:DP_TEMP_02
+        jsr @CalcQuadX
+        sta OAMMIRROR, x
+        inx
+        lda z:DP_TEMP_03
+        sta OAMMIRROR, x
+        inx
+        lda #BALLOON_TILE_SMALL
+        sta OAMMIRROR, x
+        inx
+        lda #BALLOON_ATTR_TOP_VFLIP
+        sta OAMMIRROR, x
+        inx
+
+        ; --- SPRITE 3: Baixo-Esquerda ($E0 + H-Flip + V-Flip) ---
+        lda z:DP_TEMP_02
+        jsr @CalcQuadX
+        sta OAMMIRROR, x
+        inx
+        lda z:DP_TEMP_04
+        sta OAMMIRROR, x
+        inx
+        lda #BALLOON_TILE_BIG
+        sta OAMMIRROR, x
+        inx
+        lda #BALLOON_ATTR_BOT_NORMAL
+        sta OAMMIRROR, x
+        inx
+
+        ; --- SPRITE 4: Baixo-Direita ($2E + H-Flip + V-Flip) ---
+        lda #16
+        sec
+        sbc z:DP_TEMP_02
+        jsr @CalcQuadX
+        sta OAMMIRROR, x
+        inx
+        lda z:DP_TEMP_04
+        sta OAMMIRROR, x
+        inx
+        lda #BALLOON_TILE_SMALL
+        sta OAMMIRROR, x
+        inx
+        lda #BALLOON_ATTR_BOT_NORMAL
+        sta OAMMIRROR, x
+        inx
+        rts
+
 
 ; Sub-rotina auxiliar: soma offset A (8-bit) a DP_TEMP_00 (Screen_X 16-bit)
 @CalcQuadX:
