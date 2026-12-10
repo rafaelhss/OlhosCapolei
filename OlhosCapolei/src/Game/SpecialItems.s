@@ -1,0 +1,385 @@
+; =============================================================================
+;   File: SpecialItems.s
+;   Description: Gerenciamento de Special Items (Power-ups e Colecionaveis)
+;   Project: OlhosCapolei
+; =============================================================================
+
+.export     ResetSpecialItems
+.export     SpawnSpecialItem
+.export     UpdateAllSpecialItems
+.export     DrawAllSpecialItems
+.export     SpecialItem_Pool
+
+.p816
+.a8
+.i16
+
+.include "GameConstants.inc"
+.include "MemoryMapWRAM.inc"
+
+.import SpecialItem1
+.import SpecialItem2
+.import Camera_X
+.import FrameCounter
+
+; --- Constantes Visuais e de Fisica ---
+ITEM_TILE_POWERUP       = $84   ; Tile 84, Pagina 0, Paleta 0
+ITEM_ATTR_PAGE0_PAL0    = $30   ; Prioridade 3, Paleta 0, Pagina 0 (Bit 0 = 0); 
+
+;--- Ajuste o impulso inicial no topo de SpecialItems.s ---
+ITEM_BOUNCE_VEL_Y       = <(-7) ; Sobe ~49px a partir do meio do corpo (~25px acima da cabeca)
+ITEM_BOUNCE_RESTITUTION = <(-2) ; Pequeno quique ao tocar o chao
+
+
+.segment "RODATA"
+SpecialItem_Pool:
+    .word .loword(SpecialItem1)
+    .word .loword(SpecialItem2)
+
+; Matriz 32x32 do Colecionavel (4 blocos 16x16: dx, dy, Tile_ID)
+Collectible_Layout_32x32:
+    .byte  0,  0, $86           ; Superior Esquerdo
+    .byte 16,  0, $88           ; Superior Direito
+    .byte  0, 16, $8A           ; Inferior Esquerdo
+    .byte 16, 16, $CE           ; Inferior Direito
+
+.segment "CODE"
+
+; -----------------------------------------------------------------------------
+; ResetSpecialItems - Zera todos os slots no inicio da fase
+; -----------------------------------------------------------------------------
+.proc ResetSpecialItems
+        php
+        sep #$20
+        rep #$10
+        .a8
+        .i16
+
+        ldx #0
+@Loop:
+        cpx #(SPECIAL_ITEM_POOL_COUNT * 2)
+        bcs @Done
+        rep #$20
+        .a16
+        lda a:SpecialItem_Pool, x
+        tay
+        sep #$20
+        .a8
+        lda #SPECIAL_ITEM_INACTIVE
+        sta a:SpecialItemStruct::Active, y
+        inx
+        inx
+        bra @Loop
+@Done:
+        plp
+        rts
+.endproc
+
+; -----------------------------------------------------------------------------
+; SpawnSpecialItem
+; Entrada: Y = Ponteiro 16-bit para MeleeCrabStruct (inimigo que morreu)
+;          A (.a8) = Drop_Type (1 = PowerUp, 2 = Colecionavel)
+; -----------------------------------------------------------------------------
+.proc SpawnSpecialItem
+        phy
+        sta z:DP_TEMP_00                ; Salva Drop_Type
+
+        ldx #0
+@FindSlot:
+        cpx #(SPECIAL_ITEM_POOL_COUNT * 2)
+        bcs @NoFreeSlot
+
+        rep #$20
+        .a16
+        lda a:SpecialItem_Pool, x
+        tay                             ; Y = SpecialItemStruct livre
+        sep #$20
+        .a8
+
+        lda a:SpecialItemStruct::Active, y
+        cmp #SPECIAL_ITEM_INACTIVE
+        beq @SlotFound
+
+        inx
+        inx
+        bra @FindSlot
+
+@NoFreeSlot:
+        ply
+        rts
+
+@SlotFound:
+        rep #$20
+        .a16
+        lda 1, s                        ; Recupera ponteiro do inimigo sem desempilhar
+        tax
+
+        lda a:MeleeCrabStruct::X_Pos, x
+        clc
+        adc #16                         ; Centraliza no corpo de 48px do inimigo
+        sta a:SpecialItemStruct::X_Pos, y
+        sep #$20
+        .a8
+
+        lda #ITEM_BOUNCE_VEL_Y
+        sta a:SpecialItemStruct::Vel_Y, y
+        lda #SPECIAL_ITEM_ACTIVE
+        sta a:SpecialItemStruct::Active, y
+
+        lda z:DP_TEMP_00
+        cmp #DROP_TYPE_COLLECTIBLE
+        beq @SetupCollectible
+
+; --- Em SpawnSpecialItem (SpecialItems.s) ---
+@SetupPowerUp:
+        ; 1) Chao onde vai parar = Pe do inimigo (Y + 64) - altura do item (16) = Y + 48
+        lda a:MeleeCrabStruct::Y_Pos, x
+        clc
+        adc #48
+        sta a:SpecialItemStruct::Base_Ground_Y, y
+
+        ; 2) Posicao inicial = Meio do inimigo (Y + 32) - metade do item (8) = Y + 24
+        lda a:MeleeCrabStruct::Y_Pos, x
+        clc
+        adc #24
+        sta a:SpecialItemStruct::Y_Pos, y
+
+        lda #0
+        sta a:SpecialItemStruct::Type, y
+        lda #1
+        sta a:SpecialItemStruct::Tile_Size, y
+        lda #ITEM_TILE_POWERUP
+        sta a:SpecialItemStruct::Tile_ID, y
+        ply
+        rts
+
+@SetupCollectible:
+        ; 1) Chao onde vai parar = Pe do inimigo (Y + 64) - altura do item (32) = Y + 32
+        lda a:MeleeCrabStruct::Y_Pos, x
+        clc
+        adc #32
+        sta a:SpecialItemStruct::Base_Ground_Y, y
+
+        ; 2) Posicao inicial = Meio do inimigo (Y + 32) - metade do item (16) = Y + 16
+        lda a:MeleeCrabStruct::Y_Pos, x
+        clc
+        adc #16
+        sta a:SpecialItemStruct::Y_Pos, y
+
+        lda #1
+        sta a:SpecialItemStruct::Type, y
+        lda #4
+        sta a:SpecialItemStruct::Tile_Size, y
+        lda #$86
+        sta a:SpecialItemStruct::Tile_ID, y
+        ply
+        rts
+.endproc
+
+; -----------------------------------------------------------------------------
+; UpdateAllSpecialItems - Fisica de bounce vertical (X fixo)
+; -----------------------------------------------------------------------------
+.proc UpdateAllSpecialItems
+        php
+        sep #$20
+        rep #$10
+        .a8
+        .i16
+
+        ldx #0
+@Loop:
+        cpx #(SPECIAL_ITEM_POOL_COUNT * 2)
+        bcs @Done
+
+        phx
+        rep #$20
+        .a16
+        lda a:SpecialItem_Pool, x
+        tay
+        sep #$20
+        .a8
+        jsr UpdateSingleSpecialItem
+        plx
+
+        inx
+        inx
+        bra @Loop
+@Done:
+        plp
+        rts
+.endproc
+
+.proc UpdateSingleSpecialItem
+        lda a:SpecialItemStruct::Active, y
+        cmp #SPECIAL_ITEM_ACTIVE
+        bne @Done
+
+        ; Se Vel_Y == 0 E ja esta na altura exata do chao, esta em repouso
+        lda a:SpecialItemStruct::Vel_Y, y
+        bne @MoveY
+        lda a:SpecialItemStruct::Y_Pos, y
+        cmp a:SpecialItemStruct::Base_Ground_Y, y
+        beq @Done
+
+@MoveY:
+        ; Move apenas no eixo Y (X_Pos permanece constante)
+        lda a:SpecialItemStruct::Y_Pos, y
+        clc
+        adc a:SpecialItemStruct::Vel_Y, y
+        sta a:SpecialItemStruct::Y_Pos, y
+
+        ; Gravidade: +1 a cada 2 frames
+        lda FrameCounter
+        and #$01
+        bne @CheckGround
+        lda a:SpecialItemStruct::Vel_Y, y
+        clc
+        adc #1
+        sta a:SpecialItemStruct::Vel_Y, y
+
+@CheckGround:
+        lda a:SpecialItemStruct::Vel_Y, y
+        bmi @Done                       ; Ainda subindo
+
+        lda a:SpecialItemStruct::Y_Pos, y
+        cmp a:SpecialItemStruct::Base_Ground_Y, y
+        bcc @Done
+
+        ; Atingiu o chao
+        lda a:SpecialItemStruct::Base_Ground_Y, y
+        sta a:SpecialItemStruct::Y_Pos, y
+
+        lda a:SpecialItemStruct::Vel_Y, y
+        cmp #4                          ; <-- Mude de #3 para #4 para encerrar o segundo quique
+        bcc @StopBounce
+
+        lda #ITEM_BOUNCE_RESTITUTION
+        sta a:SpecialItemStruct::Vel_Y, y
+        rts
+
+@StopBounce:
+        lda #0
+        sta a:SpecialItemStruct::Vel_Y, y
+@Done:
+        rts
+
+.endproc
+
+; -----------------------------------------------------------------------------
+; DrawAllSpecialItems - Renderiza Power-up (16x16) ou Colecionavel (32x32)
+; Entrada/Saida: X = indice atual na OAMMIRROR
+; -----------------------------------------------------------------------------
+.proc DrawAllSpecialItems
+        ldy #0
+@Loop:
+        cpy #(SPECIAL_ITEM_POOL_COUNT * 2)
+        bcs @Done
+
+        phy
+        rep #$20
+        .a16
+        lda a:SpecialItem_Pool, y
+        tay
+        sep #$20
+        .a8
+        jsr DrawSingleSpecialItem
+        ply
+
+        iny
+        iny
+        bra @Loop
+@Done:
+        rts
+.endproc
+
+.proc DrawSingleSpecialItem
+        lda a:SpecialItemStruct::Active, y
+        cmp #SPECIAL_ITEM_ACTIVE
+        bne @Skip
+
+        ; Calcula Screen_X base (16-bit)
+        rep #$20
+        .a16
+        lda a:SpecialItemStruct::X_Pos, y
+        sec
+        sbc Camera_X
+        sta z:DP_TEMP_00                ; Screen_X base
+        sep #$20
+        .a8
+
+        lda a:SpecialItemStruct::Type, y
+        bne @DrawCollectible32x32
+
+@DrawPowerUp16x16:
+        rep #$20
+        .a16
+        lda z:DP_TEMP_00
+        cmp #256
+        sep #$20
+        .a8
+        bcs @Skip
+
+        sta OAMMIRROR, x                ; Byte 0: X
+        inx
+        lda a:SpecialItemStruct::Y_Pos, y
+        sta OAMMIRROR, x                ; Byte 1: Y
+        inx
+        lda #ITEM_TILE_POWERUP          ; Byte 2: Tile $84
+        sta OAMMIRROR, x
+        inx
+        lda #ITEM_ATTR_PAGE0_PAL0       ; Byte 3: Pagina 0, Paleta 0, Prioridade 3
+        sta OAMMIRROR, x
+        inx
+@Skip:
+        rts
+
+@DrawCollectible32x32:
+        lda a:SpecialItemStruct::Y_Pos, y
+        sta z:DP_TEMP_02                ; Base Screen_Y
+        ldy #0                          ; Indice na tabela Collectible_Layout_32x32 (0, 3, 6, 9)
+
+@TileLoop:
+        cpy #12
+        bcs @Done32x32
+
+        ; Screen_X do sub-tile = Base Screen_X + dx
+        rep #$20
+        .a16
+        lda a:Collectible_Layout_32x32, y
+        and #$00FF
+        clc
+        adc z:DP_TEMP_00
+        cmp #256
+        sep #$20
+        .a8
+        bcs @NextSubTile                ; Culling horizontal por sub-tile
+
+        sta OAMMIRROR, x                ; Byte 0: X
+        inx
+
+        ; Screen_Y do sub-tile = Base Screen_Y + dy
+        lda a:Collectible_Layout_32x32 + 1, y
+        clc
+        adc z:DP_TEMP_02
+        sta OAMMIRROR, x                ; Byte 1: Y
+        inx
+
+        ; Tile_ID ($86, $88, $8A ou $CE)
+        lda a:Collectible_Layout_32x32 + 2, y
+        sta OAMMIRROR, x                ; Byte 2: Tile ID
+        inx
+
+        ; Atributos (Pagina 0, Paleta 0, Prioridade 3)
+        lda #ITEM_ATTR_PAGE0_PAL0
+        sta OAMMIRROR, x                ; Byte 3: Attr
+        inx
+
+@NextSubTile:
+        iny
+        iny
+        iny
+        bra @TileLoop
+
+@Done32x32:
+        rts
+.endproc

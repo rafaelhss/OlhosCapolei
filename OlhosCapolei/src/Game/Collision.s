@@ -31,7 +31,7 @@
 .include    "GameConstants.inc"
 .include    "MemoryMapWRAM.inc"
 .INCLUDE "Audio.inc"
-
+.include "SpecialItems.inc"
 ;----- Constants ---------------------------------------------------------------
 VADER_KNOCKBACK = 12
 
@@ -762,6 +762,12 @@ ENEMY_BULLET_POOL_COUNT = 2
 
         ; --- MEGA KNOCKBACK DE 120PX (4ª PANCADA OU GOLPE FATAL) ---
 @GolpeDerradeiro:
+        LDA a:MeleeCrabStruct::Drop_Type, y
+        beq @SemDrop
+        jsr SpawnSpecialItem            ; A = Drop_Type, Y = Inimigo
+        lda #DROP_TYPE_NONE
+        sta a:MeleeCrabStruct::Drop_Type, y ; Garante drop unico mesmo se reaproveitado
+@SemDrop:
         lda #STATE_DYING
         sta a:MeleeCrabStruct::State, y
         lda #0

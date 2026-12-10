@@ -35,10 +35,12 @@ Stage_Enemy_Pool:
 ; .byte Spawn_Delay    (0 = pula quando o herói chegar perto! >0 = timer em frames)
 .export Stage1_Script
 Stage1_Script:
+    
     ; Assim que o jogo começa (Cam_X = 0), já tem uma rachadura esperando em X = 180!
     .word 0, 180
-    .byte 130, ENEMY_TYPE_RAPA, $00, 0
+    .byte 130, (ENEMY_TYPE_RAPA | ENEMY_DROP_POWERUP), $00, 0      ; Dropa Power-up ao morrer!
 
+  
     ; Arma logo no início (Cam_X = 0) em X = 120, Y = 150:
     ; Byte 5 = SPAWN_KIND_WEAPON | WEAPON_ID_*
     ; Byte 6 = Tile_ID ($6D = Pedra, $06 = Pau/Pistola/Corrente, $0E = Martelo)
@@ -64,9 +66,11 @@ Stage1_Script:
     .byte 165, (SPAWN_KIND_WEAPON | WEAPON_ID_HAMMER), $00, $04
 
 
-    ; Quando o jogador andar até Cam_X = 120, outra rachadura aparece lá na frente em X = 350
+  ; Quando o jogador andar até Cam_X = 120, outra rachadura aparece lá na frente em X = 350
     .word 120, 140
-    .byte 110, ENEMY_TYPE_VADER, $01, 0
+    .byte 110, (ENEMY_TYPE_VADER | ENEMY_DROP_COLLECTIBLE), $01, 0  ; Dropa Colecionável 32x32!
+
+
 
     ; Emboscada dupla em Cam_X = 300
     .word 300, 320
@@ -225,7 +229,8 @@ Stage2_Sky_Color:
         lda a:4, y                      ; Spawn_World_Y
         sta a:MeleeCrabStruct::Y_Pos, x
 
-        lda a:5, y                      ; Enemy_Type
+        LDA a:5, y                      ; Enemy_Type
+        AND #<(~ENEMY_DROP_MASK)
         sta a:MeleeCrabStruct::Enemy_Type, x
 
         lda a:6, y                      ; Attack_Sector
@@ -237,6 +242,21 @@ Stage2_Sky_Color:
         phy
         jsr SetupPreSpawnMeleeStats
         ply
+
+        ; Configura Drop_Type se o evento tiver flag de drop
+        lda a:5, y
+        and #ENEMY_DROP_MASK
+        beq @AdvanceScript
+        cmp #ENEMY_DROP_POWERUP
+        beq @SetDropPowerUp
+        lda #DROP_TYPE_COLLECTIBLE
+        STA a:MeleeCrabStruct::Drop_Type, x
+        
+        bra @AdvanceScript
+
+@SetDropPowerUp:
+        lda #DROP_TYPE_POWERUP
+        sta a:MeleeCrabStruct::Drop_Type, x
         bra @AdvanceScript
 
         ; =====================================================================

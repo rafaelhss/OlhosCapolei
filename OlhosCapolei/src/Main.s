@@ -32,8 +32,9 @@
 .INCLUDE "HUD.inc"
 .INCLUDE "Effects.inc"
 .INCLUDE "EnemyAI.inc"
-.include "Audio.inc"
-.include "StomperCrab.inc"
+.INCLUDE "Audio.inc"
+.INCLUDE "StomperCrab.inc"
+.include "SpecialItems.inc"
 
 
 .import UpdateAllEnemyBullets
@@ -236,7 +237,8 @@ _ResetAlign:
 @DoneUpdateWeapons:
 
         JSR UpdateAllBullets
-        jsr UpdateAllEnemyBullets
+        JSR UpdateAllEnemyBullets
+        jsr UpdateAllSpecialItems
 
         ; 3. FILTRO DE COLISÕES & REGRAS DE GAMEPLAY
         JSR UpdateAllCollisions
@@ -253,7 +255,9 @@ _ResetAlign:
         ; Ordena e desenha Herói (+ arma equipada) + Inimigos por profundidade Y (Y-Sorting 2.5D)
         JSR DrawAllActorsSorted
         
-        jsr DrawAllEnemyBullets
+        JSR DrawAllEnemyBullets
+        
+        jsr DrawAllSpecialItems
 
         ; Desenha apenas as armas no chão ou arremessadas (pula a arma equipada pelo herói)
         LDY #0
@@ -442,3 +446,8 @@ EnemyBullet1:    .tag EnemyBulletStruct
 EnemyBullet2:    .tag EnemyBulletStruct
 .export EnemyBullet1
 .export EnemyBullet2
+
+SpecialItem1:    .tag SpecialItemStruct
+SpecialItem2:    .tag SpecialItemStruct
+.export SpecialItem1
+.export SpecialItem2

@@ -30,7 +30,8 @@
 .INCLUDE "Audio.inc"
 .INCLUDE "StomperCrab.inc"
 
-.include "Weapon2.inc"
+.INCLUDE "Weapon2.inc"
+.include "SpecialItems.inc"
 
 ;-------------------------------------------------------------------------------
 
@@ -254,6 +255,8 @@ HUD_BG3_Tiles:
         JSR InitAllMeleeCrabs
         
         JSR ResetEnemyBullets
+        
+        JSR ResetSpecialItems
 
 
 
@@ -607,6 +610,8 @@ HUD_BG3_Tiles:
 
         lda #06
         STA a:MeleeCrabStruct::HP, x
+        
+        stz a:MeleeCrabStruct::Drop_Type, x
         
 
         rts

@@ -149,6 +149,24 @@ BALLOON_ATTR_TOP_HVFLIP = $F1   ; + H-Flip ($40) + V-Flip ($80)
 
 
 
+; --- Flags de Drop no Byte 5 do Stage Script (Bits 5-6 de Enemy_Type) ---
+ENEMY_DROP_NONE        = $00
+ENEMY_DROP_POWERUP     = $20    ; Bit 5 = Dropa Power-up de HP
+ENEMY_DROP_COLLECTIBLE = $40    ; Bit 6 = Dropa Colecionável
+ENEMY_DROP_MASK        = $60
+
+; --- Valores internos de MeleeCrabStruct::Drop_Type ---
+DROP_TYPE_NONE         = 0
+DROP_TYPE_POWERUP      = 1
+DROP_TYPE_COLLECTIBLE  = 2
+
+; --- Estados e Pool do Special Item ---
+SPECIAL_ITEM_INACTIVE  = 0
+SPECIAL_ITEM_ACTIVE    = 1
+SPECIAL_ITEM_POOL_COUNT = 2
+
+
+
 ; =============================================================================
 ; DEFINIÇÕES DE ESTRUTURAS DE DADOS (WRAM TABLES)
 ; =============================================================================
@@ -233,7 +251,8 @@ BALLOON_ATTR_TOP_HVFLIP = $F1   ; + H-Flip ($40) + V-Flip ($80)
     Hit_Combo_Count     .byte   ; Conta pancadas consecutivas (1..4)
     Knockback_Vel_X     .byte   ; Velocidade por frame durante arremesso (ex: +5 ou -5)
 
- 
+    Drop_Type           .byte   ; 0 = Nenhum, 1 = PowerUp (HP), 2 = Colecionável
+
 .endstruct
 
 .struct EnemyBulletStruct
@@ -281,8 +300,16 @@ BALLOON_ATTR_TOP_HVFLIP = $F1   ; + H-Flip ($40) + V-Flip ($80)
     Speed_X     .byte   ; Velocidade horizontal do arremesso
 .endstruct
 
-
-
+.struct SpecialItemStruct
+    Active          .byte   ; 0 = Inativo, 1 = Ativo
+    Tile_ID         .byte   ; Tile base ($84 para PowerUp)
+    Tile_Size       .byte   ; 1 = 16x16 (PowerUp), 4 = 32x32 em 4 blocos 16x16 (Colecionável)
+    X_Pos           .word   ; Posição X fixa no mundo (não varia no bounce)
+    Y_Pos           .byte   ; Posição Y atual
+    Base_Ground_Y   .byte   ; Y do chão onde o item para de quicar
+    Vel_Y           .byte   ; Velocidade vertical com sinal (- = sobe, + = desce)
+    Type            .byte   ; 0 = Power-up (HP), 1 = Colecionável
+.endstruct
 
 
 .endif
