@@ -8,6 +8,7 @@
 .export     UpdateBG3HUD
 .export     DrawHUDPortraits
 .export     ClearBG3Tilemap
+.export     DrawHUDCollectibles
 
 
 ;----- Imports -----------------------------------------------------------------
@@ -21,6 +22,7 @@
 .import     GameOver_Shown
 .import     Mosaic_Level
 .import     Mosaic_Timer
+.import     Collectibles_Count
 
 ;----- Includes ----------------------------------------------------------------
 .include    "GameConstants.inc"
@@ -28,6 +30,12 @@
 .include    "Registers.inc"
 
 .segment "RODATA"
+
+; --- Constantes dos 9 Slots de Colecionáveis abaixo do Life do BOY ---
+HUD_COLL_START_X    = 16        ; Alinhado com a cabeça do BOY no HUD (X = 16)
+HUD_COLL_START_Y    = 34        ; Logo abaixo da barra de vida do BOY
+HUD_COLL_TILE_ID    = $86       ; Tile 86 (16x16)
+HUD_COLL_ATTR       = $30       ; Página 0, Paleta 0, Prioridade 3
 
 ; Tabela de nomes dos inimigos no BG3 (5 tiles cada, $00 = espaço transparente)
 ; Tiles: A=$08, B=$09, D=$0B, E=$04, G=$07, N=$06, P=$03, R=$05, V=$0A
@@ -53,6 +61,53 @@ Menu_Text_Stage2:
 
 
 .segment "CODE"
+
+; -----------------------------------------------------------------------------
+; DrawHUDCollectibles
+; Desenha até 9 ícones 16x16 (Tile $86, Paleta 0) abaixo do life do BOY
+; Entrada/Saída: X = índice atual na OAMMIRROR (preserva e avança X)
+; -----------------------------------------------------------------------------
+.proc DrawHUDCollectibles
+        lda Collectibles_Count
+        beq @Done                       ; Se 0 coletados, não desenha nada
+
+        cmp #COLLECTIBLE_MAX_COUNT + 1
+        bcc @ValidCount
+        lda #COLLECTIBLE_MAX_COUNT
+@ValidCount:
+        sta z:DP_TEMP_00                ; Contador de ícones restantes a desenhar
+        lda #HUD_COLL_START_X
+        sta z:DP_TEMP_01                ; Posição X inicial (16px)
+
+@Loop:
+        lda z:DP_TEMP_01
+        sta OAMMIRROR, x                ; Byte 0: Screen_X
+        inx
+
+        lda #HUD_COLL_START_Y
+        sta OAMMIRROR, x                ; Byte 1: Screen_Y
+        inx
+
+        lda #HUD_COLL_TILE_ID
+        sta OAMMIRROR, x                ; Byte 2: Tile $86
+        inx
+
+        lda #HUD_COLL_ATTR
+        sta OAMMIRROR, x                ; Byte 3: Paleta 0, Página 0, Prioridade 3
+        inx
+
+        ; Avança 16 pixels para o próximo slot
+        lda z:DP_TEMP_01
+        clc
+        adc #16
+        sta z:DP_TEMP_01
+
+        dec z:DP_TEMP_00
+        bne @Loop
+
+@Done:
+        rts
+.endproc
 
 
 ; =============================================================================
@@ -510,6 +565,8 @@ Menu_Text_Stage2:
         iny
         cpy #8
         bcc @HeroBarLoop
+
+
 
         ; =====================================================================
         ; 2. LADO DIREITO: NOME E BARRA DO ÚLTIMO INIMIGO ATINGIDO

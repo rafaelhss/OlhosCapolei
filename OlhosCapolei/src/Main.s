@@ -279,7 +279,8 @@ _ResetAlign:
 @DoneDrawGroundWeapons:
 
 
-        jsr DrawHUDPortraits            ; Mostra os retratos lá em cima na OAM
+        JSR DrawHUDPortraits            ; Mostra os retratos lá em cima na OAM
+        jsr DrawHUDCollectibles
 
 
 @LimpezaFantasmas:

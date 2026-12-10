@@ -50,12 +50,12 @@ Collectible_Attr_Table:
     .byte $30                   ; ID 8 - Reutiliza Paleta 0 (ou outra paleta livre)
 
 
-; Matriz 32x32 do Colecionavel (4 blocos 16x16: dx, dy, Tile_ID)
-Collectible_Layout_32x32:
-    .byte  0,  0, $86           ; Superior Esquerdo
-    .byte 16,  0, $88           ; Superior Direito
-    .byte  0, 16, $8A           ; Inferior Esquerdo
-    .byte 16, 16, $CE           ; Inferior Direito
+; Layout do Colecionável (3 sprites 16x16: dx, dy, Tile_ID)
+; Ordem de prioridade OAM: $86 vem primeiro para sobrepor o $88
+Collectible_Layout:
+    .byte  0,  2, $86           ; Frente (sobrepõe o $88, 2px para baixo)
+    .byte  0,  0, $88           ; Topo
+    .byte  0, 16, $8A           ; Base
 
 .segment "CODE"
 
@@ -394,13 +394,13 @@ Collectible_Layout_32x32:
 
         ldy #0                          ; Índice na tabela Collectible_Layout_32x32
 @TileLoop:
-        cpy #12
+        cpy #9
         bcs @Done32x32
 
         ; Screen_X do sub-tile = Base Screen_X + dx
         rep #$20
         .a16
-        lda a:Collectible_Layout_32x32, y
+        lda a:Collectible_Layout, y
         and #$00FF
         clc
         adc z:DP_TEMP_00
@@ -413,14 +413,14 @@ Collectible_Layout_32x32:
         inx
 
         ; Screen_Y do sub-tile = Base Screen_Y + dy
-        lda a:Collectible_Layout_32x32 + 1, y
+        lda a:Collectible_Layout + 1, y
         clc
         adc z:DP_TEMP_02
         sta OAMMIRROR, x                ; Byte 1: Y
         inx
 
         ; Tile_ID ($86, $88, $8A ou $CE)
-        lda a:Collectible_Layout_32x32 + 2, y
+        lda a:Collectible_Layout + 2, y
         sta OAMMIRROR, x                ; Byte 2: Tile ID
         inx
 

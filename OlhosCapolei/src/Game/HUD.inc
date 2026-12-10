@@ -11,5 +11,6 @@ HUD_INC = 1
 .import UpdateMenu
 .import UpdateBG3HUD
 .import DrawHUDPortraits
+.import DrawHUDCollectibles
 
 .endif

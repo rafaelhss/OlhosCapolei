@@ -201,13 +201,14 @@ Collectible_Bit_Table:
         bra @TestAxisX
 
 @SetupCollectibleBounds:
-        lda #28                         ; Tolerância X (16 + 12)
+        lda #20                         ; Tolerância X: 16 (meio herói) + 4 (largura 16px)
         sta z:DP_TEMP_02
         lda a:SpecialItemStruct::Base_Ground_Y, y
         sec
         sbc #16                         ; (Pé - 32) - 16 = Pé - 48 (alinhado ao centro Y do herói)
         sta z:DP_TEMP_03
-        lda #16                         ; Offset até o centro X do sprite 32x32
+        lda #8                          ; Offset até o centro X do sprite de 16px de largura
+
 
 @TestAxisX:
         ; Centro X do Item = Item.X_Pos + offset_centro
