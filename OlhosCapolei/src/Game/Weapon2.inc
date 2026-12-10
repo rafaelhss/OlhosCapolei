@@ -14,6 +14,7 @@ WEAPON_INC = 1
 .import ClearProjectilePool 
 .import LoadActiveWeaponToY
 .import ProcessFireAttack
+.import Weapon_Pool
 ;-------------------------------------------------------------------------------
 
 .endif

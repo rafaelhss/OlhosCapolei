@@ -7,11 +7,12 @@
 .INCLUDE "Util.inc"
 .include "Init.inc"
 
+.include "Weapon2.inc"
+
 
 
 .import  PennyCrab, VaderCrab
 .import DengueCrab, RapaNuiCrab
-.import WeaponA, WeaponB, WeaponC, WeaponD, WeaponE
 .import SetupWeaponStats
 .import Camera_X
 .import Stage_Script_Ptr
@@ -67,7 +68,21 @@ Stage1_Script:
     .word 300, 360
     .byte 105, ENEMY_TYPE_RAPA, $03, 90
 
+    ; Quando o jogador andar até Cam_X = 300, outra rachadura aparece lá na frente em X = 350
+    .word 500, 550
+    .byte 110, ENEMY_TYPE_VADER, $01, 0
 
+   ; Quando o jogador andar até Cam_X = 300, outra rachadura aparece lá na frente em X = 350
+    .word 500, 560
+    .byte 110, ENEMY_TYPE_VADER, $01, 0
+
+    ; Quando o jogador andar até Cam_X = 300, outra rachadura aparece lá na frente em X = 350
+    .word 500, 570
+    .byte 110, ENEMY_TYPE_VADER, $01, 0
+
+   ; Quando o jogador andar até Cam_X = 300, outra rachadura aparece lá na frente em X = 350
+    .word 500, 580
+    .byte 110, ENEMY_TYPE_VADER, $01, 0
 
     ; Fim da fase
     .word $FFFF
@@ -216,36 +231,36 @@ Stage2_Sky_Color:
         ; CAMINHO B: SPAWN DE ARMA (WeaponA..WeaponD)
         ; =====================================================================
 @SpawnWeapon:
-        ldx #.loword(WeaponA)
+        ldx #0
+@FindWeaponSlotLoop:
+        cpx #(WEAPON_POOL_COUNT * 2)
+        bcs @AdvanceScript              ; Todos os 5 slots ocupados
+
+        rep #$20
+        .a16
+        lda a:Weapon_Pool, x
+        sta z:DP_TEMP_00                ; Salva ponteiro do slot candidato
+        sep #$20
+        .a8
+
+        phx
+        ldx z:DP_TEMP_00
         lda a:WeaponStruct::Active, x
         cmp #WEAPON_STATE_INACTIVE
-        beq @WeaponSlotFound
+        beq @WeaponSlotReady
+        plx
 
-        ldx #.loword(WeaponB)
-        lda a:WeaponStruct::Active, x
-        cmp #WEAPON_STATE_INACTIVE
-        beq @WeaponSlotFound
+        inx
+        inx
+        bra @FindWeaponSlotLoop
 
-        ldx #.loword(WeaponC)
-        lda a:WeaponStruct::Active, x
-        cmp #WEAPON_STATE_INACTIVE
-        beq @WeaponSlotFound
-
-        LDX #.loword(WeaponD)
-        lda a:WeaponStruct::Active, x
-        cmp #WEAPON_STATE_INACTIVE
-        BEQ @WeaponSlotFound
-
-        LDX #.loword(WeaponE)
-        lda a:WeaponStruct::Active, x
-        cmp #WEAPON_STATE_INACTIVE
-        beq @WeaponSlotFound
-
-        ; Todos os 4 slots ocupados
-        bra @AdvanceScript
+@WeaponSlotReady:
+        plx                             ; Limpa índice do loop da pilha (X já é o ponteiro da struct!)
+        LDX z:DP_TEMP_00                ; ◄ RESTAURA O PONTEIRO DA ARMA EM X!
 
 
 @WeaponSlotFound:
+
         rep #$20
         .a16
         lda a:2, y                      ; Spawn_World_X

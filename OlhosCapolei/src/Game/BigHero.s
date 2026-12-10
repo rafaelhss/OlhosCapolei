@@ -15,7 +15,6 @@
 .include "Audio.inc"
 
 .import BigHero
-.import WeaponA, WeaponB, WeaponC, WeaponD, WeaponE
 .import FrameCounter
 .import LoadActiveWeaponToY
 .import ProcessWeaponAttack
@@ -883,49 +882,34 @@ CheckPickupButton:
         .a8
         
         ; --- 1. GUARDA O ID ANTERIOR PARA TESTAR SE HOUVE AÇÃO ---
-        lda BigHero + BigHeroStruct::Current_Weapon_ID
-        sta z:DP_TEMP_01                ; Usa DP_TEMP_01 para backup rápido
+        LDA BigHero + BigHeroStruct::Current_Weapon_ID
+        sta z:DP_TEMP_01                ; Backup do ID anterior
 
-        ; --- 2. TESTA SLOT A ---
-        ldy #.loword(WeaponA) 
-        jsr CheckWeaponPickup       
-        
-        ; Se o ID mudou (coletou ou dropou), encerra o frame imediatamente!
+        ldx #0
+@PickupLoop:
+        cpx #(WEAPON_POOL_COUNT * 2)
+        bcs CheckAttackButton
+
+        phx
+        rep #$20
+        .a16
+        lda a:Weapon_Pool, x
+        tay
+        sep #$20
+        .a8
+
+        jsr CheckWeaponPickup
+        plx
+
+        ; Se o ID mudou (coletou ou dropou), encerra o frame imediatamente
         lda BigHero + BigHeroStruct::Current_Weapon_ID
         cmp z:DP_TEMP_01
         bne CheckAttackButton
 
-        ; --- 3. TESTA SLOT B ---
-        ldy #.loword(WeaponB) 
-        jsr CheckWeaponPickup  
-        
-        lda BigHero + BigHeroStruct::Current_Weapon_ID
-        cmp z:DP_TEMP_01
-        bne CheckAttackButton
+        inx
+        inx
+        bra @PickupLoop
 
-        ; --- 4. TESTA SLOT C ---
-        ldy #.loword(WeaponC) 
-        jsr CheckWeaponPickup     
-        
-        lda BigHero + BigHeroStruct::Current_Weapon_ID
-        cmp z:DP_TEMP_01
-        bne CheckAttackButton  
-
-        ; --- 4. TESTA SLOT D ---
-        ldy #.loword(WeaponD) 
-        jsr CheckWeaponPickup  
-        
-        lda BigHero + BigHeroStruct::Current_Weapon_ID
-        cmp z:DP_TEMP_01
-        bne CheckAttackButton
-
-        ; --- 4. TESTA SLOT E ---
-        ldy #.loword(WeaponE) 
-        jsr CheckWeaponPickup  
-        
-        lda BigHero + BigHeroStruct::Current_Weapon_ID
-        cmp z:DP_TEMP_01
-        bne CheckAttackButton
 
 CheckAttackButton:                  
         rep #$20

@@ -7,6 +7,8 @@
 .export     SpawnEnemyBalloon
 .export     UpdateAllEnemyBullets
 .export     DrawAllEnemyBullets
+.export     EnemyBullet_Pool
+
 
 .p816
 .a8
@@ -23,6 +25,14 @@ BALLOON_SPEED_X     = 2         ; Velocidade horizontal (2 px/frame)
 .import EnemyBullet2
 .import BigHero
 .import Camera_X
+
+
+.segment "RODATA"
+ENEMY_BULLET_POOL_COUNT = 2
+EnemyBullet_Pool:
+        .word .loword(EnemyBullet1)
+        .word .loword(EnemyBullet2)
+
 
 .segment "CODE"
 
@@ -139,13 +149,26 @@ BALLOON_SPEED_X     = 2         ; Velocidade horizontal (2 px/frame)
 ;   UpdateAllEnemyBullets
 ; =============================================================================
 .proc UpdateAllEnemyBullets
-        ldx #.loword(EnemyBullet1)
+        ldx #0
+@Loop:
+        cpx #(ENEMY_BULLET_POOL_COUNT * 2)
+        bcs @Done
+        phx
+        rep #$20
+        .a16
+        lda a:EnemyBullet_Pool, x
+        tax                             
+        sep #$20
+        .a8
         jsr UpdateSingleBalloon
-
-        ldx #.loword(EnemyBullet2)
-        jsr UpdateSingleBalloon
+        plx
+        inx
+        inx
+        bra @Loop
+@Done:
         rts
 .endproc
+
 
 .proc UpdateSingleBalloon
         lda a:EnemyBulletStruct::Active, x
@@ -346,13 +369,26 @@ BALLOON_SPEED_X     = 2         ; Velocidade horizontal (2 px/frame)
 ;   Entrada/Saída: X = cursor atual na OAMMIRROR (preservado e avançado)
 ; =============================================================================
 .proc DrawAllEnemyBullets
-        ldy #.loword(EnemyBullet1)
+        ldy #0
+@Loop:
+        cpy #(ENEMY_BULLET_POOL_COUNT * 2)
+        bcs @Done
+        phy
+        rep #$20
+        .a16
+        lda a:EnemyBullet_Pool, y
+        tay
+        sep #$20
+        .a8
         jsr DrawSingleBalloon
-
-        ldy #.loword(EnemyBullet2)
-        jsr DrawSingleBalloon
+        ply
+        iny
+        iny
+        bra @Loop
+@Done:
         rts
 .endproc
+
 
 .proc DrawSingleBalloon
         lda a:EnemyBulletStruct::Active, y

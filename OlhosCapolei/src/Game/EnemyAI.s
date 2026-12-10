@@ -11,7 +11,6 @@
 ;----- Exports -----------------------------------------------------------------
 .export     AssignEnemyRoles
 .export     UpdateAllEnemies
-.export     DrawAllEnemies
 .export     DrawAllActorsSorted        
 .export     Enemy_AI_Pool
 
@@ -22,7 +21,6 @@
 .import     VaderCrab, DengueCrab, RapaNuiCrab, PennyCrab
 .import     MoveMeleeCrab, DrawMeleeCrab
 .import     Camera_X
-.import     WeaponA, WeaponB, WeaponC, WeaponD, WeaponE
 .import     DrawDroppedWeapon
 .import     MoveShooterCrab
 .import     MoveStomperCrab
@@ -30,6 +28,7 @@
 ;----- Includes ----------------------------------------------------------------
 .include    "GameConstants.inc"
 .INCLUDE    "MemoryMapWRAM.inc"
+.INCLUDE "Weapon2.inc"
 
 
 .segment "RODATA"
@@ -186,17 +185,30 @@ Sort_Actor_Y:       .res 5              ; 5 valores Y_Pos (8-bit)
         cmp #WEAPON_ID_UNARMED
         beq @DrawHeroBody
 
-        ; Localiza a struct da arma equipada (WeaponA..E) e chama DrawDroppedWeapon
-        ldy #.loword(WeaponA)
+         ; 3. Registra as Armas Equipadas (Iterando sobre Weapon_Pool)
+        ldy #0
+@CollectWeaponsLoop:
+        cpy #(WEAPON_POOL_COUNT * 2)
+        bcs @DoneCollectWeapons
+
+        rep #$20
+        .a16
+        lda a:Weapon_Pool, y
+        sta z:DP_TEMP_00                ; Salva ponteiro da WeaponStruct
+        sep #$20
+        .a8
+
+        phy                             ; Preserva índice do loop de Weapon_Pool
+        ldy z:DP_TEMP_00
         jsr CheckAndDrawEquippedWeapon
-        ldy #.loword(WeaponB)
-        jsr CheckAndDrawEquippedWeapon
-        ldy #.loword(WeaponC)
-        jsr CheckAndDrawEquippedWeapon
-        ldy #.loword(WeaponD)
-        jsr CheckAndDrawEquippedWeapon
-        ldy #.loword(WeaponE)
-        jsr CheckAndDrawEquippedWeapon
+        ply                             ; Restaura índice do loop de Weapon_Pool
+
+        iny
+        iny
+        bra @CollectWeaponsLoop
+
+@DoneCollectWeapons:
+
 
 @DrawHeroBody:
         jsr DrawBigHero
@@ -275,43 +287,6 @@ Sort_Actor_Y:       .res 5              ; 5 valores Y_Pos (8-bit)
         bra @MoveLoop
 
 @DoneMove:
-        plp
-        rts
-.endproc
-
-; =============================================================================
-;   DrawAllEnemies
-;   Renderiza todos os inimigos da tabela via DrawMeleeCrab (preserva X da OAM)
-; =============================================================================
-.proc DrawAllEnemies
-        php
-        sep #$20
-        rep #$10
-        .a8
-        .i16
-
-        ldy #0
-@DrawLoop:
-        cpy #(ENEMY_AI_POOL_COUNT * 2)
-        bcs @DoneDraw
-
-        phy
-        rep #$20
-        .a16
-        lda a:Enemy_AI_Pool, y
-        pha                             ; Passa ponteiro da struct via pilha (3,s)
-        sep #$20
-        .a8
-        jsr DrawMeleeCrab
-        pla
-        pla
-        ply
-
-        iny
-        iny
-        bra @DrawLoop
-
-@DoneDraw:
         plp
         rts
 .endproc

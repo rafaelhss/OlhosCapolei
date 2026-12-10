@@ -15,14 +15,16 @@
 ;----- Imports -----------------------------------------------------------------
 .import     BigHero
 .import     VaderCrab, DengueCrab, RapaNuiCrab, PennyCrab
-.import     WeaponA, WeaponB, WeaponC, WeaponD, WeaponE
-.import     Bullet, Bullet2
+.import     Bullet_Pool
+.import     Weapon_Pool
 .import     Camera_X
 .import     HUD_Last_Enemy_Ptr
 .import     HUD_Dirty_Flag
 .import     Mosaic_Level
 .import     Enemy_AI_Pool
-.import     EnemyBullet1, EnemyBullet2
+.import EnemyBullet_Pool
+
+
 
 
 ;----- Includes ----------------------------------------------------------------
@@ -36,19 +38,7 @@ VADER_KNOCKBACK = 12
 .segment "RODATA"
 ; Tabelas de ponteiros 16-bit para iteração limpa
 ENEMY_POOL_COUNT = 4
-
-Weapon_Collision_Pool:
-        .word .loword(WeaponA)
-        .word .loword(WeaponB)
-        .word .loword(WeaponC)
-        .word .loword(WeaponD)
-        .word .loword(WeaponE)
-WEAPON_POOL_COUNT = 5
-
-Bullet_Collision_Pool:
-        .word .loword(Bullet)
-        .word .loword(Bullet2)
-BULLET_POOL_COUNT = 2
+ENEMY_BULLET_POOL_COUNT = 2
 
 
 .segment "CODE"
@@ -97,7 +87,7 @@ BULLET_POOL_COUNT = 2
         phx                             ; Preserva índice do loop de armas
         rep #$20
         .a16
-        lda f:Weapon_Collision_Pool, x
+        lda a:Weapon_Pool, x
         tay                             ; Y = WeaponStruct atual
         sep #$20
         .a8
@@ -120,7 +110,7 @@ BULLET_POOL_COUNT = 2
         phx                             ; Preserva índice do loop de balas
         rep #$20
         .a16
-        lda f:Bullet_Collision_Pool, x
+        lda a:Bullet_Pool, x
         tax                             ; X = BulletStruct atual
         sep #$20
         .a8
@@ -807,19 +797,35 @@ BULLET_POOL_COUNT = 2
         jsr IsHeroVulnerable
         bcs @DoneAll
 
+        ldx #0
+@BalloonLoop:
+        cpx #(ENEMY_BULLET_POOL_COUNT * 2)
+        bcs @DoneAll
 
-        ldx #.loword(EnemyBullet1)
+        phx
+        rep #$20
+        .a16
+        lda a:EnemyBullet_Pool, x
+        tax                             ; Y = Ponteiro para EnemyBulletStruct
+        sep #$20
+        .a8
         jsr @CheckSingleBalloon
+        plx
 
-        ; Se o primeiro balão já acertou, BigHero ganhou HurtTimer != 0; não toma hit duplo
+        ; Se o herói entrou em HurtTimer ou morreu neste balão, interrompe
         lda BigHero + BigHeroStruct::HurtTimer
         bne @DoneAll
+        lda BigHero + BigHeroStruct::State
+        cmp #STATE_DYING
+        beq @DoneAll
 
-        ldx #.loword(EnemyBullet2)
-        jsr @CheckSingleBalloon
+        inx
+        inx
+        bra @BalloonLoop
 
 @DoneAll:
         rts
+
 
 @CheckSingleBalloon:
         lda a:EnemyBulletStruct::Active, x

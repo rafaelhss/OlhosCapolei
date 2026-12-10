@@ -44,10 +44,14 @@ BULLET_STATE_ACTIVE = 1
 
 BULLET_SPEED = $07
 
+BULLET_POOL_COUNT     = 2
+
 WEAPON_STATE_EQUIPPED = 0  ; Coletada, colada na mão do herói
 WEAPON_STATE_GROUND   = 1  ; Esperando no chão para ser coletada
 WEAPON_STATE_THROWN   = 2  ; Voando pelo ar em parábola
 WEAPON_STATE_INACTIVE = 3
+
+WEAPON_POOL_COUNT     = 5
 
 
 

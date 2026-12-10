@@ -11,6 +11,7 @@
 ;----- Exports -----------------------------------------------------------------
 .export     UpdateAllBullets
 .export     DrawAllBullets
+.export Bullet_Pool
 
 ;----- Imports -----------------------------------------------------------------
 .import     Bullet, Bullet2
@@ -25,7 +26,6 @@
 Bullet_Pool:
         .word .loword(Bullet)
         .word .loword(Bullet2)
-BULLET_POOL_COUNT = 2
 
 
 
@@ -50,7 +50,7 @@ BULLET_POOL_COUNT = 2
         phx
         rep #$20
         .a16
-        lda f:Bullet_Pool, x
+        lda a:Bullet_Pool, x
         tay                             ; Y = Ponteiro para BulletStruct atual
         sep #$20
         .a8

@@ -17,6 +17,7 @@
 .export     LoadActiveWeaponToY
 .export     ProcessMeleeAttack
 .export     ProcessFireAttack
+.export     Weapon_Pool
 
 ;----- Imports -----------------------------------------------------------------
 .import     VaderCrab
@@ -48,6 +49,14 @@
 ; Formato: Tile_ID, Atributos, Tipo_Arma ($00=Branca, $01=Projétil), Dano, Alcance/ID_Proj, Balas
 ; =============================================================================
 .segment "RODATA"
+
+Weapon_Pool:
+    .word .loword(WeaponA)
+    .word .loword(WeaponB)
+    .word .loword(WeaponC)
+    .word .loword(WeaponD)
+    .word .loword(WeaponE)
+
 
 ;Ainda nao eh usado, mas eh uma ideia boa
 Weapon_Data_Table:
@@ -265,63 +274,30 @@ Weapon_Chain_Anims_Table:
 
 
 .segment "CODE"
-;-------------------------------------------------------------------------------
-;   ClearProjectilePool (Garante RAM limpa e força Y=$E0 contra Sprites Fantasmas)
-;-------------------------------------------------------------------------------
-;-------------------------------------------------------------------------------
-;   ClearProjectilePool (Garante RAM limpa nos 5 slots de WeaponStruct)
-;   Zera campos .word em 16-bit e campos .byte em 8-bit
-;-------------------------------------------------------------------------------
 .proc ClearProjectilePool
-        php                     ; Preserva o estado atual dos flags da CPU
-        rep #$10                ; Garante que os Índices X/Y estão em 16-bit (.i16)
+        php
+        rep #$10
+        .i16
 
-        ; =====================================================================
-        ; 1. BLOCO 16-BIT (.word): X_Pos, Hitbox_X1 e Hitbox_X2
-        ; =====================================================================
+        ldx #0
+@Loop:
+        cpx #(WEAPON_POOL_COUNT * 2)
+        bcs @Done
+
         rep #$20
         .a16
+        lda a:Weapon_Pool, x
+        tay                             ; Y = Ponteiro do slot atual (WeaponA..WeaponE)
+
+        ; 1. Zera campos 16-bit (.word)
         lda #$0000
-
-        ; --- WeaponA (16-bit) ---
-        ldy #.loword(WeaponA)
         sta a:WeaponStruct::X_Pos, y
         sta a:WeaponStruct::Hitbox_X1, y
         sta a:WeaponStruct::Hitbox_X2, y
 
-        ; --- WeaponB (16-bit) ---
-        ldy #.loword(WeaponB)
-        sta a:WeaponStruct::X_Pos, y
-        sta a:WeaponStruct::Hitbox_X1, y
-        sta a:WeaponStruct::Hitbox_X2, y
-
-        ; --- WeaponC (16-bit) ---
-        ldy #.loword(WeaponC)
-        sta a:WeaponStruct::X_Pos, y
-        sta a:WeaponStruct::Hitbox_X1, y
-        sta a:WeaponStruct::Hitbox_X2, y
-
-        ; --- WeaponD (16-bit) ---
-        ldy #.loword(WeaponD)
-        sta a:WeaponStruct::X_Pos, y
-        sta a:WeaponStruct::Hitbox_X1, y
-        sta a:WeaponStruct::Hitbox_X2, y
-
-        ; --- WeaponE (16-bit) ---
-        ldy #.loword(WeaponE)
-        sta a:WeaponStruct::X_Pos, y
-        sta a:WeaponStruct::Hitbox_X1, y
-        sta a:WeaponStruct::Hitbox_X2, y
-
-        ; =====================================================================
-        ; 2. BLOCO 8-BIT (.byte): Demais campos da WeaponStruct
-        ; =====================================================================
+        ; 2. Zera campos 8-bit (.byte)
         sep #$20
         .a8
-        lda #$00
-
-        ; --- WeaponA (8-bit) ---
-        ldy #.loword(WeaponA)
         sta a:WeaponStruct::Active, y
         sta a:WeaponStruct::Weapon_ID, y
         sta a:WeaponStruct::Tile_ID, y
@@ -337,75 +313,12 @@ Weapon_Chain_Anims_Table:
         sta a:WeaponStruct::Hitbox_Y1, y
         sta a:WeaponStruct::Hitbox_Y2, y
 
-        ; --- WeaponB (8-bit) ---
-        ldy #.loword(WeaponB)
-        sta a:WeaponStruct::Active, y
-        sta a:WeaponStruct::Weapon_ID, y
-        sta a:WeaponStruct::Tile_ID, y
-        sta a:WeaponStruct::Tile_Size, y
-        sta a:WeaponStruct::Y_Pos, y
-        sta a:WeaponStruct::Speed_X, y
-        sta a:WeaponStruct::Speed_Y, y
-        sta a:WeaponStruct::Target_Y, y
-        sta a:WeaponStruct::Melee_Timer, y
-        sta a:WeaponStruct::Melee_Frame, y
-        sta a:WeaponStruct::Anim_Variation, y
-        sta a:WeaponStruct::Hitbox_Active, y
-        sta a:WeaponStruct::Hitbox_Y1, y
-        sta a:WeaponStruct::Hitbox_Y2, y
+        inx
+        inx
+        bra @Loop
 
-        ; --- WeaponC (8-bit) ---
-        ldy #.loword(WeaponC)
-        sta a:WeaponStruct::Active, y
-        sta a:WeaponStruct::Weapon_ID, y
-        sta a:WeaponStruct::Tile_ID, y
-        sta a:WeaponStruct::Tile_Size, y
-        sta a:WeaponStruct::Y_Pos, y
-        sta a:WeaponStruct::Speed_X, y
-        sta a:WeaponStruct::Speed_Y, y
-        sta a:WeaponStruct::Target_Y, y
-        sta a:WeaponStruct::Melee_Timer, y
-        sta a:WeaponStruct::Melee_Frame, y
-        sta a:WeaponStruct::Anim_Variation, y
-        sta a:WeaponStruct::Hitbox_Active, y
-        sta a:WeaponStruct::Hitbox_Y1, y
-        sta a:WeaponStruct::Hitbox_Y2, y
-
-        ; --- WeaponD (8-bit) ---
-        ldy #.loword(WeaponD)
-        sta a:WeaponStruct::Active, y
-        sta a:WeaponStruct::Weapon_ID, y
-        sta a:WeaponStruct::Tile_ID, y
-        sta a:WeaponStruct::Tile_Size, y
-        sta a:WeaponStruct::Y_Pos, y
-        sta a:WeaponStruct::Speed_X, y
-        sta a:WeaponStruct::Speed_Y, y
-        sta a:WeaponStruct::Target_Y, y
-        sta a:WeaponStruct::Melee_Timer, y
-        sta a:WeaponStruct::Melee_Frame, y
-        sta a:WeaponStruct::Anim_Variation, y
-        sta a:WeaponStruct::Hitbox_Active, y
-        sta a:WeaponStruct::Hitbox_Y1, y
-        sta a:WeaponStruct::Hitbox_Y2, y
-
-        ; --- WeaponE (8-bit) ---
-        ldy #.loword(WeaponE)
-        sta a:WeaponStruct::Active, y
-        sta a:WeaponStruct::Weapon_ID, y
-        sta a:WeaponStruct::Tile_ID, y
-        sta a:WeaponStruct::Tile_Size, y
-        sta a:WeaponStruct::Y_Pos, y
-        sta a:WeaponStruct::Speed_X, y
-        sta a:WeaponStruct::Speed_Y, y
-        sta a:WeaponStruct::Target_Y, y
-        sta a:WeaponStruct::Melee_Timer, y
-        sta a:WeaponStruct::Melee_Frame, y
-        sta a:WeaponStruct::Anim_Variation, y
-        sta a:WeaponStruct::Hitbox_Active, y
-        sta a:WeaponStruct::Hitbox_Y1, y
-        sta a:WeaponStruct::Hitbox_Y2, y
-
-        plp                     ; Restaura o estado anterior dos flags da CPU
+@Done:
+        plp
         rts
 .endproc
 
@@ -1010,54 +923,32 @@ Finish:
 
 
 .proc LoadActiveWeaponToY
-        ; === VARREDURA DINÂMICA DE SLOTS POR ESTADO VISUAL ===
-@ChecarSlotA:
-        lda WeaponA + WeaponStruct::Active
+        ldx #0
+@Loop:
+        cpx #(WEAPON_POOL_COUNT * 2)
+        bcs @NenhumEquipado
+
+        rep #$20
+        .a16
+        lda a:Weapon_Pool, x
+        tay
+        sep #$20
+        .a8
+
+        lda a:WeaponStruct::Active, y
         cmp #WEAPON_STATE_EQUIPPED
-        bne @ChecarSlotB                 ; Se não está equipada, tenta o próximo slot
+        beq @Encontrado
 
-        ldy #.loword(WeaponA)            ; Sucesso: O slot ativo é a WeaponA
-        sty z:DP_HERO_OAM_BACKUP
-        rts                              ; Aborta imediatamente com Y preenchido
+        inx
+        inx
+        bra @Loop
 
-@ChecarSlotB:
-        lda WeaponB + WeaponStruct::Active
-        cmp #WEAPON_STATE_EQUIPPED
-        bne @ChecarSlotC                     ; Se nenhum slot está equipado, pula o arraste
-
-        ldy #.loword(WeaponB)            ; Sucesso: O slot ativo é a WeaponB
-        sty z:DP_HERO_OAM_BACKUP
-        rts                              ; Aborta imediatamente com Y preenchido
-
-@ChecarSlotC:
-        lda WeaponC + WeaponStruct::Active
-        cmp #WEAPON_STATE_EQUIPPED
-        bne @ChecarSlotD                     ; Se nenhum slot está equipado, limpa
-
-        ldy #.loword(WeaponC)            ; Sucesso: O slot ativo é a WeaponC
-        sty z:DP_HERO_OAM_BACKUP
-        rts
-
-@ChecarSlotD:
-        lda WeaponD + WeaponStruct::Active
-        cmp #WEAPON_STATE_EQUIPPED
-        bne @ChecarSlotE                     ; Se nenhum slot está equipado, limpa
-
-        ldy #.loword(WeaponD)            ; Sucesso: O slot ativo é a WeaponC
-        sty z:DP_HERO_OAM_BACKUP
-        rts
-
-@ChecarSlotE:
-        lda WeaponE + WeaponStruct::Active
-        cmp #WEAPON_STATE_EQUIPPED
-        bne @NenhumEquipado                     ; Se nenhum slot está equipado, limpa
-
-        ldy #.loword(WeaponE)            ; Sucesso: O slot ativo é a WeaponC
+@Encontrado:
         sty z:DP_HERO_OAM_BACKUP
         rts
 
 @NenhumEquipado:
-        ldy #$0000                       ; Força Y = 0 se o herói estiver desarmado
+        ldy #$0000
         sty z:DP_HERO_OAM_BACKUP
         rts
 .endproc

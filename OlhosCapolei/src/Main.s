@@ -32,7 +32,6 @@
 .INCLUDE "HUD.inc"
 .INCLUDE "Effects.inc"
 .INCLUDE "EnemyAI.inc"
-
 .include "Audio.inc"
 .include "StomperCrab.inc"
 
@@ -219,20 +218,23 @@ NaoRespawn:
 
 
 
-        ldy #.loword(WeaponA)
+        LDX #0
+@UpdateWeaponsLoop:
+        cpx #(WEAPON_POOL_COUNT * 2)
+        bcs @DoneUpdateWeapons
+        phx
+        rep #$20
+        .a16
+        lda a:Weapon_Pool, x
+        tay
+        sep #$20
+        .a8
         jsr UpdateProjectiles
-        
-        ldy #.loword(WeaponB)
-        jsr UpdateProjectiles
-
-        ldy #.loword(WeaponC)
-        jsr UpdateProjectiles
-
-        ldy #.loword(WeaponD)
-        jsr UpdateProjectiles
- 
-        ldy #.loword(WeaponE)
-        jsr UpdateProjectiles
+        plx
+        inx
+        inx
+        bra @UpdateWeaponsLoop
+@DoneUpdateWeapons:
 
         JSR UpdateAllBullets
         jsr UpdateAllEnemyBullets
@@ -255,20 +257,24 @@ NaoRespawn:
         jsr DrawAllEnemyBullets
 
         ; Desenha apenas as armas no chão ou arremessadas (pula a arma equipada pelo herói)
-        ldy #.loword(WeaponA)
+        LDY #0
+@DrawGroundWeaponsLoop:
+        cpy #(WEAPON_POOL_COUNT * 2)
+        bcs @DoneDrawGroundWeapons
+        phy
+        rep #$20
+        .a16
+        lda a:Weapon_Pool, y
+        tay
+        sep #$20
+        .a8
         jsr DrawUnequippedWeapon
-        
-        ldy #.loword(WeaponB)
-        jsr DrawUnequippedWeapon
+        ply
+        iny
+        iny
+        bra @DrawGroundWeaponsLoop
+@DoneDrawGroundWeapons:
 
-        ldy #.loword(WeaponC)
-        jsr DrawUnequippedWeapon
-
-        ldy #.loword(WeaponD)
-        jsr DrawUnequippedWeapon
-
-        ldy #.loword(WeaponE)
-        jsr DrawUnequippedWeapon
 
         jsr DrawHUDPortraits            ; Mostra os retratos lá em cima na OAM
 

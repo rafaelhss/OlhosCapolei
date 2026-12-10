@@ -28,7 +28,9 @@
 .INCLUDE "Stage.inc"
 
 .INCLUDE "Audio.inc"
-.include "StomperCrab.inc"
+.INCLUDE "StomperCrab.inc"
+
+.include "Weapon2.inc"
 
 ;-------------------------------------------------------------------------------
 
@@ -614,42 +616,23 @@ HUD_BG3_Tiles:
 .endproc
 
 
-.proc   SetupPreSpawnMeleeStats
+.proc SetupPreSpawnMeleeStats
         .a8
         .i16
 
-        lda #12
-        sta a:MeleeCrabStruct::Tile_Count, x
-
-        lda #$09
-        sta a:MeleeCrabStruct::Walk_Anim_Speed, x
-
-        lda #08
-        sta a:MeleeCrabStruct::Anim_Timer, x
-        stz a:MeleeCrabStruct::Anim_Frame, x
+        jsr SetupDefaultMeleeStats      ; Preenche todos os campos padrão
 
         lda #$08
-        sta a:MeleeCrabStruct::Preparing_Anim_Timer, x
-        stz a:MeleeCrabStruct::Preparing_Anim_Frame, x
-        sta a:MeleeCrabStruct::Attacking_Anim_Timer, x
-        sta a:MeleeCrabStruct::Attacking_Timer, x
-        stz a:MeleeCrabStruct::Attacking_Anim_Frame, x
-
-        stz a:MeleeCrabStruct::HurtTimer, x
-        stz a:MeleeCrabStruct::Resting_Timer, x
-        stz a:MeleeCrabStruct::Dying_Timer, x
+        sta a:MeleeCrabStruct::Anim_Timer, x
         stz a:MeleeCrabStruct::Spawn_Vel_Y, x
         stz a:MeleeCrabStruct::Spawn_Anim_Timer, x
-        stz a:MeleeCrabStruct::Hitbox_Active, x
 
         lda #STATE_PRE_SPAWN
         sta a:MeleeCrabStruct::State, x
-
-        lda #06
-        sta a:MeleeCrabStruct::HP, x
-
         rts
 .endproc
+
+
 .proc InitAllWeapons
         php
         rep #$30                        ; .a16, .i16
@@ -666,19 +649,28 @@ HUD_BG3_Tiles:
         cpx #(.loword(WeaponE) + .sizeof(WeaponStruct))
         bcc @ClearLoop
 
-        ; 2. Marca todos os slots como INACTIVE (3), e NÃO 0 (EQUIPPED)!
+        ; 2. Marca todos os slots do pool como INACTIVE (3)
+        ldx #0
+@SetInactiveLoop:
+        cpx #(WEAPON_POOL_COUNT * 2)
+        bcs @Done
+        lda a:Weapon_Pool, x
+        tay
         sep #$20
         .a8
         lda #WEAPON_STATE_INACTIVE
-        sta WeaponA + WeaponStruct::Active
-        sta WeaponB + WeaponStruct::Active
-        sta WeaponC + WeaponStruct::Active
-        sta WeaponD + WeaponStruct::Active
-        sta WeaponE + WeaponStruct::Active
+        sta a:WeaponStruct::Active, y
+        rep #$20
+        .a16
+        inx
+        inx
+        bra @SetInactiveLoop
 
+@Done:
         plp
         rts
 .endproc
+
 
 ; -----------------------------------------------------------------------------
 ; SetupWeaponStats
