@@ -47,6 +47,7 @@
 .import Stage_Script_Ptr
 .import HUD_Dirty_Flag, HUD_Last_Enemy_Ptr
 .import GameOver_Shown, SlowMo_Counter
+.import  ClearBG3Tilemap
 
 .import Weapon_Data_Table
 
@@ -288,8 +289,6 @@ HUD_BG3_Tiles:
         lda #00                          ; Começa com o sem arma
         sta BigHero + BigHeroStruct::Current_Weapon_ID
 
- ;       lda #STATE_HURT_NOT
- ;       sta BigHero + BigHeroStruct::HurtState
         
         lda #$01
         STA BigHero + BigHeroStruct::Hurtbox_Active
@@ -322,7 +321,7 @@ HUD_BG3_Tiles:
         lda #250                        ; Nasce em uma altura boa de chão (eixo Z)
         sta Bullet + BulletStruct::Y_Pos
 
-        lda #$01
+        lda #BULLET_STATE_INACTIVE
         sta Bullet + BulletStruct::Active
 
         lda #$EE
@@ -346,7 +345,7 @@ HUD_BG3_Tiles:
         lda #250                        ; Nasce em uma altura boa de chão (eixo Z)
         sta Bullet2 + BulletStruct::Y_Pos
 
-        lda #$01
+        lda #BULLET_STATE_INACTIVE
         sta Bullet2 + BulletStruct::Active
 
         lda #$84
@@ -491,12 +490,10 @@ HUD_BG3_Tiles:
         ldx #$5000
         stx VMADDL
         ldx #0
-@ClearBG3Map:
-        stz VMDATAL
-        stz VMDATAH
-        inx
-        cpx #1024                       ; 32x32 tiles = 1024 entries
-        bcc @ClearBG3Map
+        
+        ; Limpa o Tilemap do BG3 ($5000 a $53FF) com Tile $00 (Transparente)
+        jsr ClearBG3Tilemap
+
 
         ; ; Limpa os Tilemaps de BG1 e BG2 ($4000 a $4FFF) antes de construir o cenário
         ; lda #$80

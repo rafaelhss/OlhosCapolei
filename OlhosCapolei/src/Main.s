@@ -191,7 +191,6 @@ _ResetAlign:
         ; 1.5 DIRETOR DE FASE (Spawna rachaduras conforme Camera_X avança)
         JSR UpdateStageDirector
 
-NaoRespawn:
         ; 2. SESSÃO DE FÍSICA E MOVIMENTAÇÃO
         JSR MoveBigHero
         jsr UpdateHitMosaic

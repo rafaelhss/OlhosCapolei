@@ -7,6 +7,8 @@
 .export     UpdateMenu
 .export     UpdateBG3HUD
 .export     DrawHUDPortraits
+.export     ClearBG3Tilemap
+
 
 ;----- Imports -----------------------------------------------------------------
 .import     BigHero
@@ -51,6 +53,29 @@ Menu_Text_Stage2:
 
 
 .segment "CODE"
+
+
+; =============================================================================
+;   ClearBG3Tilemap
+;   Zera os 1024 entries do Tilemap do BG3 ($5000 a $53FF) com Tile $00
+;   Requer: Tela em Forced Blank ($80 em INIDISP) ou V-Blank, .i16
+; =============================================================================
+.proc ClearBG3Tilemap
+        lda #$80
+        sta VMAINC
+        ldx #$5000
+        stx VMADDL
+
+        ldx #0
+@Loop:
+        stz VMDATAL
+        stz VMDATAH
+        inx
+        cpx #1024                       ; 32x32 tiles = 1024 entries
+        bcc @Loop
+        rts
+.endproc
+
 
 ; =============================================================================
 ;   DrawHUDPortraits
@@ -200,10 +225,8 @@ Menu_Text_Stage2:
         sta INIDISP
 
         ; --- LIMPA O TILEMAP DO BG3 ($5000 a $53FF) ---
-        lda #$80
-        sta VMAINC
-        ldx #$5000
-        stx VMADDL
+        jsr ClearBG3Tilemap
+
 
         ldx #0
 @ClearBG3MenuLoop:

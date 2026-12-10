@@ -36,6 +36,7 @@ SHOOTER_ATK_DURATION    = 20        ; Tempo exibindo pose pos-disparo (balao ja 
 .import UpdateWalkAnimation
 .import UpdateMeleeCrabGeometry
 .import ClampEnemyY
+.import UpdateEnemyHurtAndKnockback
 
 ; Rotina de spawn do projetil (em EnemyBullets.s)
 .import SpawnEnemyBalloon
@@ -77,59 +78,14 @@ SHOOTER_ATK_DURATION    = 20        ; Tempo exibindo pose pos-disparo (balao ja 
 
 @CheckHurt:
         ; Se tomar dano enquanto infla o balao, interrompe o ataque!
-        lda a:MeleeCrabStruct::HurtTimer, y
-        beq @ProcessShooterIA
+        jsr UpdateEnemyHurtAndKnockback
+        bcc @ProcessShooterIA           ; Carry Clear = não está em hitstun
 
-        sec
-        sbc #1
-        sta a:MeleeCrabStruct::HurtTimer, y
-        bne @ApplyKnockback
-
-        lda #0
-        sta a:MeleeCrabStruct::Knockback_Vel_X, y
-        lda #STATE_WALKING
+        bne @Done                       ; Z=0 = ainda deslizando em hitstun
+        lda #STATE_WALKING              ; Z=1 = HurtTimer acabou de zerar -> volta a andar
         sta a:MeleeCrabStruct::State, y
-        brl @Done
+        bra @Done
 
-@ApplyKnockback:
-        lda a:MeleeCrabStruct::Knockback_Vel_X, y
-        beq @DoneHurt
-        bmi @KnockLeft
-
-@KnockRight:
-        rep #$20
-        .a16
-        and #$00FF
-        clc
-        adc a:MeleeCrabStruct::X_Pos, y
-        cmp #(WORLD_RIGHT - 48)
-        bcc @SaveKnockRight
-        lda #(WORLD_RIGHT - 48)
-@SaveKnockRight:
-        sta a:MeleeCrabStruct::X_Pos, y
-        sep #$20
-        .a8
-        brl @Done
-
-@KnockLeft:
-        eor #$FF
-        clc
-        adc #1
-        rep #$20
-        .a16
-        and #$00FF
-        sta z:DP_TEMP_00
-        lda a:MeleeCrabStruct::X_Pos, y
-        sec
-        sbc z:DP_TEMP_00
-        bcs @SaveKnockLeft
-        lda #0
-@SaveKnockLeft:
-        sta a:MeleeCrabStruct::X_Pos, y
-        sep #$20
-        .a8
-@DoneHurt:
-        brl @Done
 
 @ProcessShooterIA:
         ; Decrementa cooldown de tiro (usando Resting_Timer) se > 0
@@ -246,10 +202,10 @@ SHOOTER_ATK_DURATION    = 20        ; Tempo exibindo pose pos-disparo (balao ja 
         cmp a:MeleeCrabStruct::X_Pos, y
         bcs @Encurralado                ; X_Pos <= Camera_X + 16: encostou na borda esquerda!
 
-        ; Tem espaco: recua 1px para a esquerda
+        ; Tem espaco: recua 2px para a esquerda
         lda a:MeleeCrabStruct::X_Pos, y
         sec
-        sbc #1
+        sbc #2
         sta a:MeleeCrabStruct::X_Pos, y
         sep #$20
         .a8
@@ -269,7 +225,7 @@ SHOOTER_ATK_DURATION    = 20        ; Tempo exibindo pose pos-disparo (balao ja 
         cmp z:DP_TEMP_01
         bcs @Encurralado                ; X_Pos >= Camera_X + 192: encostou na borda direita!
 
-        ; Tem espaco: recua 1px para a direita
+        ; Tem espaco: recua 2px para a direita
         clc
         adc #2
         sta a:MeleeCrabStruct::X_Pos, y

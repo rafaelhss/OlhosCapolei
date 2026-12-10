@@ -24,7 +24,6 @@
 .import Camera_X
 
 .export DrawBigHero, MoveBigHero
-.export DrawBigHeroHurtboxDebug
 
 .segment "RODATA"
 
@@ -1566,38 +1565,5 @@ MoveDone:
         sta Camera_X
         sep #$20
         .a8
-        rts
-.endproc
-
-;-------------------------------------------------------------------------------
-;   DrawBigHeroHurtboxDebug
-;-------------------------------------------------------------------------------
-.proc DrawBigHeroHurtboxDebug
-        sep #$20
-        .a8
-        lda BigHero + BigHeroStruct::Hurtbox_X1
-        sta a:OAMMIRROR, X
-        inx
-        lda BigHero + BigHeroStruct::Hurtbox_Y1
-        sta a:OAMMIRROR, X
-        inx
-        lda #$A0
-        sta a:OAMMIRROR, X
-        inx
-        lda #$31
-        sta a:OAMMIRROR, X
-        inx
-        lda BigHero + BigHeroStruct::Hurtbox_X2
-        sta a:OAMMIRROR, X
-        inx
-        lda BigHero + BigHeroStruct::Hurtbox_Y2
-        sta a:OAMMIRROR, X
-        inx
-        lda #$A2
-        sta a:OAMMIRROR, X
-        inx
-        lda #$31
-        sta OAMMIRROR, X
-        inx
         rts
 .endproc

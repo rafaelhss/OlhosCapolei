@@ -11,14 +11,21 @@
 
 
 
-.import  PennyCrab, VaderCrab
-.import DengueCrab, RapaNuiCrab
-.import SetupWeaponStats
-.import Camera_X
-.import Stage_Script_Ptr
+.import  Camera_X, Stage_Script_Ptr, Stage_Script_Idx
+.import  VaderCrab, DengueCrab, RapaNuiCrab, PennyCrab
+.import  SetupWeaponStats
+
 
 
 .segment "RODATA"
+STAGE_ENEMY_POOL_COUNT = 4
+Stage_Enemy_Pool:
+        .word .loword(VaderCrab)
+        .word .loword(DengueCrab)
+        .word .loword(RapaNuiCrab)
+        .word .loword(PennyCrab)
+
+
 ; Formato de cada evento (8 bytes):
 ; .word Trigger_Cam_X  (Quando Camera_X chegar aqui, a rachadura aparece)
 ; .word Spawn_World_X  (Posição X no mundo onde o olho brota)
@@ -176,31 +183,36 @@ Stage2_Sky_Color:
         bit #SPAWN_KIND_WEAPON
         bne @SpawnWeapon
 
-        ; =====================================================================
-        ; CAMINHO A: SPAWN DE INIMIGO
-        ; =====================================================================
-        ldx #.loword(VaderCrab)
-        lda a:MeleeCrabStruct::State, x
-        cmp #STATE_DEAD
-        beq @EnemySlotFound
+        ; --- CAMINHO A: SPAWN DE INIMIGO ---
+        ldx #0
+@FindEnemySlotLoop:
+        cpx #(STAGE_ENEMY_POOL_COUNT * 2)
+        bcc @Continue
+        jmp @Done16                     ; ◄ Aguarda um slot morrer sem descartar o evento do script!
 
-        ldx #.loword(DengueCrab)
-        lda a:MeleeCrabStruct::State, x
-        cmp #STATE_DEAD
-        beq @EnemySlotFound
+@Continue:
+        rep #$20
+        .a16
+        lda a:Stage_Enemy_Pool, x
+        sta z:DP_TEMP_00                ; Salva ponteiro do slot candidato
+        sep #$20
+        .a8
 
-        ldx #.loword(RapaNuiCrab)
+        phx
+        ldx z:DP_TEMP_00
         lda a:MeleeCrabStruct::State, x
         cmp #STATE_DEAD
-        beq @EnemySlotFound
+        beq @EnemySlotReady
+        plx
 
-        LDX #.loword(PennyCrab)
-        lda a:MeleeCrabStruct::State, x
-        cmp #STATE_DEAD
-        BEQ @EnemySlotFound
-        
-        ; Todos os 4 slots ocupados
-        rts
+        inx
+        inx
+        bra @FindEnemySlotLoop
+
+@EnemySlotReady:
+        plx                             ; Limpa índice do loop da pilha
+        ldx z:DP_TEMP_00                ; Restaura o ponteiro do slot livre em X
+
 
 @EnemySlotFound:
         rep #$20
