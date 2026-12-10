@@ -50,12 +50,16 @@ Collectible_Attr_Table:
     .byte $30                   ; ID 8 - Reutiliza Paleta 0 (ou outra paleta livre)
 
 
-; Layout do Colecionável (3 sprites 16x16: dx, dy, Tile_ID)
-; Ordem de prioridade OAM: $86 vem primeiro para sobrepor o $88
+; Layout do Colecionável 32x32 com 5 sprites 16x16:
+; Formato: dx, dy, Tile_ID, Flip_Mask ($00 = normal, $40 = Horizontal Flip)
+; Ordem OAM: $86 vem primeiro para ficar na frente da base 32x32
 Collectible_Layout:
-    .byte  0,  2, $86           ; Frente (sobrepõe o $88, 2px para baixo)
-    .byte  0,  0, $88           ; Topo
-    .byte  0, 16, $8A           ; Base
+    .byte  8,  4, $86, $00      ; 0: Emblema central (sobrepõe, X+8, Y+4)
+    .byte  0,  0, $88, $00      ; 1: Superior Esquerdo
+    .byte 16,  0, $88, $40      ; 2: Superior Direito (H-Flip)
+    .byte  0, 16, $8A, $00      ; 3: Inferior Esquerdo
+    .byte 16, 16, $8A, $40      ; 4: Inferior Direito (H-Flip)
+
 
 .segment "CODE"
 
@@ -389,12 +393,12 @@ Collectible_Layout:
         phx                             ; Salva índice X da OAMMIRROR
         tax
         lda a:Collectible_Attr_Table, x
-        sta z:DP_TEMP_03                ; Atributo OAM deste colecionável
+        sta z:DP_TEMP_03                ; Atributo base (Paleta, Página 0, Prioridade 3)
         plx                             ; Restaura índice X da OAMMIRROR
 
-        ldy #0                          ; Índice na tabela Collectible_Layout_32x32
+        ldy #0                          ; Índice na tabela Collectible_Layout (0, 4, 8, 12, 16)
 @TileLoop:
-        cpy #9
+        cpy #20                         ; 5 tiles * 4 bytes = 20 bytes
         bcs @Done32x32
 
         ; Screen_X do sub-tile = Base Screen_X + dx
@@ -419,13 +423,14 @@ Collectible_Layout:
         sta OAMMIRROR, x                ; Byte 1: Y
         inx
 
-        ; Tile_ID ($86, $88, $8A ou $CE)
+        ; Tile_ID ($86, $88 ou $8A)
         lda a:Collectible_Layout + 2, y
         sta OAMMIRROR, x                ; Byte 2: Tile ID
         inx
 
-        ; Atributos (Paleta específica do Collectible_ID, Página 0, Prioridade 3)
+        ; Atributos = Atributo base (paleta) | Flip_Mask ($00 ou $40)
         lda z:DP_TEMP_03
+        ora a:Collectible_Layout + 3, y
         sta OAMMIRROR, x                ; Byte 3: Attr
         inx
 
@@ -433,8 +438,10 @@ Collectible_Layout:
         iny
         iny
         iny
+        iny
         bra @TileLoop
 
 @Done32x32:
         rts
+
 .endproc
