@@ -165,6 +165,10 @@ SPECIAL_ITEM_INACTIVE  = 0
 SPECIAL_ITEM_ACTIVE    = 1
 SPECIAL_ITEM_POOL_COUNT = 2
 
+ITEM_LIFETIME_TICKS = 150       ; 150 * 4 frames = 600 frames (10 segundos a 60fps)
+ITEM_BLINK_TICKS    = 30        ; Ultimos 30 * 4 frames = 120 frames (2 segundos) piscando
+
+
 
 
 ; =============================================================================
@@ -309,6 +313,7 @@ SPECIAL_ITEM_POOL_COUNT = 2
     Base_Ground_Y   .byte   ; Y do chão onde o item para de quicar
     Vel_Y           .byte   ; Velocidade vertical com sinal (- = sobe, + = desce)
     Type            .byte   ; 0 = Power-up (HP), 1 = Colecionável
+    Life_Timer      .byte   ; Tempo restante em unidades de 4 frames (150 = 600 frames = 10s)
 .endstruct
 
 

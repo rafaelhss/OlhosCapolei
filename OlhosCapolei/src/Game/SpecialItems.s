@@ -124,7 +124,10 @@ Collectible_Layout_32x32:
         lda #ITEM_BOUNCE_VEL_Y
         sta a:SpecialItemStruct::Vel_Y, y
         lda #SPECIAL_ITEM_ACTIVE
-        sta a:SpecialItemStruct::Active, y
+        STA a:SpecialItemStruct::Active, y
+        LDA #ITEM_LIFETIME_TICKS
+        sta a:SpecialItemStruct::Life_Timer, y
+
 
         lda z:DP_TEMP_00
         cmp #DROP_TYPE_COLLECTIBLE
@@ -213,7 +216,24 @@ Collectible_Layout_32x32:
         lda a:SpecialItemStruct::Active, y
         cmp #SPECIAL_ITEM_ACTIVE
         bne @Done
+       
+        ; Decrementa Life_Timer a cada 4 frames (600 frames = 10 segundos)
+        lda FrameCounter
+        and #$03
+        bne @CheckRest
+        
+        LDA a:SpecialItemStruct::Life_Timer, y
+        sec
+        sbc #1
+        sta a:SpecialItemStruct::Life_Timer, y
+        BNE @CheckRest
+        
+        ; Tempo esgotado: desativa o item e libera o slot
+        lda #SPECIAL_ITEM_INACTIVE
+        sta a:SpecialItemStruct::Active, y
+        rts
 
+@CheckRest:
         ; Se Vel_Y == 0 E ja esta na altura exata do chao, esta em repouso
         lda a:SpecialItemStruct::Vel_Y, y
         bne @MoveY
@@ -296,7 +316,16 @@ Collectible_Layout_32x32:
         lda a:SpecialItemStruct::Active, y
         cmp #SPECIAL_ITEM_ACTIVE
         bne @Skip
+        
+        ; Nos ultimos 2 segundos (Life_Timer <= 30), pisca a cada 4 frames
+        lda a:SpecialItemStruct::Life_Timer, y
+        cmp #ITEM_BLINK_TICKS + 1
+        bcs @CalcScreenX
+        lda FrameCounter
+        and #$04
+        bne @Skip
 
+@CalcScreenX:
         ; Calcula Screen_X base (16-bit)
         rep #$20
         .a16
