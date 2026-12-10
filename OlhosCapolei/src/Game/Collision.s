@@ -57,7 +57,9 @@ ENEMY_BULLET_POOL_COUNT = 2
         ; 1. Limites da rua para o Herói
         jsr ApplyEdgeCollisions
 
-        jsr CheckEnemyBulletsVsHero
+        JSR CheckEnemyBulletsVsHero
+        
+        JSR CheckSpecialItemsVsHero
 
         ; 2. Loop sobre todos os inimigos ativos
         ldx #0
@@ -130,6 +132,139 @@ ENEMY_BULLET_POOL_COUNT = 2
 
 @DoneAllCollisions:
         plp
+        rts
+.endproc
+
+
+
+; =============================================================================
+;   CheckSpecialItemsVsHero
+;   Coleta automática 2.5D usando z:DP_HERO_CENTER_X e z:DP_HERO_CENTER_Y
+; =============================================================================
+; =============================================================================
+;   CheckSpecialItemsVsHero
+;   Coleta automática 2.5D usando z:DP_HERO_CENTER_X e z:DP_HERO_CENTER_Y
+; =============================================================================
+.proc CheckSpecialItemsVsHero
+        ; Não coleta se o herói estiver morrendo ou morto
+        lda BigHero + BigHeroStruct::State
+        cmp #STATE_DYING
+        beq @DoneAll
+        cmp #STATE_DEAD
+        beq @DoneAll
+
+        ldx #0
+@ItemLoop:
+        cpx #(SPECIAL_ITEM_POOL_COUNT * 2)
+        bcs @DoneAll
+
+        phx
+        rep #$20
+        .a16
+        lda f:SpecialItem_Pool, x
+        tay                             ; Y = SpecialItemStruct atual
+        sep #$20
+        .a8
+        jsr @CheckSingleItem
+        plx
+
+        inx
+        inx
+        bra @ItemLoop
+
+@DoneAll:
+        rts
+
+@CheckSingleItem:
+        lda a:SpecialItemStruct::Active, y
+        cmp #SPECIAL_ITEM_ACTIVE
+        bne @NoPickup
+
+        ; Só permite coletar depois que o item terminou o bounce e pousou no chão
+        lda a:SpecialItemStruct::Vel_Y, y
+        bne @NoPickup
+        lda a:SpecialItemStruct::Y_Pos, y
+        cmp a:SpecialItemStruct::Base_Ground_Y, y
+        bne @NoPickup
+
+        ; Configura raio horizontal e referência Y equivalente ao centro do herói
+        lda a:SpecialItemStruct::Type, y
+        bne @SetupCollectibleBounds
+
+@SetupPowerUpBounds:
+        lda #20                         ; Tolerância X (16 + 4)
+        sta z:DP_TEMP_02
+        lda a:SpecialItemStruct::Base_Ground_Y, y
+        sec
+        sbc #24                         ; (Pé - 16) - 24 = Pé - 40 (alinhado ao centro Y do herói)
+        sta z:DP_TEMP_03
+        lda #8                          ; Offset até o centro X do sprite 16x16
+        bra @TestAxisX
+
+@SetupCollectibleBounds:
+        lda #28                         ; Tolerância X (16 + 12)
+        sta z:DP_TEMP_02
+        lda a:SpecialItemStruct::Base_Ground_Y, y
+        sec
+        sbc #16                         ; (Pé - 32) - 16 = Pé - 48 (alinhado ao centro Y do herói)
+        sta z:DP_TEMP_03
+        lda #16                         ; Offset até o centro X do sprite 32x32
+
+@TestAxisX:
+        ; Centro X do Item = Item.X_Pos + offset_centro
+        rep #$20
+        .a16
+        and #$00FF
+        clc
+        adc a:SpecialItemStruct::X_Pos, y
+        sta z:DP_TEMP_00                ; Centro X do item
+
+        ; Distância horizontal |DP_HERO_CENTER_X - Item_Center_X|
+        lda z:DP_HERO_CENTER_X
+        sec
+        sbc z:DP_TEMP_00
+        bcs @AbsXDone
+        eor #$FFFF
+        inc a
+@AbsXDone:
+        sta z:DP_TEMP_00
+        lda z:DP_TEMP_02
+        and #$00FF
+        cmp z:DP_TEMP_00
+        sep #$20
+        .a8
+        bcc @NoPickup                   ; Fora do alcance horizontal
+
+@TestAxisY:
+        ; Distância vertical 2.5D usando z:DP_HERO_CENTER_Y (byte baixo)
+        lda z:DP_HERO_CENTER_Y
+        sec
+        sbc z:DP_TEMP_03
+        bpl @AbsYDone
+        eor #$FF
+        inc a
+@AbsYDone:
+        cmp #14                         ; Tolerância de profundidade vertical (14px)
+        bcs @NoPickup
+
+        ; =====================================================================
+        ; ITEM COLETADO!
+        ; =====================================================================
+        lda #SPECIAL_ITEM_INACTIVE
+        sta a:SpecialItemStruct::Active, y
+
+        lda a:SpecialItemStruct::Type, y
+        bne @CollectCollectible
+
+@CollectPowerUp:
+        ; (Etapa futura: restaurar HP + atualizar HUD)
+        rts
+
+@CollectCollectible:
+        ; (Etapa futura: incrementar contador de colecionáveis da campanha)
+        rts
+
+@NoPickup:
         rts
 .endproc
 
