@@ -246,7 +246,7 @@ Stage2_Sky_Color:
         ldx #0
 @FindWeaponSlotLoop:
         cpx #(WEAPON_POOL_COUNT * 2)
-        bcs @AdvanceScript              ; Todos os 5 slots ocupados
+        bcs @Done16              ; Todos os 5 slots ocupados
 
         rep #$20
         .a16
