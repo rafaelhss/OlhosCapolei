@@ -12,8 +12,10 @@
 .i16
 
 .include "GameConstants.inc"
-.include "MemoryMapWRAM.inc"
-.include "Util.inc"
+.INCLUDE "MemoryMapWRAM.inc"
+.INCLUDE "Util.inc"
+
+.include "MeleeCrab.inc"
 
 ; --- Constantes de Equilibrio do Stomper ---
 STOMPER_MIN_DIST_X      = 68        ; Distancia minima X para iniciar salto
@@ -38,13 +40,8 @@ STOMPER_SHAKE_DURATION  = 18        ; Duracao do tremor de tela (frames)
 .import Camera_X
 .import HUD_Dirty_Flag
 
-; Rotinas compartilhadas do MeleeCrab.s
-.import UpdateDyingState
-.import UpdatePreSpawnState
-.import UpdateSpawningState
-.import UpdateWalkAnimation
-.import UpdateMeleeCrabGeometry
-.import ClampEnemyY
+
+
 
 .segment "BSS"
 Screen_Shake_Timer: .res 1
@@ -90,61 +87,20 @@ Screen_Shake_Timer: .res 1
         rts
 
 @CheckHurt:
-        lda a:MeleeCrabStruct::HurtTimer, y
-        beq @ProcessStomperIA
+        jsr UpdateEnemyHurtAndKnockback
+        bcc @ProcessStomperIA           ; Carry Clear = não está em hitstun
 
+        ; Garante que o Stomper fique no chão durante o hitstun
+        php                             ; Preserva o Z flag retornado por UpdateEnemyHurtAndKnockback
         lda #0
         sta a:MeleeCrabStruct::Spawn_Vel_Y, y
-        lda a:MeleeCrabStruct::HurtTimer, y
-        sec
-        sbc #1
-        sta a:MeleeCrabStruct::HurtTimer, y
-        bne @ApplyKnockback
+        plp
 
-        lda #0
-        sta a:MeleeCrabStruct::Knockback_Vel_X, y
-        lda #STATE_WALKING
+        bne @Done                       ; Z=0 = ainda deslizando em hitstun
+        lda #STATE_WALKING              ; Z=1 = HurtTimer acabou de zerar -> volta a andar
         sta a:MeleeCrabStruct::State, y
-        brl @Done
-@ApplyKnockback:
-        lda a:MeleeCrabStruct::Knockback_Vel_X, y
-        beq @DoneHurt
-        bmi @KnockLeft
+        bra @Done
 
-@KnockRight:
-        rep #$20
-        .a16
-        and #$00FF
-        clc
-        adc a:MeleeCrabStruct::X_Pos, y
-        cmp #(WORLD_RIGHT - 48)
-        bcc @SaveKnockRight
-        lda #(WORLD_RIGHT - 48)
-@SaveKnockRight:
-        sta a:MeleeCrabStruct::X_Pos, y
-        sep #$20
-        .a8
-        brl @Done
-
-@KnockLeft:
-        eor #$FF
-        clc
-        adc #1
-        rep #$20
-        .a16
-        and #$00FF
-        sta z:DP_TEMP_00
-        lda a:MeleeCrabStruct::X_Pos, y
-        sec
-        sbc z:DP_TEMP_00
-        bcs @SaveKnockLeft
-        lda #0
-@SaveKnockLeft:
-        sta a:MeleeCrabStruct::X_Pos, y
-        sep #$20
-        .a8
-@DoneHurt:
-        brl @Done
 
 @ProcessStomperIA:
         ; Decrementa cooldown entre saltos (usando Resting_Timer)

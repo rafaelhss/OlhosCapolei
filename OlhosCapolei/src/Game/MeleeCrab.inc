@@ -14,6 +14,7 @@ MELEECRAB_INC = 1
 .import     UpdateWalkAnimation
 .import     UpdateMeleeCrabGeometry
 .import     ClampEnemyY
+.import     UpdateEnemyHurtAndKnockback
 ;-------------------------------------------------------------------------------
 
 .endif

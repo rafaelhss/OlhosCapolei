@@ -156,25 +156,8 @@ BULLET_POOL_COUNT = 2
         rts
 
 @CheckEnemyVulnerable:
-        ldy z:DP_ENEMY_STRUCT_PTR       ; Y = Inimigo ativo
-
-        ; Ignora se State >= STATE_DYING (6, 7, 8 ou 9)
-        lda a:MeleeCrabStruct::State, y
-        cmp #STATE_DYING
-        bcs @NoCollision
-
-        LDA a:MeleeCrabStruct::HurtTimer, y
-        bne @NoCollision
-
-        ; Invencivel enquanto estiver no ar durante o salto do Stomper
-        lda a:MeleeCrabStruct::Enemy_Type, y
-        cmp #ENEMY_TYPE_RAPA
-        bne @StartAABB
-        lda a:MeleeCrabStruct::State, y
-        cmp #STATE_ATACKING
-        bne @StartAABB
-        lda a:MeleeCrabStruct::Spawn_Vel_Y, y
-        bne @NoCollision
+        jsr IsEnemyVulnerable
+        bcs @NoCollision                ; Carry Set = invulnerável (Y já sai = DP_ENEMY_STRUCT_PTR)
 
 @StartAABB:
         ; --- EIXO X EM 16-BIT COMPLETO ---
@@ -250,27 +233,9 @@ BULLET_POOL_COUNT = 2
 
 @CheckEnemyVulnerable:
         sty z:DP_WEAPON_POOL_PTR        ; Preserva Y da arma
-        ldy z:DP_ENEMY_STRUCT_PTR       ; Carrega o inimigo atual
-
-        lda a:MeleeCrabStruct::State, y
-        cmp #STATE_DYING
-        bcs @EnemyDeadOrDying
-
-        LDA a:MeleeCrabStruct::HurtTimer, y
-        bne @EnemyDeadOrDying
-
-        ; Invencivel enquanto estiver no ar durante o salto do Stomper
-        lda a:MeleeCrabStruct::Enemy_Type, y
-        cmp #ENEMY_TYPE_RAPA
-        bne @StartAABB
-        lda a:MeleeCrabStruct::State, y
-        cmp #STATE_ATACKING
-        bne @StartAABB
-        lda a:MeleeCrabStruct::Spawn_Vel_Y, y
-        bne @EnemyDeadOrDying
-
-@EnemyDeadOrDying:
-        ldy z:DP_WEAPON_POOL_PTR        ; Restaura Y da arma
+        jsr IsEnemyVulnerable
+        bcc @StartAABB                  ; Carry Clear = vulnerável
+        ldy z:DP_WEAPON_POOL_PTR        ; Restaura Y da arma e sai
         rts
 
 @StartAABB:
@@ -358,28 +323,11 @@ BULLET_POOL_COUNT = 2
 
 @CheckEnemyVulnerable:
         sty z:DP_WEAPON_POOL_PTR        ; Preserva Y da arma
-        ldy z:DP_ENEMY_STRUCT_PTR       ; Carrega o inimigo atual
-
-        lda a:MeleeCrabStruct::State, y
-        cmp #STATE_DYING
-        bcs @EnemyDeadOrDying
-
-        LDA a:MeleeCrabStruct::HurtTimer, y
-        bne @EnemyDeadOrDying
-
-        ; Invencivel enquanto estiver no ar durante o salto do Stomper
-        lda a:MeleeCrabStruct::Enemy_Type, y
-        cmp #ENEMY_TYPE_RAPA
-        bne @StartAABB
-        lda a:MeleeCrabStruct::State, y
-        cmp #STATE_ATACKING
-        bne @StartAABB
-        lda a:MeleeCrabStruct::Spawn_Vel_Y, y
-        bne @EnemyDeadOrDying
-
-@EnemyDeadOrDying:
-        ldy z:DP_WEAPON_POOL_PTR        ; Restaura Y da arma
+        jsr IsEnemyVulnerable
+        bcc @StartAABB                  ; Carry Clear = vulnerável
+        ldy z:DP_WEAPON_POOL_PTR        ; Restaura Y da arma e sai
         rts
+
 
 @StartAABB:
         ldy z:DP_WEAPON_POOL_PTR        ; Y = Arma ativa
@@ -480,21 +428,11 @@ BULLET_POOL_COUNT = 2
 .endproc
 
 ; Entrada: Y = ponteiro para MeleeCrabStruct
-; Saída:   Carry Clear = elegível para dano | Carry Set = abortar
 .proc CanHeroTakeDamage
-        lda BigHero + BigHeroStruct::State
-        cmp #STATE_DYING
-        beq @Invalid
-        cmp #STATE_DEAD
-        beq @Invalid
-
-        lda BigHero + BigHeroStruct::HurtTimer
-        bne @Invalid
+        jsr IsHeroVulnerable
+        bcs @Invalid
 
         lda a:MeleeCrabStruct::Hitbox_Active, y
-        beq @Invalid
-
-        lda BigHero + BigHeroStruct::Hurtbox_Active
         beq @Invalid
 
         clc
@@ -504,6 +442,7 @@ BULLET_POOL_COUNT = 2
         sec
         rts
 .endproc
+
 
 ; Entrada: Y = ponteiro para MeleeCrabStruct
 ; Saída:   Carry Clear = colidiu | Carry Set = não colidiu (.a8 garantido)
@@ -595,16 +534,8 @@ BULLET_POOL_COUNT = 2
         rts
 
 @StartHeroDeath:
-        lda #STATE_DYING
-        sta BigHero + BigHeroStruct::State
-        stz BigHero + BigHeroStruct::HurtTimer
-        stz BigHero + BigHeroStruct::Dying_Timer
-        stz BigHero + BigHeroStruct::Dying_Anim_Frame
-        lda #15
-        STA BigHero + BigHeroStruct::Dying_Anim_Timer
-        stz BigHero + BigHeroStruct::Consecutive_Hits
-        stz BigHero + BigHeroStruct::SuperKnock_Timer
-        rts
+        jmp StartHeroDeath
+
 .endproc
 
 
@@ -873,17 +804,9 @@ BULLET_POOL_COUNT = 2
 ;   Verifica colisão AABB dos balões inimigos contra BigHero e aplica knockback
 ; =============================================================================
 .proc CheckEnemyBulletsVsHero
-        lda BigHero + BigHeroStruct::State
-        cmp #STATE_DYING
-        beq @DoneAll
-        cmp #STATE_DEAD
-        beq @DoneAll
+        jsr IsHeroVulnerable
+        bcs @DoneAll
 
-        lda BigHero + BigHeroStruct::HurtTimer
-        bne @DoneAll
-
-        lda BigHero + BigHeroStruct::Hurtbox_Active
-        beq @DoneAll
 
         ldx #.loword(EnemyBullet1)
         jsr @CheckSingleBalloon
@@ -1063,20 +986,93 @@ BULLET_POOL_COUNT = 2
         rts
 
 @HeroDied:
+        jmp StartHeroDeath
+
+
+@Miss16:
+        sep #$20
+        .a8
+@Miss:
+        rts
+.endproc
+
+
+; =============================================================================
+;   IsEnemyVulnerable
+;   Verifica se o inimigo atual pode receber dano (não está morrendo/morto,
+;   não está em hitstun e não é Stomper no meio do salto).
+;   Entrada: z:DP_ENEMY_STRUCT_PTR = Ponteiro 16-bit para MeleeCrabStruct
+;   Saída:   Carry Clear = Vulnerável | Carry Set = Invulnerável (abortar)
+;   Nota:    Altera Y para z:DP_ENEMY_STRUCT_PTR
+; =============================================================================
+.proc IsEnemyVulnerable
+        ldy z:DP_ENEMY_STRUCT_PTR
+
+        lda a:MeleeCrabStruct::State, y
+        cmp #STATE_DYING
+        bcs @Invulnerable               ; Ignora STATE_DYING, STATE_DEAD, PRE_SPAWN, SPAWNING
+
+        lda a:MeleeCrabStruct::HurtTimer, y
+        bne @Invulnerable
+
+        ; Invencível enquanto estiver no ar durante o salto do Stomper
+        lda a:MeleeCrabStruct::Enemy_Type, y
+        cmp #ENEMY_TYPE_RAPA
+        bne @Vulnerable
+        lda a:MeleeCrabStruct::State, y
+        cmp #STATE_ATACKING
+        bne @Vulnerable
+        lda a:MeleeCrabStruct::Spawn_Vel_Y, y
+        bne @Invulnerable
+
+@Vulnerable:
+        clc
+        rts
+
+@Invulnerable:
+        sec
+        rts
+.endproc
+
+; =============================================================================
+;   IsHeroVulnerable
+;   Verifica se BigHero pode receber dano (vivo, sem HurtTimer, Hurtbox ativa)
+;   Saída: Carry Clear = Vulnerável | Carry Set = Invulnerável
+; =============================================================================
+.proc IsHeroVulnerable
+        lda BigHero + BigHeroStruct::State
+        cmp #STATE_DYING
+        beq @Invulnerable
+        cmp #STATE_DEAD
+        beq @Invulnerable
+
+        lda BigHero + BigHeroStruct::HurtTimer
+        bne @Invulnerable
+
+        lda BigHero + BigHeroStruct::Hurtbox_Active
+        beq @Invulnerable
+
+        clc
+        rts
+
+@Invulnerable:
+        sec
+        rts
+.endproc
+
+; =============================================================================
+;   StartHeroDeath
+;   Transiciona BigHero para STATE_DYING e zera todos os timers de combate
+; =============================================================================
+.proc StartHeroDeath
         lda #STATE_DYING
         sta BigHero + BigHeroStruct::State
         stz BigHero + BigHeroStruct::HurtTimer
         stz BigHero + BigHeroStruct::Dying_Timer
         stz BigHero + BigHeroStruct::Dying_Anim_Frame
         lda #15
-        STA BigHero + BigHeroStruct::Dying_Anim_Timer
+        sta BigHero + BigHeroStruct::Dying_Anim_Timer
         stz BigHero + BigHeroStruct::Consecutive_Hits
         stz BigHero + BigHeroStruct::SuperKnock_Timer
-        rts
-
-@Miss16:
-        sep #$20
-        .a8
-@Miss:
         rts
 .endproc

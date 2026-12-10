@@ -6,6 +6,7 @@
 .export     UpdateWalkAnimation
 .export     UpdateMeleeCrabGeometry
 .export     ClampEnemyY
+.export     UpdateEnemyHurtAndKnockback
 
 .p816
 .a8
@@ -93,62 +94,8 @@ EMPTY_TILE      = $FF           ; Slot vazio na matriz (ignorado na renderizaç�
 
 
 CheckHurt:
-        ; Verifica se o inimigo está em animação de dano (Hurt)
-        lda a:MeleeCrabStruct::HurtTimer, y
-        beq @ProcessIA                  
-
-        ; Decrementa o timer de dano
-        sec
-        sbc #1
-        sta a:MeleeCrabStruct::HurtTimer, y
-        bne @ApplySlidingKnockback
-
-        ; Timer zerou: limpa velocidade de arremesso
-        lda #0
-        sta a:MeleeCrabStruct::Knockback_Vel_X, y
-        brl Done
-
-@ApplySlidingKnockback:
-        lda a:MeleeCrabStruct::Knockback_Vel_X, y
-        beq @DoneHurtSlide
-        bmi @SlideKnockLeft
-
-@SlideKnockRight:
-        rep #$20
-        .a16
-        and #$00FF
-        clc
-        adc a:MeleeCrabStruct::X_Pos, y
-        cmp #(WORLD_RIGHT - 48)         ; Limite físico do fim da fase (2000)
-        bcc @SaveSlideRight
-        lda #(WORLD_RIGHT - 48)
-@SaveSlideRight:
-        sta a:MeleeCrabStruct::X_Pos, y
-        sep #$20
-        .a8
-        brl Done
-
-@SlideKnockLeft:
-        eor #$FF
-        clc
-        adc #1
-        rep #$20
-        .a16
-        and #$00FF
-        sta z:DP_TEMP_00
-
-        lda a:MeleeCrabStruct::X_Pos, y
-        sec
-        sbc z:DP_TEMP_00
-        bcs @SaveSlideLeft              ; Se não deu underflow (< 0), salva direto (mesmo < Camera_X!)
-        lda #0                          ; Limite físico esquerdo da fase (0)
-@SaveSlideLeft:
-        sta a:MeleeCrabStruct::X_Pos, y
-        sep #$20
-        .a8
-
-@DoneHurtSlide:
-        brl Done
+        jsr UpdateEnemyHurtAndKnockback
+        bcs Done                        ; Carry Set = estava em hitstun neste frame
 
 @ProcessIA:
         ; --- RASTREAMENTO DINÂMICO DE FACING DURANTE O PREPARO [ eu acho que isso nao tinha que ser feito aqui e sim no UpdatePreparingState...]---
@@ -230,6 +177,81 @@ Done:
         jsr UpdateMeleeCrabGeometry
         rts
 .endproc
+
+;-------------------------------------------------------------------------------
+;   UpdateEnemyHurtAndKnockback - FÍSICA UNIFICADA DE HITSTUN E KNOCKBACK
+;   Entrada: Y = Ponteiro da struct MeleeCrabStruct
+;   Saída:   Carry Set   = Inimigo estava em hitstun (pular IA neste frame)
+;            Carry Clear = HurtTimer == 0 (seguir IA normalmente)
+;            Z flag      = Set (beq) se HurtTimer acabou de zerar neste frame!
+;-------------------------------------------------------------------------------
+.proc UpdateEnemyHurtAndKnockback
+        lda a:MeleeCrabStruct::HurtTimer, y
+        beq @NotHurt                    ; Carry Clear se veio do cmp/beq? Cuidado: garante clc abaixo!
+
+        ; Decrementa o timer de dano
+        sec
+        sbc #1
+        sta a:MeleeCrabStruct::HurtTimer, y
+        bne @ApplySlidingKnockback
+
+        ; Timer zerou neste frame: limpa velocidade de arremesso e retorna Z=1, C=1
+        lda #0
+        sta a:MeleeCrabStruct::Knockback_Vel_X, y
+        sec
+        lda #0                          ; Garante Z=1 para quem quiser resetar State
+        rts
+
+@ApplySlidingKnockback:
+        lda a:MeleeCrabStruct::Knockback_Vel_X, y
+        beq @DoneSlide
+        bmi @SlideLeft
+
+@SlideRight:
+        rep #$20
+        .a16
+        and #$00FF
+        clc
+        adc a:MeleeCrabStruct::X_Pos, y
+        cmp #(WORLD_RIGHT - 48)         ; Limite físico direito da fase
+        bcc @SaveSlideRight
+        lda #(WORLD_RIGHT - 48)
+@SaveSlideRight:
+        sta a:MeleeCrabStruct::X_Pos, y
+        sep #$20
+        .a8
+        bra @DoneSlide
+
+@SlideLeft:
+        eor #$FF
+        clc
+        adc #1
+        rep #$20
+        .a16
+        and #$00FF
+        sta z:DP_TEMP_00
+
+        lda a:MeleeCrabStruct::X_Pos, y
+        sec
+        sbc z:DP_TEMP_00
+        bcs @SaveSlideLeft
+        lda #0                          ; Limite físico esquerdo da fase
+@SaveSlideLeft:
+        sta a:MeleeCrabStruct::X_Pos, y
+        sep #$20
+        .a8
+
+@DoneSlide:
+        lda #1                          ; Garante Z=0 (ainda em hitstun)
+        sec                             ; Carry Set = consumiu o frame em hitstun
+        rts
+
+@NotHurt:
+        clc                             ; Carry Clear = livre para executar IA
+        rts
+.endproc
+
+
 
 .proc UpdateRestingState
         lda #STATE_RESTING
@@ -374,57 +396,7 @@ Done:
 
 .proc UpdateDyingState
         ; --- APLICA O ARREMESSO DE 120PX DURANTE A MORTE ---
-        lda a:MeleeCrabStruct::HurtTimer, y
-        beq @AnimacaoMorte              ; Se já terminou os 20 frames de voo, só anima
-
-        sec
-        sbc #1
-        sta a:MeleeCrabStruct::HurtTimer, y
-        bne @MoveDyingKnockback
-
-        ; Zerou o timer: para o movimento horizontal
-        lda #0
-        sta a:MeleeCrabStruct::Knockback_Vel_X, y
-        bra @AnimacaoMorte
-
-@MoveDyingKnockback:
-        lda a:MeleeCrabStruct::Knockback_Vel_X, y
-        beq @AnimacaoMorte
-        bmi @DyingKnockLeft
-
-@DyingKnockRight:
-        rep #$20
-        .a16
-        and #$00FF
-        clc
-        adc a:MeleeCrabStruct::X_Pos, y
-        cmp #(WORLD_RIGHT - 48)
-        bcc @SaveDyingRight
-        lda #(WORLD_RIGHT - 48)
-@SaveDyingRight:
-        sta a:MeleeCrabStruct::X_Pos, y
-        sep #$20
-        .a8
-        bra @AnimacaoMorte
-
-@DyingKnockLeft:
-        eor #$FF
-        clc
-        adc #1
-        rep #$20
-        .a16
-        and #$00FF
-        sta z:DP_TEMP_00
-
-        lda a:MeleeCrabStruct::X_Pos, y
-        sec
-        sbc z:DP_TEMP_00
-        bcs @SaveDyingLeft
-        lda #0
-@SaveDyingLeft:
-        sta a:MeleeCrabStruct::X_Pos, y
-        sep #$20
-        .a8
+        jsr UpdateEnemyHurtAndKnockback
 
 @AnimacaoMorte:
         ; 1. Timer total da morte
