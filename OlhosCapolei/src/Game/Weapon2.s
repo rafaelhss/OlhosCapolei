@@ -20,17 +20,14 @@
 .export     Weapon_Pool
 
 ;----- Imports -----------------------------------------------------------------
-.import     VaderCrab
 .import     BigHero
 .import     WeaponA
 .import     WeaponB
 .import     WeaponC
 .import     WeaponD
 .import     WeaponE
-.import     Bullet
-.import     Bullet2
-.import     rand                ; Invocando o seu LFSR puro de src/common/Util.s
-.import Camera_X
+.import     Bullet_Pool
+.import     Camera_X
 
 ;----- Includes ----------------------------------------------------------------
 .include "GameConstants.inc"
@@ -880,19 +877,6 @@ Draw:
         lda a:WeaponStruct::Active, x
         cmp #WEAPON_STATE_EQUIPPED    ;----  0 significa equipado. é, eu sei.,..
         bne @MultiWriteAttributes     ;---  se nao estiver equipado vai pra isso. se estiver, avança aqui sem branch
-        ; phx
-        ; ldx z:DP_WEAPON_POOL_PTR
-        ; lda a:WeaponStruct::Active, x   ; Lê o estado real da RAM (0 = EQUIPPED)
-        ; plx
-        
-;         cmp #WEAPON_STATE_EQUIPPED
-;         beq @SkipGroundPriority         ; Se estiver na mão, CURTO CIRCUITO: não mexe em nada, mantém a ROM!
-
-; @ApplyGroundBack:
-;         ; Se estiver no chão, limpa cirurgicamente o bit 4 (e o 5 se quiser Prioridade 0 como a corrente)
-;         lda z:DP_TEMP_00
-;         and #$CF                         ; Máscara atômica: limpa bits 4 e 5. Preserva VRAM (bit 0), paletas e Flips!
-;         sta z:DP_TEMP_00
 
 @SkipGroundPriority:
         ; Agora o fluxo segue direto e limpo para checar a direção do Herói
@@ -959,84 +943,83 @@ Finish:
 ;   ProcessFireAttack (Seleção Dinâmica de Slots de Projétil)
 ;   Entrada: Y = Endereço absoluto do slot ativo da Pistola
 ;-------------------------------------------------------------------------------
+;-------------------------------------------------------------------------------
+;   ProcessFireAttack (Seleção Dinâmica de Slots de Projétil via Bullet_Pool)
+;   Entrada: Y = Endereço absoluto do slot ativo da Pistola
+;-------------------------------------------------------------------------------
 .proc ProcessFireAttack
         ; Só inicia se o temporizador da pistola estiver zerado (evita spam)
         lda a:WeaponStruct::Melee_Timer, y
         bne @Exit
 
+        ; --- BUSCA UM SLOT DE BALA INATIVO NO POOL ---
+        ldx #0
+@FindBulletSlotLoop:
+        cpx #(BULLET_POOL_COUNT * 2)
+        bcs @Exit                       ; Todas as balas na tela? Aborta sem gastar cooldown
+
+        rep #$20
+        .a16
+        lda a:Bullet_Pool, x
+        sta z:DP_TEMP_00                ; Salva ponteiro candidato da BulletStruct
+        sep #$20
+        .a8
+
+        phx
+        ldx z:DP_TEMP_00
+        lda a:BulletStruct::Active, x
+        cmp #BULLET_STATE_INACTIVE
+        beq @BulletSlotReady
+        plx
+
+        inx
+        inx
+        bra @FindBulletSlotLoop
+
+@BulletSlotReady:
+        plx                             ; Limpa índice do loop da pilha
+        ldx z:DP_TEMP_00                ; X = Ponteiro da BulletStruct livre
+
         ; Configura o cooldown do tiro com 10 frames de duração
         lda #10
         sta a:WeaponStruct::Melee_Timer, y
-        
         lda #$00
         sta a:WeaponStruct::Melee_Frame, y
 
-        ; --- SELEÇÃO DE ARSENAL: Tenta o Slot 1 primeiro ---
-        lda Bullet + BulletStruct::Active
-        beq @AtirarNoSlot1              ; Se estiver 0 (INACTIVE), dispara a Bullet 1
-
-        ; Se a Bullet 1 estiver ocupada, tenta o Slot 2
-        lda Bullet2 + BulletStruct::Active
-        beq @AtirarNoSlot2              ; Se estiver 0 (INACTIVE), dispara a Bullet 2
-        bra @Exit                       ; Ambas na tela? Aborta o disparo
-
-@AtirarNoSlot1:
+        ; Copia coordenadas da pistola (Y) para a bala livre (X)
         rep #$20
         .a16
         lda a:WeaponStruct::X_Pos, y
-        STA Bullet + BulletStruct::X_Pos
+        sta a:BulletStruct::X_Pos, x
         sep #$20
         .a8
-        lda a:WeaponStruct::Y_Pos, y
-        sta Bullet + BulletStruct::Y_Pos
-        lda #$EE
-        sta Bullet + BulletStruct::Tile_ID
-        
-        lda #$01
-        sta Bullet + BulletStruct::Active
 
-        ;Pow sound
+        lda a:WeaponStruct::Y_Pos, y
+        sta a:BulletStruct::Y_Pos, x
+        lda #$EE
+        sta a:BulletStruct::Tile_ID, x
+        lda #BULLET_STATE_ACTIVE
+        sta a:BulletStruct::Active, x
+
+        ; Efeito sonoro do disparo
         lda #SFX_LIGHTSABER_SWOOSH
         jsr PlaySFX
-  
 
+        ; Direção horizontal baseada no Facing do BigHero
         lda BigHero + BigHeroStruct::Facing
-        bne @Esquerda1
+        bne @Esquerda
         lda #BULLET_SPEED
-        sta Bullet + BulletStruct::Speed_X
-        bra @Exit
-@Esquerda1:
+        sta a:BulletStruct::Speed_X, x
+        rts
+@Esquerda:
         lda #<(-BULLET_SPEED)
-        sta Bullet + BulletStruct::Speed_X
-        bra @Exit
-
-@AtirarNoSlot2:
-        rep #$20
-        .a16
-        lda a:WeaponStruct::X_Pos, y
-        STA Bullet2 + BulletStruct::X_Pos
-        sep #$20
-        .a8
-        lda a:WeaponStruct::Y_Pos, y
-        sta Bullet2 + BulletStruct::Y_Pos
-        lda #$84
-        sta Bullet2 + BulletStruct::Tile_ID
-        
-        lda #$01
-        sta Bullet2 + BulletStruct::Active
-
-        lda BigHero + BigHeroStruct::Facing
-        bne @Esquerda2
-        lda #BULLET_SPEED
-        sta Bullet2 + BulletStruct::Speed_X
-        bra @Exit
-@Esquerda2:
-        lda #<(-BULLET_SPEED)
-        sta Bullet2 + BulletStruct::Speed_X
+        sta a:BulletStruct::Speed_X, x
 
 @Exit:
         rts
 .endproc
+
+
 
 ;-------------------------------------------------------------------------------
 ;   ProcessMeleeAttack (Isolamento Absoluto de Variáveis)

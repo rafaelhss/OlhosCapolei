@@ -1,3 +1,8 @@
+- thumb: img/thumb33.png
+  comment: "Muito refactor que nao muda em nada no jogo, mas gerei versao pra testar no emulador do js"
+  date: "10-12-2026 01:18"
+  rom: "capolei1012260118.smc"
+
 - thumb: img/thumb32.gif
   comment: "knockback"
   date: "09-12-2026 14:05"
