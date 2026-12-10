@@ -937,7 +937,7 @@ ENEMY_BULLET_POOL_COUNT = 2
         bcc @NormalBalloonKnockback
 
         stz BigHero + BigHeroStruct::Consecutive_Hits
-        lda #16
+        lda #32
         sta BigHero + BigHeroStruct::SuperKnock_Timer
 
         lda a:EnemyBulletStruct::Speed_X, x
