@@ -45,10 +45,6 @@ DYING_MAX_FRAMES      = 2
 
 
 EMPTY_TILE      = $FF           ; Slot vazio na matriz (ignorado na renderização)
-WING_SLOT       = $FE           ; Slot dinâmico de asa (renderizado apenas se Aéreo e Y < STREET_TOP_Y)
-
-WING_TILE_UP    = $86           ; Tile ID da asa levantada 
-WING_TILE_DOWN  = $88           ; Tile ID da asa abaixada 
 
 .import BigHero
 .import FrameCounter
@@ -308,9 +304,7 @@ Done:
 ;   Entrada: Y = Ponteiro da struct MeleeCrabStruct
 ;-------------------------------------------------------------------------------
 .proc ClampEnemyY
-        lda a:MeleeCrabStruct::Movement_Mode, y
-        cmp #MOVE_MODE_AIR
-        beq @CheckAirTop
+
 
 @CheckGroundTop:
         lda a:MeleeCrabStruct::Y_Pos, y
@@ -320,13 +314,6 @@ Done:
         sta a:MeleeCrabStruct::Y_Pos, y
         rts
 
-@CheckAirTop:
-        lda a:MeleeCrabStruct::Y_Pos, y
-        cmp #8
-        bcs @CheckBottomY
-        lda #8
-        sta a:MeleeCrabStruct::Y_Pos, y
-        rts
 
 @CheckBottomY:
         lda a:MeleeCrabStruct::Y_Pos, y
@@ -1199,14 +1186,7 @@ CheckHurtTimer:
     cmp #EMPTY_TILE                 ; Se for $FF, pula
     beq @SkipEmptyTile
 
-    cmp #WING_SLOT                  ; Se for $FE, resolve a asa dinâmica
-    bne @StoreTileID
-
-    jsr ResolveCrabWingTile
-    bcs @SkipEmptyTile              ; Carry Set = asa não deve ser desenhada
-
-@StoreTileID:
-    sta z:DP_TEMP_08                ; Guarda o Tile ID final (normal ou asa)
+    sta z:DP_TEMP_08                ; Guarda o Tile ID final
     dey
     dey                             ; Volta Y para o byte 0 (Offset X)
     jsr WriteSingleCrabOAM          ; Processa coordenadas e grava os 4 bytes na OAM
@@ -1223,41 +1203,6 @@ CheckHurtTimer:
 .endproc
 
 
-; Entrada: Y = índice atual na matriz de layout
-; Saída:   Carry Clear = desenhar (A contém o Tile ID da asa)
-;          Carry Set   = pular tile (inimigo no chão ou abaixo do limite Y)
-.proc ResolveCrabWingTile
-    sty z:DP_TEMP_07                ; Salva o índice Y da matriz
-    ldy z:DP_ENEMY_STRUCT_PTR       ; Aponta Y para a struct do inimigo
-
-    lda a:MeleeCrabStruct::Movement_Mode, y
-    cmp #MOVE_MODE_AIR
-    bne @AbortWing                  ; Se for Terrestre, aborta
-
-    lda z:DP_ENEMY_DRAW_Y
-    cmp #STREET_TOP_Y
-    bcs @AbortWing                  ; Se Y >= 96 (ainda na rua), aborta
-
-    ldy z:DP_TEMP_07                ; Restaura o índice Y da matriz
-
-    ; Alterna entre WING_TILE_UP ($86) e WING_TILE_DOWN ($88) a cada 8 frames
-    lda FrameCounter
-    and #%00001000
-    beq @WingFrame0
-    lda #WING_TILE_DOWN
-    clc                             ; Sucesso: desenhar tile
-    rts
-
-@WingFrame0:
-    lda #WING_TILE_UP
-    clc                             ; Sucesso: desenhar tile
-    rts
-
-@AbortWing:
-    ldy z:DP_TEMP_07                ; Restaura o índice Y da matriz antes de sair
-    sec                             ; Falha: ignorar slot
-    rts
-.endproc
 
 ; Entrada: Y = byte 0 do tile atual na matriz | X = índice atual na OAMMIRROR
 ; Saída:   Y avançado em +4 | X avançado em +4 | Acumulador garantido em 8-bit (.a8)
@@ -1346,49 +1291,49 @@ CheckHurtTimer:
 ; =============================================================================
 VaderCrab_Layout:
 .byte 0,  0,EMPTY_TILE,$31, 16,  0,$02,$31, 32,  0,$04,$31, 48,  0,EMPTY_TILE,$31
-.byte 0, 16,WING_SLOT, $71, 16, 16,$22,$31, 32, 16,$24,$31, 48, 16,WING_SLOT, $31
+.byte 0, 16,EMPTY_TILE, $71, 16, 16,$22,$31, 32, 16,$24,$31, 48, 16,EMPTY_TILE, $31
 .byte 0, 32,$40,$31,        16, 32,$42,$31, 32, 32,$42,$71, 48, 32,$40,$71
 .byte 0, 48,$60,$31,        16, 48,$62,$31, 32, 48,$62,$71, 48, 48,$60,$71
 
 VaderCrab_Layout_Frame1:
 .byte 0,  0,EMPTY_TILE,$31, 16,  0,$02,$31, 32,  0,$04,$31, 48,  0,EMPTY_TILE,$31
-.byte 0, 16,WING_SLOT, $71, 16, 16,$22,$31, 32, 16,$24,$31, 48, 16,WING_SLOT, $31
+.byte 0, 16,EMPTY_TILE, $71, 16, 16,$22,$31, 32, 16,$24,$31, 48, 16,EMPTY_TILE, $31
 .byte 0, 32,$46,$71,        16, 32,$44,$71, 32, 32,$44,$31, 48, 32,$46,$31
 .byte 0, 48,$66,$71,        16, 48,$64,$71, 32, 48,$64,$31, 48, 48,$66,$31
 
 VaderCrab_Layout_Hurt:
 .byte 0, 10,EMPTY_TILE,$31, 16, 10,$02,$31, 32, 10,$04,$31, 48, 10,EMPTY_TILE,$31
-.byte 0, 22,WING_SLOT, $71, 16, 16,$22,$31, 32, 16,$24,$31, 48, 22,WING_SLOT, $31
+.byte 0, 22,EMPTY_TILE, $71, 16, 16,$22,$31, 32, 16,$24,$31, 48, 22,EMPTY_TILE, $31
 .byte 0, 32,$46,$71,        16, 32,$44,$71, 32, 32,$44,$31, 48, 32,$46,$31
 .byte 0, 48,$66,$71,        16, 48,$64,$71, 32, 48,$64,$31, 48, 48,$66,$31
 
 VaderCrab_Layout_FramePreparing0:
 .byte 0,  0,EMPTY_TILE,$31, 16,  0,$02,$31, 32,  0,$04,$31, 48,  0,EMPTY_TILE,$31
-.byte 0, 16,WING_SLOT, $71, 16, 16,$22,$31, 32, 16,$24,$31, 48, 16,WING_SLOT, $31
+.byte 0, 16,EMPTY_TILE, $71, 16, 16,$22,$31, 32, 16,$24,$31, 48, 16,EMPTY_TILE, $31
 .byte 0, 32,$48,$31,        16, 32,$4A,$31, 32, 32,$4C,$31, 48, 32,$4E,$31
 .byte 0, 48,$C0,$31,        16, 48,$C2,$31, 32, 48,$C4,$31, 48, 48,$C6,$31
 
 VaderCrab_Layout_FramePreparing1:
 .byte 0,  0,EMPTY_TILE,$31, 16,  0,$02,$31, 32,  0,$04,$31, 48,  0,EMPTY_TILE,$31
-.byte 0, 16,WING_SLOT, $71, 16, 16,$22,$31, 32, 16,$24,$31, 48, 16,WING_SLOT, $31
+.byte 0, 16,EMPTY_TILE, $71, 16, 16,$22,$31, 32, 16,$24,$31, 48, 16,EMPTY_TILE, $31
 .byte 0, 32,$A0,$31,        16, 32,$A2,$31, 32, 32,$A4,$31, 48, 32,$A6,$31
 .byte 0, 48,$C0,$31,        16, 48,$C2,$31, 32, 48,$C4,$31, 48, 48,$C6,$31
 
 VaderCrab_Layout_FramePreparing2:
 .byte 0,  0,EMPTY_TILE,$31, 16,  0,$02,$31, 32,  0,$04,$31, 48,  0,EMPTY_TILE,$31
-.byte 0, 16,$80,$31,        16, 16,$22,$31, 32, 16,$24,$31, 48, 16,WING_SLOT, $31
+.byte 0, 16,$80,$31,        16, 16,$22,$31, 32, 16,$24,$31, 48, 16,EMPTY_TILE, $31
 .byte 0, 32,$A0,$31,        16, 32,$A2,$31, 32, 32,$A4,$31, 48, 32,$A6,$31
 .byte 0, 48,$C0,$31,        16, 48,$C2,$31, 32, 48,$C4,$31, 48, 48,$C6,$31
 
 VaderCrab_Layout_FrameAttacking0:
 .byte 0,  0,EMPTY_TILE,$31, 16,  0,$0A,$31, 32,  0,$0C,$31, 48,  0,EMPTY_TILE,$31
-.byte 0, 16,$80,$31,        16, 16,$2A,$31, 32, 16,$2C,$31, 48, 16,WING_SLOT, $31
+.byte 0, 16,$80,$31,        16, 16,$2A,$31, 32, 16,$2C,$31, 48, 16,EMPTY_TILE, $31
 .byte 0, 32,$A0,$31,        16, 32,$A2,$31, 32, 32,$A4,$31, 48, 32,$A6,$31
 .byte 0, 48,$C0,$31,        16, 48,$C2,$31, 32, 48,$C4,$31, 48, 48,$C6,$31
 
 VaderCrab_Layout_FrameAttacking1:
 .byte 0,  0,EMPTY_TILE,$31, 16,  0,$0A,$31, 32,  0,$0C,$31, 48,  0,EMPTY_TILE,$31
-.byte 0, 16,WING_SLOT, $71, 16, 16,$2A,$31, 32, 16,$2C,$31, 48, 16,$8E,$31
+.byte 0, 16,EMPTY_TILE, $71, 16, 16,$2A,$31, 32, 16,$2C,$31, 48, 16,$8E,$31
 .byte 0, 32,$A8,$31,        16, 32,$AA,$31, 32, 32,$AC,$31, 48, 32,$AE,$31
 .byte 0, 48,$C8,$31,        16, 48,$CA,$31, 32, 48,$CC,$31, 48, 48,$CE,$31
 
@@ -1432,49 +1377,49 @@ VaderCrab_Layout_PreSpawning1:
 ; =============================================================================
 DengueCrab_Layout:
 .byte 30, 18,$EA,$31,          46, 18,$EC,$31, 16,  0,$06,$31, 30,  0,$08,$31
-.byte 0, 16,WING_SLOT,$71,     16, 16,$26,$31, 32, 16,$28,$31, 48, 16,WING_SLOT,$31
+.byte 0, 16,EMPTY_TILE,$71,     16, 16,$26,$31, 32, 16,$28,$31, 48, 16,EMPTY_TILE,$31
 .byte 0, 32,$40,$31,           16, 32,$42,$31, 32, 32,$42,$71, 48, 32,$40,$71
 .byte 0, 48,$60,$31,           16, 48,$62,$31, 32, 48,$62,$71, 48, 48,$60,$71
 
 DengueCrab_Layout_Frame1:
 .byte 30, 18,$EA,$31,          46, 18,$EC,$31, 16,  0,$06,$31, 30,  0,$08,$31
-.byte 0, 16,WING_SLOT,$71,     16, 16,$26,$31, 32, 16,$28,$31, 48, 16,WING_SLOT,$31
+.byte 0, 16,EMPTY_TILE,$71,     16, 16,$26,$31, 32, 16,$28,$31, 48, 16,EMPTY_TILE,$31
 .byte 0, 32,$46,$71,           16, 32,$44,$71, 32, 32,$44,$31, 48, 32,$46,$31
 .byte 0, 48,$66,$71,           16, 48,$64,$71, 32, 48,$64,$31, 48, 48,$66,$31
 
 DengueCrab_Layout_Hurt:
 .byte 30, 26,$EA,$31,          46, 26,$EC,$31, 16,  8,$06,$31, 30,  8,$08,$31
-.byte 0, 24,WING_SLOT,$71,     16, 24,$26,$31, 32, 24,$28,$31, 48, 24,WING_SLOT,$31
+.byte 0, 24,EMPTY_TILE,$71,     16, 24,$26,$31, 32, 24,$28,$31, 48, 24,EMPTY_TILE,$31
 .byte 0, 32,$46,$71,           16, 32,$44,$71, 32, 32,$44,$31, 48, 32,$46,$31
 .byte 0, 48,$66,$71,           16, 48,$64,$71, 32, 48,$64,$31, 48, 48,$66,$31
 
 DengueCrab_Layout_FramePreparing0:
 .byte 27, 18,$EA,$31,          43, 18,$EC,$31, 13,  0,$06,$31, 27,  0,$08,$31
-.byte <(-3), 16,WING_SLOT,$71, 13, 16,$26,$31, 29, 16,$28,$31, 45, 16,WING_SLOT,$31
+.byte <(-3), 16,EMPTY_TILE,$71, 13, 16,$26,$31, 29, 16,$28,$31, 45, 16,EMPTY_TILE,$31
 .byte 0, 32,$40,$31,           16, 32,$42,$31, 32, 32,$42,$71, 48, 32,$40,$71
 .byte 0, 48,$60,$31,           16, 48,$62,$31, 32, 48,$62,$71, 48, 48,$60,$71
 
 DengueCrab_Layout_FramePreparing1:
 .byte 30, 18,$EA,$31,          46, 18,$EC,$31, 16,  0,$06,$31, 30,  0,$08,$31
-.byte 0, 16,WING_SLOT,$71,     16, 16,$26,$31, 32, 16,$28,$31, 48, 16,WING_SLOT,$31
+.byte 0, 16,EMPTY_TILE,$71,     16, 16,$26,$31, 32, 16,$28,$31, 48, 16,EMPTY_TILE,$31
 .byte 0, 32,$40,$31,           16, 32,$42,$31, 32, 32,$42,$71, 48, 32,$40,$71
 .byte 0, 48,$60,$31,           16, 48,$62,$31, 32, 48,$62,$71, 48, 48,$60,$71
 
 DengueCrab_Layout_FramePreparing2:
 .byte 24, 18,$EA,$31,          40, 18,$EC,$31, 10,  0,$06,$31, 24,  0,$08,$31
-.byte <(-6), 16,WING_SLOT,$71, 10, 16,$26,$31, 26, 16,$28,$31, 42, 16,WING_SLOT,$31
+.byte <(-6), 16,EMPTY_TILE,$71, 10, 16,$26,$31, 26, 16,$28,$31, 42, 16,EMPTY_TILE,$31
 .byte 0, 32,$40,$31,           16, 32,$42,$31, 32, 32,$42,$71, 48, 32,$40,$71
 .byte 0, 48,$60,$31,           16, 48,$62,$31, 32, 48,$62,$71, 48, 48,$60,$71
 
 DengueCrab_Layout_FrameAttacking0:
 .byte 33, 18,$EA,$31,          49, 18,$EC,$31, 19,  0,$06,$31, 33,  0,$08,$31
-.byte 3, 16,WING_SLOT,$71,     19, 16,$26,$31, 35, 16,$28,$31, 51, 16,WING_SLOT,$31
+.byte 3, 16,EMPTY_TILE,$71,     19, 16,$26,$31, 35, 16,$28,$31, 51, 16,EMPTY_TILE,$31
 .byte 0, 32,$40,$31,           16, 32,$42,$31, 32, 32,$42,$71, 48, 32,$40,$71
 .byte 0, 48,$60,$31,           16, 48,$62,$31, 32, 48,$62,$71, 48, 48,$60,$71
 
 DengueCrab_Layout_FrameAttacking1:
 .byte 36, 18,$EA,$31,          52, 18,$EC,$31, 19,  0,$06,$31, 33,  0,$08,$31
-.byte 3, 16,WING_SLOT,$71,     19, 16,$26,$31, 35, 16,$28,$31, 51, 16,WING_SLOT,$31
+.byte 3, 16,EMPTY_TILE,$71,     19, 16,$26,$31, 35, 16,$28,$31, 51, 16,EMPTY_TILE,$31
 .byte 0, 32,$40,$31,           16, 32,$42,$31, 32, 32,$42,$71, 48, 32,$40,$71
 .byte 0, 48,$60,$31,           16, 48,$62,$31, 32, 48,$62,$71, 48, 48,$60,$71
 

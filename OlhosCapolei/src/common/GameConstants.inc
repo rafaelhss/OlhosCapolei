@@ -118,8 +118,6 @@ WEAPON_ID_HAMMER       = 7
 STREET_TOP_Y    = 96    ; Meio-fio (onde começam os prédios)
 STREET_BOTTOM_Y = 159   ; Limite inferior da rua (223 - 64)
 
-MOVE_MODE_GROUND = 0    ; Terrestre (respeita STREET_TOP_Y)
-MOVE_MODE_AIR    = 1    ; Aéreo (voa livremente acima de STREET_TOP_Y)
 
 
 
@@ -228,7 +226,6 @@ BALLOON_ATTR_TOP_HVFLIP = $F1   ; + H-Flip ($40) + V-Flip ($80)
     Base_Ground_Y   .byte   ; Guarda o Y original do chão durante o arco do pulo
     Spawn_Vel_Y     .byte   ; Velocidade vertical do pulo (com sinal)
     Spawn_Anim_Timer .byte  ; Timer para alternar frames de Pre-Spawn/Spawn
-    Movement_Mode    .byte   ; 0 = Terrestre, 1 = Aéreo
     Hit_Combo_Count     .byte   ; Conta pancadas consecutivas (1..4)
     Knockback_Vel_X     .byte   ; Velocidade por frame durante arremesso (ex: +5 ou -5)
 

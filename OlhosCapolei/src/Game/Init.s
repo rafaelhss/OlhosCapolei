@@ -610,9 +610,6 @@ HUD_BG3_Tiles:
         STA a:MeleeCrabStruct::HP, x
         
 
-        LDA #MOVE_MODE_AIR
-        sta a:MeleeCrabStruct::Movement_Mode, x
-
         rts
 .endproc
 
