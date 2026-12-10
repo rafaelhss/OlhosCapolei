@@ -1,3 +1,8 @@
+- thumb: img/thumb34.gif
+  comment: "Colecionaveis e power up"
+  date: "10-12-2026 15:08"
+  rom: "capolei1012261508.smc"
+
 - thumb: img/thumb33.png
   comment: "Muito refactor que nao muda em nada no jogo, mas gerei versao pra testar no emulador do js"
   date: "10-12-2026 01:18"
