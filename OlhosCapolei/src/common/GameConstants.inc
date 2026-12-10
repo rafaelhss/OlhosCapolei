@@ -25,16 +25,16 @@ STATE_PREPARING = 1
 STATE_ATACKING  = 2
 STATE_RESTING   = 3
 
-STATE_HURT_NOT  = 4
-STATE_HURT      = 5
+;STATE_HURT_NOT  = 4
+;STATE_HURT      = 5
 
-STATE_DYING     = 6
-STATE_DEAD      = 7
+STATE_DYING     = 4
+STATE_DEAD      = 5
 
-STATE_SPAWNING = 8
-STATE_PRE_SPAWN = 9
+STATE_SPAWNING = 6
+STATE_PRE_SPAWN = 7
 
-STATE_DODGING   = 10    ; Estrela / Evasão acrobática do hero
+STATE_DODGING   = 8    ; Estrela / Evasão acrobática do hero
 
 
 
@@ -55,7 +55,7 @@ WEAPON_STATE_INACTIVE = 3
 ENEMY_TYPE_VADER  = 0 ; dhart VaderCrab
 ENEMY_TYPE_RAPA   = 1 ; Rapa nui crab
 ENEMY_TYPE_DENGUE = 2 ; Dengue crab
-ENEMY_TYPE_PENNY = 3 ; Dengue crab
+ENEMY_TYPE_PENNY = 3 ; Pennywise crab
 
 ; --- Flags de Tipo de Evento do Stage Director (Byte 5) ---
 SPAWN_KIND_WEAPON = $80

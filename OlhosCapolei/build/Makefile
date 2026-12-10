@@ -249,6 +249,14 @@ src/Game/Stage.s.o:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/OlhosCapolei.dir/build.make CMakeFiles/OlhosCapolei.dir/src/Game/Stage.s.o
 .PHONY : src/Game/Stage.s.o
 
+src/Game/StomperCrab.o: src/Game/StomperCrab.s.o
+.PHONY : src/Game/StomperCrab.o
+
+# target to build an object file
+src/Game/StomperCrab.s.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/OlhosCapolei.dir/build.make CMakeFiles/OlhosCapolei.dir/src/Game/StomperCrab.s.o
+.PHONY : src/Game/StomperCrab.s.o
+
 src/Game/Weapon2.o: src/Game/Weapon2.s.o
 .PHONY : src/Game/Weapon2.o
 
@@ -337,6 +345,7 @@ help:
 	@echo "... src/Game/MeleeCrab.o"
 	@echo "... src/Game/ShooterCrab.o"
 	@echo "... src/Game/Stage.o"
+	@echo "... src/Game/StomperCrab.o"
 	@echo "... src/Game/Weapon2.o"
 	@echo "... src/Main.o"
 	@echo "... src/PPU/PPU.o"

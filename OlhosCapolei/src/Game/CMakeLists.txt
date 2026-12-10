@@ -16,4 +16,5 @@ target_sources( ${PROJECT_NAME}
     PRIVATE Effects.s
     PRIVATE EnemyAI.s
     PRIVATE EnemyBullets.s
-    PRIVATE ShooterCrab.s)
+    PRIVATE ShooterCrab.s
+    PRIVATE StomperCrab.s)

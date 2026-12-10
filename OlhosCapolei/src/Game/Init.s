@@ -28,7 +28,7 @@
 .INCLUDE "Stage.inc"
 
 .INCLUDE "Audio.inc"
-.include "StomperCrab.s"
+.include "StomperCrab.inc"
 
 ;-------------------------------------------------------------------------------
 
