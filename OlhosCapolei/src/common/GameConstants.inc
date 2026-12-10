@@ -169,6 +169,9 @@ ITEM_LIFETIME_TICKS = 150       ; 150 * 4 frames = 600 frames (10 segundos a 60f
 ITEM_BLINK_TICKS    = 30        ; Ultimos 30 * 4 frames = 120 frames (2 segundos) piscando
 
 
+; --- Constantes dos 9 Colecionáveis da Campanha ---
+COLLECTIBLE_MAX_COUNT = 9
+COLLECTIBLE_ALL_MASK  = $01FF       ; Bits 0..8 ativos (todos os 9 coletados)
 
 
 ; =============================================================================
@@ -256,6 +259,8 @@ ITEM_BLINK_TICKS    = 30        ; Ultimos 30 * 4 frames = 120 frames (2 segundos
     Knockback_Vel_X     .byte   ; Velocidade por frame durante arremesso (ex: +5 ou -5)
 
     Drop_Type           .byte   ; 0 = Nenhum, 1 = PowerUp (HP), 2 = Colecionável
+    Collectible_ID      .byte   ; ID do colecionável (0 a 8) quando Drop_Type == 2
+
 
 .endstruct
 
@@ -314,6 +319,8 @@ ITEM_BLINK_TICKS    = 30        ; Ultimos 30 * 4 frames = 120 frames (2 segundos
     Vel_Y           .byte   ; Velocidade vertical com sinal (- = sobe, + = desce)
     Type            .byte   ; 0 = Power-up (HP), 1 = Colecionável
     Life_Timer      .byte   ; Tempo restante em unidades de 4 frames (150 = 600 frames = 10s)
+    Collectible_ID      .byte   ; ID do colecionável (0 a 8) -> define a paleta na OAM
+
 .endstruct
 
 

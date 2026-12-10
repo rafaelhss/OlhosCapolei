@@ -243,21 +243,25 @@ Stage2_Sky_Color:
         jsr SetupPreSpawnMeleeStats
         ply
 
-        ; Configura Drop_Type se o evento tiver flag de drop
+        ; Configura Drop_Type e Collectible_ID se o evento tiver flag de drop
         lda a:5, y
         and #ENEMY_DROP_MASK
         beq @AdvanceScript
         cmp #ENEMY_DROP_POWERUP
         beq @SetDropPowerUp
+
         lda #DROP_TYPE_COLLECTIBLE
-        STA a:MeleeCrabStruct::Drop_Type, x
-        
+        sta a:MeleeCrabStruct::Drop_Type, x
+        lda a:7, y                      ; Lê o ID (0..8) do Byte 7
+        sta a:MeleeCrabStruct::Collectible_ID, x
+        stz a:MeleeCrabStruct::Spawn_Delay, x
         bra @AdvanceScript
 
 @SetDropPowerUp:
         lda #DROP_TYPE_POWERUP
         sta a:MeleeCrabStruct::Drop_Type, x
         bra @AdvanceScript
+
 
         ; =====================================================================
         ; CAMINHO B: SPAWN DE ARMA (WeaponA..WeaponD)

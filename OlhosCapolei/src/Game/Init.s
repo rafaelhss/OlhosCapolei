@@ -308,6 +308,8 @@ HUD_BG3_Tiles:
 
         LDA #08
         sta BigHero + BigHeroStruct::HP
+        sta BigHero + BigHeroStruct::Max_HP
+
 
 ; =========== FIM BIGHERO
 

@@ -36,6 +36,20 @@ SpecialItem_Pool:
     .word .loword(SpecialItem1)
     .word .loword(SpecialItem2)
 
+; Atributo OAM (Byte 3) para cada um dos 9 colecionáveis (ID 0 a 8)
+; Formato: $30 (Prioridade 3, Página 0) | (Paleta << 1)
+Collectible_Attr_Table:
+    .byte $30                   ; ID 0 - Paleta 0
+    .byte $32                   ; ID 1 - Paleta 1
+    .byte $34                   ; ID 2 - Paleta 2
+    .byte $36                   ; ID 3 - Paleta 3
+    .byte $38                   ; ID 4 - Paleta 4
+    .byte $3A                   ; ID 5 - Paleta 5
+    .byte $3C                   ; ID 6 - Paleta 6
+    .byte $3E                   ; ID 7 - Paleta 7
+    .byte $30                   ; ID 8 - Reutiliza Paleta 0 (ou outra paleta livre)
+
+
 ; Matriz 32x32 do Colecionavel (4 blocos 16x16: dx, dy, Tile_ID)
 Collectible_Layout_32x32:
     .byte  0,  0, $86           ; Superior Esquerdo
@@ -157,6 +171,10 @@ Collectible_Layout_32x32:
         rts
 
 @SetupCollectible:
+        ; Copia o ID (0..8) do inimigo (X) para o item (Y)
+        lda a:MeleeCrabStruct::Collectible_ID, x
+        sta a:SpecialItemStruct::Collectible_ID, y
+
         ; 1) Chao onde vai parar = Pe do inimigo (Y + 64) - altura do item (32) = Y + 32
         lda a:MeleeCrabStruct::Y_Pos, x
         clc
@@ -365,8 +383,16 @@ Collectible_Layout_32x32:
 @DrawCollectible32x32:
         lda a:SpecialItemStruct::Y_Pos, y
         sta z:DP_TEMP_02                ; Base Screen_Y
-        ldy #0                          ; Indice na tabela Collectible_Layout_32x32 (0, 3, 6, 9)
 
+        ; Busca o atributo OAM (paleta) correspondente ao Collectible_ID (0..8)
+        lda a:SpecialItemStruct::Collectible_ID, y
+        phx                             ; Salva índice X da OAMMIRROR
+        tax
+        lda a:Collectible_Attr_Table, x
+        sta z:DP_TEMP_03                ; Atributo OAM deste colecionável
+        plx                             ; Restaura índice X da OAMMIRROR
+
+        ldy #0                          ; Índice na tabela Collectible_Layout_32x32
 @TileLoop:
         cpy #12
         bcs @Done32x32
@@ -398,8 +424,8 @@ Collectible_Layout_32x32:
         sta OAMMIRROR, x                ; Byte 2: Tile ID
         inx
 
-        ; Atributos (Pagina 0, Paleta 0, Prioridade 3)
-        lda #ITEM_ATTR_PAGE0_PAL0
+        ; Atributos (Paleta específica do Collectible_ID, Página 0, Prioridade 3)
+        lda z:DP_TEMP_03
         sta OAMMIRROR, x                ; Byte 3: Attr
         inx
 

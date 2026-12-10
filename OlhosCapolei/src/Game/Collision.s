@@ -23,6 +23,7 @@
 .import     Mosaic_Level
 .import     Enemy_AI_Pool
 .import EnemyBullet_Pool
+.import Collectibles_Mask, Collectibles_Count
 
 
 
@@ -39,6 +40,9 @@ VADER_KNOCKBACK = 12
 ; Tabelas de ponteiros 16-bit para iteração limpa
 ENEMY_POOL_COUNT = 4
 ENEMY_BULLET_POOL_COUNT = 2
+
+Collectible_Bit_Table:
+    .word $0001, $0002, $0004, $0008, $0010, $0020, $0040, $0080, $0100
 
 
 .segment "CODE"
@@ -178,15 +182,10 @@ ENEMY_BULLET_POOL_COUNT = 2
 @CheckSingleItem:
         lda a:SpecialItemStruct::Active, y
         cmp #SPECIAL_ITEM_ACTIVE
-        bne @NoPickup
+        beq @Continue
+        jmp @NoPickup
 
-        ; Só permite coletar depois que o item terminou o bounce e pousou no chão
-        lda a:SpecialItemStruct::Vel_Y, y
-        bne @NoPickup
-        lda a:SpecialItemStruct::Y_Pos, y
-        cmp a:SpecialItemStruct::Base_Ground_Y, y
-        bne @NoPickup
-
+@Continue:
         ; Configura raio horizontal e referência Y equivalente ao centro do herói
         lda a:SpecialItemStruct::Type, y
         bne @SetupCollectibleBounds
@@ -257,11 +256,44 @@ ENEMY_BULLET_POOL_COUNT = 2
         bne @CollectCollectible
 
 @CollectPowerUp:
-        ; (Etapa futura: restaurar HP + atualizar HUD)
+        lda BigHero + BigHeroStruct::HP
+        cmp BigHero + BigHeroStruct::Max_HP
+        bcs @PowerUpDone                ; Já está com HP cheio (8), não ultrapassa
+        inc a
+        sta BigHero + BigHeroStruct::HP
+        lda #1
+        sta HUD_Dirty_Flag              ; Atualiza barra de vida no BG3
+@PowerUpDone:
         rts
 
 @CollectCollectible:
-        ; (Etapa futura: incrementar contador de colecionáveis da campanha)
+        lda a:SpecialItemStruct::Collectible_ID, y
+        cmp #COLLECTIBLE_MAX_COUNT
+        bcs @CollectibleDone            ; Proteção contra ID >= 9
+
+        asl a                           ; Índice * 2
+        tax
+
+        rep #$20
+        .a16
+        lda a:Collectible_Bit_Table, x
+        sta z:DP_TEMP_00                ; Máscara do item coletado
+
+        and Collectibles_Mask           ; Já foi coletado antes?
+        bne @AlreadyCollected16
+
+        lda Collectibles_Mask
+        ora z:DP_TEMP_00
+        sta Collectibles_Mask
+        sep #$20
+        .a8
+        inc Collectibles_Count          ; Soma +1 no total da campanha (0..9)
+        rts
+
+@AlreadyCollected16:
+        sep #$20
+        .a8
+@CollectibleDone:
         rts
 
 @NoPickup:

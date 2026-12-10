@@ -451,3 +451,8 @@ SpecialItem1:    .tag SpecialItemStruct
 SpecialItem2:    .tag SpecialItemStruct
 .export SpecialItem1
 .export SpecialItem2
+
+Collectibles_Mask:  .res 2          ; Bitmask 16-bit dos 9 colecionáveis (Bits 0..8)
+Collectibles_Count: .res 1          ; Quantidade total coletada (0..9)
+.export Collectibles_Mask, Collectibles_Count
+
