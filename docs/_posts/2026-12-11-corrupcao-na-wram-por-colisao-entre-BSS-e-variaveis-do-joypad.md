@@ -1,8 +1,7 @@
 ---
 layout: post
 title: "Investigação de Corrupção na WRAM: Colisão entre o Segmento BSS e Variáveis Fixas do Joypad"
-date: 2026-12-10
-tags: ["SNES", "65816", "ca65", "ld65", "MemoryMap", "WRAM", "SNESMOD", "Debugging"]
+date: 2026-12-11
 categories: snes 65816
 ---
 
