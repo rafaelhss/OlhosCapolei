@@ -14,6 +14,7 @@
 .import  Camera_X, Stage_Script_Ptr, Stage_Script_Idx
 .import  VaderCrab, DengueCrab, RapaNuiCrab, PennyCrab
 .import  SetupWeaponStats
+.import Camera_Lock_X, Go_Sign_Timer, Go_Sign_Dirty
 
 
 
@@ -70,6 +71,10 @@ Stage1_Script:
     .word 120, 140
     .byte 110, (ENEMY_TYPE_VADER | ENEMY_DROP_COLLECTIBLE), $01, 0  ; Dropa Colecionável 32x32!
 
+
+    ; Trava a câmera em Cam_X = 300 até todos os inimigos da onda morrerem!
+    .word ($8000 | 300), 0
+    .byte 0, 0, 0, 0
 
 
     ; Emboscada dupla em Cam_X = 300
@@ -161,22 +166,81 @@ Stage2_Sky_Color:
 
 
 .export UpdateStageDirector
+
 .proc UpdateStageDirector
+        ; =====================================================================
+        ; 0. SE A CÂMERA ESTÁ TRAVADA, VERIFICA SE OS 4 INIMIGOS MORRERAM
+        ; =====================================================================
+        rep #$20
+        .a16
+        lda Camera_Lock_X
+        cmp #$FFFF
+        beq @ReadScript                 ; Câmera livre -> lê o script normalmente
+
+        sep #$20
+        .a8
+        lda VaderCrab + MeleeCrabStruct::State
+        cmp #STATE_DEAD
+        bne @StillLocked
+        lda DengueCrab + MeleeCrabStruct::State
+        cmp #STATE_DEAD
+        bne @StillLocked
+        lda RapaNuiCrab + MeleeCrabStruct::State
+        cmp #STATE_DEAD
+        bne @StillLocked
+        lda PennyCrab + MeleeCrabStruct::State
+        cmp #STATE_DEAD
+        bne @StillLocked
+
+        ; ONDA LIMPA! Destrava a câmera e liga o "GO GO GO!" por 3 segundos (180 frames)
+        rep #$20
+        .a16
+        lda #$FFFF
+        sta Camera_Lock_X
+        sep #$20
+        .a8
+
+        lda #180
+        sta Go_Sign_Timer
+        lda #1
+        sta Go_Sign_Dirty
+
+@StillLocked:
+        rts
+
+        ; =====================================================================
+        ; 1. LÊ O PRÓXIMO EVENTO DO ROTEIRO DA FASE
+        ; =====================================================================
+@ReadScript:
         ldy Stage_Script_Ptr
         
-        ; 1. Lê Trigger_Cam_X (16-bit)
         rep #$20
         .a16
         lda a:0, y
         cmp #$FFFF                      ; Fim da tabela?
-        bne @CheckCam
+        bne @CheckLockEvent
         jmp @Done16
+
+@CheckLockEvent:
+        bit #$8000                      ; Bit 15 ligado = Evento de trava de câmera
+        beq @CheckCam
+
+        and #$7FFF                      ; Isola o valor de Cam_X (0..32767)
+        cmp Camera_X                    ; Camera_X >= Cam_X da trava?
+        beq @ActivateLock
+        bcc @ActivateLock
+        jmp @Done16
+
+@ActivateLock:
+        sta Camera_Lock_X               ; Trava o avanço máximo da câmera!
+        jmp @AdvanceScript
 
 @CheckCam:
         cmp Camera_X                    ; Camera_X >= Trigger_Cam_X?
         beq @TriggerEvent
         bcc @TriggerEvent
         jmp @Done16                     ; Ainda não chegou no ponto X da câmera
+
 
 @TriggerEvent:
 

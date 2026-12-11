@@ -23,6 +23,8 @@
 .import     Mosaic_Level
 .import     Mosaic_Timer
 .import     Collectibles_Count
+.import FrameCounter, Go_Sign_Timer, Go_Sign_Dirty
+
 
 ;----- Includes ----------------------------------------------------------------
 .include    "GameConstants.inc"
@@ -30,6 +32,14 @@
 .include    "Registers.inc"
 
 .segment "RODATA"
+
+; --- CONFIGURAÇÃO DO AVISO "GO GO GO!" (64x64 no BG3) ---
+GO_BG3_COL      = 23            ; Posição X (0..24) -> 23 * 8 = 184px (canto direito)
+GO_BG3_ROW      = 5             ; Posição Y (0..20) -> 5 * 8  = 40px (levemente superior)
+GO_ANIM_MASK    = $08           ; Velocidade da animação ($08 = troca a cada 8 frames; $10 = 16 frames)
+GO_TILE_BASE    = $14           ; Tile inicial do britney.chr na VRAM ($60A0)
+GO_BG3_ATTR     = $28           ; Prioridade 1 + Sub-paleta 2 do BG3
+
 
 ; --- Constantes dos 9 Slots de Colecionáveis abaixo do Life do BOY ---
 HUD_COLL_START_X    = 16        ; Alinhado com a cabeça do BOY no HUD (X = 16)
@@ -781,6 +791,115 @@ Menu_Text_Stage2:
         bcc @BottomBlackRow
 
 @EndUpdateHUD:
+        plp
+        rts
+.endproc
+
+; =============================================================================
+;   UpdateGoSignAnim
+;   Alterna entre Frame 1 (00) e Frame 2 (08) da Britney (64x64) no BG3
+; =============================================================================
+.export UpdateGoSignAnim
+.proc UpdateGoSignAnim
+        php
+        sep #$20
+        rep #$10
+        .a8
+        .i16
+
+        lda Game_State
+        cmp #GAME_STATE_PLAYING
+        beq @Continue
+        jmp @Exit
+
+@Continue:
+        lda Go_Sign_Timer
+        bne @TickTimer
+
+        ; Timer zerou: se ainda está visível, apaga uma última vez
+        lda Go_Sign_Dirty
+        beq @Exit
+        stz Go_Sign_Dirty
+        lda #$00                        ; Flag $00 = apagar
+        bra @RenderGrid
+
+@TickTimer:
+        dec Go_Sign_Timer
+        bne @CheckAnimStep
+        lda #1
+        sta Go_Sign_Dirty
+
+@CheckAnimStep:
+        lda FrameCounter
+        and #GO_ANIM_MASK
+        beq @UseFrame1
+        lda #(GO_TILE_BASE + $08)       ; Frame 2 (posição 08 do YY-CHR)
+        bra @RenderGrid
+@UseFrame1:
+        lda #GO_TILE_BASE               ; Frame 1 (posição 00 do YY-CHR)
+
+@RenderGrid:
+        sta z:DP_TEMP_00
+        lda #$80
+        sta VMAINC
+
+        rep #$20
+        .a16
+        lda #($5000 + (GO_BG3_ROW * 32) + GO_BG3_COL)
+        sta z:DP_TEMP_06_WORD
+        sep #$20
+        .a8
+
+        ldy #0                          ; 8 linhas (0..7)
+@RowLoop:
+        rep #$20
+        .a16
+        lda z:DP_TEMP_06_WORD
+        sta VMADDL
+        clc
+        adc #32                         ; Próxima linha do tilemap BG3
+        sta z:DP_TEMP_06_WORD
+        sep #$20
+        .a8
+
+        lda z:DP_TEMP_00
+        beq @ClearRow
+
+        sta z:DP_TEMP_01
+        ldx #0                          ; 8 colunas (0..7)
+@ColLoop:
+        lda z:DP_TEMP_01
+        sta VMDATAL
+        lda #GO_BG3_ATTR
+        sta VMDATAH
+        inc z:DP_TEMP_01
+        inx
+        cpx #8
+        bcc @ColLoop
+
+        ; Próxima linha da folha YY-CHR (+16 tiles)
+        lda z:DP_TEMP_00
+        clc
+        adc #$10
+        sta z:DP_TEMP_00
+        bra @NextRow
+
+@ClearRow:
+        ldx #0
+@ClearColLoop:
+        stz VMDATAL
+        lda #$20
+        sta VMDATAH
+        inx
+        cpx #8
+        bcc @ClearColLoop
+
+@NextRow:
+        iny
+        cpy #8
+        bcc @RowLoop
+
+@Exit:
         plp
         rts
 .endproc

@@ -53,6 +53,10 @@
 .import Weapon_Data_Table
 
 .import ResetEnemyBullets
+.import Britney_CHR, Britney_PAL
+.import Camera_Lock_X, Go_Sign_Timer, Go_Sign_Dirty
+
+
 
 
 .segment "RODATA"
@@ -136,6 +140,17 @@ HUD_BG3_Tiles:
         stz SlowMo_Counter
         stz HUD_Dirty_Flag
         stz Screen_Shake_Timer
+
+        stz Go_Sign_Timer
+        stz Go_Sign_Dirty
+
+        rep #$20
+        .a16
+        lda #$FFFF
+        sta Camera_Lock_X
+        sep #$20
+        .a8
+
 
 
 
@@ -490,6 +505,21 @@ HUD_BG3_Tiles:
         inx
         cpx #(20 * 16)                  ; 20 tiles 2bpp * 16 bytes = 192 bytes
         bcc @LoadHUDTilesLoop
+
+
+
+        ; --- 2C. CARGA DOS 128 TILES 2BPP DO "GO GO GO!" (VRAM $60A0 = Tile $14) ---
+        ldx #0
+@LoadBritneyTilesLoop:
+        lda f:Britney_CHR, x
+        sta VMDATAL
+        inx
+        lda f:Britney_CHR, x
+        sta VMDATAH
+        inx
+        cpx #(128 * 16)                 ; 2.048 bytes (8 linhas x 16 colunas do YY-CHR)
+        bcc @LoadBritneyTilesLoop
+
 
         ; Limpa o Tilemap do BG3 ($5000 a $53FF) com Tile $00 (Transparente)
         ldx #$5000

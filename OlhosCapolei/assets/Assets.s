@@ -12,16 +12,25 @@
 .export BuildTestBackgrounds
 .export Test_BG_Palettes
 .export Test_BG_Tiles
+.export Britney_CHR
+.export Britney_PAL
+
 ;-------------------------------------------------------------------------------
 
 .INCLUDE "Registers.inc"
-.include "PPU.inc"
+.INCLUDE "PPU.inc"
+
+
+
 ;----- Assset Data -------------------------------------------------------------
 .segment "SPRITEDATA"
 SpriteData: .incbin "SpritesBig11.vra"
 VaderData: .incbin "VaderSprites9.vra"
 ColorData:  .incbin "SpritesBig8c.pal"
-BackgroundData: .incbin "Background.pal"
+BackgroundData: .INCBIN "Background.pal"
+Britney_CHR:    .INCBIN "britney.chr"
+Britney_PAL:    .incbin "britney.pal"
+
 
 
 .segment "RODATA"

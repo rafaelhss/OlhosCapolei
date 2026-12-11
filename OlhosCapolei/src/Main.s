@@ -39,6 +39,8 @@
 
 .import UpdateAllEnemyBullets
 .import DrawAllEnemyBullets
+.import UpdateGoSignAnim
+
 
 
 ;-------------------------------------------------------------------------------
@@ -356,6 +358,8 @@ _ResetAlign:
 
 
         JSR UpdateBG3HUD ;atualiza os life no bg3
+        JSR UpdateGoSignAnim ;go go go
+
 
         plp
         rti
@@ -457,3 +461,11 @@ Collectibles_Mask:  .res 2          ; Bitmask 16-bit dos 9 colecionáveis (Bits 
 Collectibles_Count: .res 1          ; Quantidade total coletada (0..9)
 .export Collectibles_Mask, Collectibles_Count
 
+Camera_Lock_X:   .res 2          ; $FFFF = Livre | Outro valor = X máximo da câmera
+.export Camera_Lock_X
+
+Go_Sign_Timer:   .res 1          ; > 0 = Aviso "GO!" ativo na tela
+.export Go_Sign_Timer
+
+Go_Sign_Dirty:   .res 1          ; 1 = Precisa apagar o "GO!" no NMI
+.export Go_Sign_Dirty

@@ -22,6 +22,8 @@
 .import ProcessFireAttack
 .import rand
 .import Camera_X
+.import Camera_Lock_X
+
 
 .export DrawBigHero, MoveBigHero
 
@@ -1517,6 +1519,7 @@ MoveDone:
 ;-------------------------------------------------------------------------------
 ;   UpdateHeroCamera
 ;   Mantém Camera_X sincronizada com BigHero.X_Pos (zonas mortas: < 80 e > 140)
+;   Respeita Camera_Lock_X ao avançar para a direita, mas permite voltar livremente.
 ;-------------------------------------------------------------------------------
 .proc UpdateHeroCamera
         rep #$20
@@ -1539,10 +1542,18 @@ MoveDone:
 @ScrollRight:
         rep #$20
         .a16
-        ; Camera_X = X_Pos - 140 (limitado a WORLD_RIGHT - 256)
+        ; Camera_X = X_Pos - 140
         lda BigHero + BigHeroStruct::X_Pos
         sec
         sbc #140
+
+        ; 1. Verifica trava de onda (Camera_Lock_X; se $FFFF, está livre)
+        cmp Camera_Lock_X
+        bcc @CheckWorldMax
+        lda Camera_Lock_X
+
+@CheckWorldMax:
+        ; 2. Verifica limite máximo absoluto da fase (WORLD_RIGHT - 256)
         cmp #(WORLD_RIGHT - 256)
         bcc @SaveCamX
         lda #(WORLD_RIGHT - 256)
@@ -1551,7 +1562,7 @@ MoveDone:
 @ScrollLeft:
         rep #$20
         .a16
-        ; Camera_X = X_Pos - 80 (limitado a 0)
+        ; Camera_X = X_Pos - 80 (limitado a 0 - sempre pode voltar!)
         lda BigHero + BigHeroStruct::X_Pos
         cmp #80
         bcs @SubLeft
