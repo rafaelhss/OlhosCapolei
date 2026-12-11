@@ -195,19 +195,17 @@ Collectible_Bit_Table:
         sta z:DP_TEMP_02
         lda a:SpecialItemStruct::Base_Ground_Y, y
         sec
-        sbc #24                         ; (Pé - 16) - 24 = Pé - 40 (alinhado ao centro Y do herói)
+        sbc #16                         ; (Base_Ground_Y + 16) - 32 = alinhado exato com DP_HERO_CENTER_Y!
         sta z:DP_TEMP_03
         lda #8                          ; Offset até o centro X do sprite 16x16
         bra @TestAxisX
 
 @SetupCollectibleBounds:
-        lda #20                         ; Tolerância X: 16 (meio herói) + 4 (largura 16px)
+        lda #24                         ; Tolerância X: 16 (meio herói) + 8 (raio do item 32x32)
         sta z:DP_TEMP_02
         lda a:SpecialItemStruct::Base_Ground_Y, y
-        sec
-        sbc #16                         ; (Pé - 32) - 16 = Pé - 48 (alinhado ao centro Y do herói)
-        sta z:DP_TEMP_03
-        lda #8                          ; Offset até o centro X do sprite de 16px de largura
+        sta z:DP_TEMP_03                ; (Base_Ground_Y + 32) - 32 = alinhado exato com DP_HERO_CENTER_Y!
+        lda #16                         ; Offset até o centro X do sprite 32x32
 
 
 @TestAxisX:

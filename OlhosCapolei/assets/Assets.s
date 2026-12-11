@@ -29,7 +29,7 @@ VaderData: .incbin "VaderSprites9.vra"
 ColorData:  .incbin "SpritesBig8c.pal"
 BackgroundData: .INCBIN "Background.pal"
 Britney_CHR:    .INCBIN "britney.chr"
-Britney_PAL:    .incbin "britney.pal"
+Britney_PAL:    .incbin "britneyc.pal"
 
 
 

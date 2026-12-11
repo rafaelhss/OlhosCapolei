@@ -39,8 +39,23 @@
 GO_BG3_COL      = 23            ; Posição X (0..24) -> 23 * 8 = 184px (canto direito)
 GO_BG3_ROW      = 5             ; Posição Y (0..20) -> 5 * 8  = 40px (levemente superior)
 GO_ANIM_MASK    = $08           ; Velocidade da animação ($08 = troca a cada 8 frames; $10 = 16 frames)
-GO_TILE_BASE    = $14           ; Tile inicial do britney.chr na VRAM ($60A0)
+GO_TILE_BASE    = $18           ; Tile inicial do britney.chr na VRAM ($60C0)
 GO_BG3_ATTR     = $28           ; Prioridade 1 + Sub-paleta 2 do BG3
+
+GO_TEXT_ROW1    = GO_BG3_ROW + 8        ; Linha imediatamente abaixo da Britney
+GO_TEXT_COL1    = GO_BG3_COL - 4        ; 13 caracteres
+GO_TEXT_ROW2    = GO_BG3_ROW + 9        ; Segunda linha do texto
+GO_TEXT_COL2    = GO_BG3_COL + 1        ; 6 caracteres
+
+; Linha 1: '"GIMME, GIMME' (13 tiles)
+; Tiles: '"'=$17, 'G'=$0D, 'I'=$14, 'M'=$0E, 'E'=$04, ','=$15, ' '=$00
+Go_Quote_Line1:
+        .byte $17, $0D, $14, $0E, $0E, $04, $15, $00, $0D, $14, $0E, $0E, $04
+
+; Linha 2: 'MORE!"' (6 tiles)
+; Tiles: 'M'=$0E, 'O'=$06, 'R'=$05, 'E'=$04, '!'=$16, '"'=$17
+Go_Quote_Line2:
+        .byte $0E, $06, $05, $04, $16, $17
 
 
 ; --- Constantes dos 9 Slots de Colecionáveis abaixo do Life do BOY ---
@@ -831,7 +846,10 @@ Menu_Text_Stage2:
 
         ; Timer zerou: se ainda está visível, apaga uma última vez
         lda Go_Sign_Dirty
-        beq @Exit
+        bne @Continue2
+        jmp @Exit
+        
+@Continue2:
         stz Go_Sign_Dirty
         lda #$00                        ; Flag $00 = apagar
         bra @RenderGrid
@@ -911,6 +929,64 @@ Menu_Text_Stage2:
         iny
         cpy #8
         bcc @RowLoop
+
+        ; =====================================================================
+        ; DESENHA OU APAGA AS 2 LINHAS DE TEXTO: '"GIMME, GIMME' / 'MORE!"'
+        ; =====================================================================
+        lda z:DP_TEMP_00                ; Se $00, está apagando o aviso
+        beq @ClearQuoteText
+
+        ; --- Escreve Linha 1 ('"GIMME, GIMME') ---
+        ldx #($5000 + (GO_TEXT_ROW1 * 32) + GO_TEXT_COL1)
+        stx VMADDL
+        ldy #0
+@WriteQuote1Loop:
+        lda a:Go_Quote_Line1, y
+        sta VMDATAL
+        lda #$20                        ; Paleta 0 do BG3 (mesma cor do texto do HUD)
+        sta VMDATAH
+        iny
+        cpy #13
+        bcc @WriteQuote1Loop
+
+        ; --- Escreve Linha 2 ('MORE!"') ---
+        ldx #($5000 + (GO_TEXT_ROW2 * 32) + GO_TEXT_COL2)
+        stx VMADDL
+        ldy #0
+@WriteQuote2Loop:
+        lda a:Go_Quote_Line2, y
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+        iny
+        cpy #6
+        bcc @WriteQuote2Loop
+        bra @Exit
+
+@ClearQuoteText:
+        ; --- Apaga Linha 1 (13 tiles) ---
+        ldx #($5000 + (GO_TEXT_ROW1 * 32) + GO_TEXT_COL1)
+        stx VMADDL
+        ldy #0
+@ClearQuote1Loop:
+        stz VMDATAL
+        lda #$20
+        sta VMDATAH
+        iny
+        cpy #13
+        bcc @ClearQuote1Loop
+
+        ; --- Apaga Linha 2 (6 tiles) ---
+        ldx #($5000 + (GO_TEXT_ROW2 * 32) + GO_TEXT_COL2)
+        stx VMADDL
+        ldy #0
+@ClearQuote2Loop:
+        stz VMDATAL
+        lda #$20
+        sta VMDATAH
+        iny
+        cpy #6
+        bcc @ClearQuote2Loop
 
 @Exit:
         plp

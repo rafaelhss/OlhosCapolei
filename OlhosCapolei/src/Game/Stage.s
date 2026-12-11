@@ -41,7 +41,8 @@ Stage1_Script:
     .word 0, 180
     .byte 130, (ENEMY_TYPE_RAPA | ENEMY_DROP_POWERUP), $00, 0      ; Dropa Power-up ao morrer!
 
-  
+     
+
     ; Arma logo no início (Cam_X = 0) em X = 120, Y = 150:
     ; Byte 5 = SPAWN_KIND_WEAPON | WEAPON_ID_*
     ; Byte 6 = Tile_ID ($6D = Pedra, $06 = Pau/Pistola/Corrente, $0E = Martelo)
@@ -65,6 +66,11 @@ Stage1_Script:
 
     .word 0, 510
     .byte 165, (SPAWN_KIND_WEAPON | WEAPON_ID_HAMMER), $00, $04
+
+
+ ; Trava a câmera em Cam_X = 300 até todos os inimigos da onda morrerem!
+    .word ($8000 | 200), 0
+    .byte 0, 0, 0, 0
 
 
   ; Quando o jogador andar até Cam_X = 120, outra rachadura aparece lá na frente em X = 350
