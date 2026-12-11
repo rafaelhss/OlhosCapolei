@@ -24,6 +24,8 @@
 .import     Mosaic_Timer
 .import     Collectibles_Count
 .import FrameCounter, Go_Sign_Timer, Go_Sign_Dirty
+.import Camera_Lock_X
+
 
 
 ;----- Includes ----------------------------------------------------------------
@@ -306,6 +308,17 @@ Menu_Text_Stage2:
         stz SlowMo_Counter
         stz HUD_Dirty_Flag
         stz Current_Stage
+
+        stz Go_Sign_Timer
+        stz Go_Sign_Dirty
+
+        rep #$20
+        .a16
+        lda #$FFFF
+        sta Camera_Lock_X
+        sep #$20
+        .a8
+
 
         rep #$20
         .a16

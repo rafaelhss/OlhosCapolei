@@ -773,13 +773,26 @@ MoveRight:
 
         rep #$20
         .a16
+        ; Calcula borda direita visível da câmera (Camera_X + 256 - 32)
+        lda Camera_X
+        clc
+        adc #(SCREEN_RIGHT - 32)
+        sta z:DP_TEMP_00
+
         lda HOR_SPEED
         and #$00FF
         clc
         adc BigHero + BigHeroStruct::X_Pos
-        cmp #(WORLD_RIGHT - 32)         ; Limite direito da fase (2048 - 32 = 2016)
+        cmp z:DP_TEMP_00                ; Não deixa passar da borda direita da tela!
+        bcc @CheckWorldRightMove
+        lda z:DP_TEMP_00
+
+@CheckWorldRightMove:
+        rep #$20
+        .a16
+        cmp #(WORLD_RIGHT - 32)         ; Limite direito absoluto da fase (2016)
         bcc @SaveRightX
-        LDA #(WORLD_RIGHT - 32)
+        lda #(WORLD_RIGHT - 32)
 
 @SaveRightX:
         rep #$20
@@ -789,6 +802,7 @@ MoveRight:
         .a8
         jsr UpdateHeroCamera
         bra CheckUp
+
 
 CheckLeft:
         rep #$20                
@@ -1267,9 +1281,22 @@ MoveDone:
 @DodgeRight:
         rep #$20
         .a16
+        ; Calcula borda direita visível da câmera (Camera_X + 255 - 32)
+        lda Camera_X
+        clc
+        adc #(SCREEN_RIGHT - 32)
+        sta z:DP_TEMP_00
+
         lda BigHero + BigHeroStruct::X_Pos
         clc
         adc #DODGE_SPEED_X
+        cmp z:DP_TEMP_00                ; Não deixa dar estrela para fora da tela!
+        bcc @CheckWorldRightDodge
+        lda z:DP_TEMP_00
+
+@CheckWorldRightDodge:
+        rep #$20
+        .a16
         cmp #(WORLD_RIGHT - 32)
         bcc @SaveDodgeRightX
         lda #(WORLD_RIGHT - 32)

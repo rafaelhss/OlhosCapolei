@@ -520,6 +520,17 @@ HUD_BG3_Tiles:
         cpx #(128 * 16)                 ; 2.048 bytes (8 linhas x 16 colunas do YY-CHR)
         bcc @LoadBritneyTilesLoop
 
+        ; --- 2D. CARGA DA PALETA DA BRITNEY NA SUB-PALETA 2 DO BG3 (CGRAM Índice $08) ---
+        lda #$08                        ; Sub-paleta 2 do BG3 (4 cores = 8 bytes)
+        sta CGADD
+        ldx #0
+@LoadBritneyPalLoop:
+        lda f:Britney_PAL, x
+        sta CGDATA
+        inx
+        cpx #8
+        bcc @LoadBritneyPalLoop
+
 
         ; Limpa o Tilemap do BG3 ($5000 a $53FF) com Tile $00 (Transparente)
         ldx #$5000

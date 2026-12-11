@@ -72,17 +72,17 @@ Stage1_Script:
     .byte 110, (ENEMY_TYPE_VADER | ENEMY_DROP_COLLECTIBLE), $01, 0  ; Dropa Colecionável 32x32!
 
 
-    ; Trava a câmera em Cam_X = 300 até todos os inimigos da onda morrerem!
-    .word ($8000 | 300), 0
-    .byte 0, 0, 0, 0
-
-
-    ; Emboscada dupla em Cam_X = 300
+     ; Emboscada dupla em Cam_X = 300
     .word 300, 320
     .byte 140, ENEMY_TYPE_PENNY, $02, 0
 
     .word 300, 360
     .byte 105, ENEMY_TYPE_RAPA, $03, 90
+
+    ; Trava a câmera em Cam_X = 300 até todos os inimigos da onda morrerem!
+    .word ($8000 | 300), 0
+    .byte 0, 0, 0, 0
+
 
     ; Quando o jogador andar até Cam_X = 300, outra rachadura aparece lá na frente em X = 350
     .word 500, 550
