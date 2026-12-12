@@ -856,6 +856,7 @@ Collectible_Bit_Table:
         sta a:MeleeCrabStruct::Attacking_Anim_Timer, y
 
         ; --- CONVERSÃO DO DENGUE VOADOR PARA TERRESTRE NO 1º HIT ---
+        ; --- CONVERSÃO DO DENGUE VOADOR PARA TERRESTRE NO 1º HIT ---
         lda a:MeleeCrabStruct::Enemy_Type, y
         cmp #ENEMY_TYPE_DENGUE_FLYING
         bne @NormalStateReset
@@ -863,7 +864,7 @@ Collectible_Bit_Table:
         lda #ENEMY_TYPE_DENGUE
         sta a:MeleeCrabStruct::Enemy_Type, y
 
-        ; Y_Pos já é a posição atual no ar! Define o chão (Base_Ground_Y) na linha do herói:
+        ; Mantém Y_Pos no céu (onde levou a pedrada) e define o alvo no chão (Base_Ground_Y)
         lda BigHero + BigHeroStruct::Y_Pos
         cmp #STREET_TOP_Y
         bcs @CheckGroundBottom
@@ -877,14 +878,16 @@ Collectible_Bit_Table:
 
         lda #<(-2)                      ; Pequeno impulso para cima antes de cair em arco!
         sta a:MeleeCrabStruct::Spawn_Vel_Y, y
-        lda #STATE_SPAWNING             ; UpdateSpawningState cuida do arco até Base_Ground_Y!
+        lda #STATE_SPAWNING             ; UpdateSpawningState faz ele cair por gravidade até Base_Ground_Y!
         sta a:MeleeCrabStruct::State, y
-        bra @ApplyDamageValue
-
+        bra @SkipWalkStateReset         ; <-- IMPORTANTE: impede que o código abaixo mude State para WALKING!
 
 @NormalStateReset:
         lda #STATE_WALKING
         sta a:MeleeCrabStruct::State, y
+
+@SkipWalkStateReset:
+
 
 @ApplyDamageValue:
 

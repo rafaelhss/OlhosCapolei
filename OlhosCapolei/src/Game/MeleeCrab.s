@@ -352,6 +352,9 @@ Done:
 
 
 .proc UpdateSpawningState
+        ; Decrementa HurtTimer durante a queda (se tiver tomado pedrada no ar)
+        jsr UpdateEnemyHurtAndKnockback
+
         ; 1. Aplica velocidade vertical ao Y_Pos
         lda a:MeleeCrabStruct::Y_Pos, y
         clc

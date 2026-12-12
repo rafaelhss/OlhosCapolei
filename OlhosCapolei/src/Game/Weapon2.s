@@ -325,7 +325,7 @@ Weapon_Chain_Anims_Table:
 ;   Entrada: Y = Endereço absoluto do slot ativo (WeaponA ou WeaponB)
 ;-------------------------------------------------------------------------------
 .proc ProcessWeaponAttack
-        ; Testa o estado usando o slot parametrizado
+        ; Testa o estado usando o slot parametrizado (Y = WeaponStruct)
         lda a:WeaponStruct::Active, y
         cmp #WEAPON_STATE_EQUIPPED
         bne @Exit                       
@@ -340,22 +340,43 @@ Weapon_Chain_Anims_Table:
         adc #48                         
         sta a:WeaponStruct::Target_Y, y
 
-        ; 3. Define trajetória horizontal com base no Facing
-        lda BigHero + BigHeroStruct::Facing
-        bne @ArremessoEsquerda
+        ; 3. Verifica se D-Pad Cima está pressionado (Arremesso Antiaéreo vs Normal)
+        rep #$20
+        .a16
+        lda JOYHELD1
+        and #UP_BUTTON
+        sep #$20
+        .a8
+        bne @ThrowUpwardAntiAir
 
-@ArremessoDireita:
-        lda #$06                        
-        sta a:WeaponStruct::Speed_X, y
-        bra @AplicarImpulsoVertical
-
-@ArremessoEsquerda:
-        lda #$FA                        ; Força <-6 em byte assinado
-        sta a:WeaponStruct::Speed_X, y
-
-@AplicarImpulsoVertical:
-        lda #$FA                        ; Força impulso vertical inicial para cima (-6)
+@ThrowForwardNormal:
+        lda #<(-6)
         sta a:WeaponStruct::Speed_Y, y
+
+        lda BigHero + BigHeroStruct::Facing
+        bne @SetSpeedLeft
+        lda #6
+        sta a:WeaponStruct::Speed_X, y
+        bra @DoneThrowVel
+@SetSpeedLeft:
+        lda #<(-6)
+        sta a:WeaponStruct::Speed_X, y
+        bra @DoneThrowVel
+
+@ThrowUpwardAntiAir:
+        lda #<(-14)
+        sta a:WeaponStruct::Speed_Y, y
+
+        lda BigHero + BigHeroStruct::Facing
+        bne @SetUpSpeedLeft
+        lda #1
+        sta a:WeaponStruct::Speed_X, y
+        bra @DoneThrowVel
+@SetUpSpeedLeft:
+        lda #<(-1)
+        sta a:WeaponStruct::Speed_X, y
+
+@DoneThrowVel:
 
 @Exit:
         rts
@@ -549,38 +570,51 @@ StartFisica:
         .a8
 
 @ProcessVertical:
-        ; 2. Deslocamento Vertical + Gravidade
-        lda a:WeaponStruct::Y_Pos, y
+        ; 2. Deslocamento Vertical + Proteção contra underflow no topo da tela (Y = 0)
+        lda a:WeaponStruct::Speed_Y, y
+        bmi @MovingUpY
+
+        ; Descendo: soma normalmente
         clc
-        adc a:WeaponStruct::Speed_Y, y
+        adc a:WeaponStruct::Y_Pos, y
+        sta a:WeaponStruct::Y_Pos, y
+        bra @ApplyGravity
+
+@MovingUpY:
+        ; Subindo: trava em Y = 0 se ultrapassar o topo da tela
+        clc
+        adc a:WeaponStruct::Y_Pos, y
+        bcs @StoreUpY
+        lda #0
+@StoreUpY:
         sta a:WeaponStruct::Y_Pos, y
 
+@ApplyGravity:
         ; Gravidade incrementa +1 frame a frame
         lda a:WeaponStruct::Speed_Y, y
         clc
         adc #$01
         sta a:WeaponStruct::Speed_Y, y
 
-        ; 3. Checagem de Solo
-        lda a:WeaponStruct::Speed_Y, y
-        StructuralBMI:
-        bmi @Exit                               ; Se for negativo (subindo), pula teste de chão
-
+        ; 3. Verifica se a arma atingiu ou passou da sua profundidade alvo no chão
         lda a:WeaponStruct::Y_Pos, y
-        cmp a:WeaponStruct::Target_Y, y                      
-        bcc @Exit                       
+        cmp a:WeaponStruct::Target_Y, y
+        bcc @Exit
 
-@TocouOChao:
+        ; --- POUSO E REPOUSO NO CHÃO ---
         lda a:WeaponStruct::Target_Y, y
         sta a:WeaponStruct::Y_Pos, y
 
         lda #WEAPON_STATE_GROUND
         sta a:WeaponStruct::Active, y
 
+        lda #$00
+        sta a:WeaponStruct::Speed_X, y
+        sta a:WeaponStruct::Speed_Y, y
+
 @Exit:
         rts
 .endproc
-
 
 
 ;-------------------------------------------------------------------------------
