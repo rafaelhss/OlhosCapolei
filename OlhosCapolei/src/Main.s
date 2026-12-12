@@ -41,7 +41,7 @@
 .import UpdateAllEnemyBullets
 .import DrawAllEnemyBullets
 .import UpdateGoSignAnim
-
+.import UpdateRaveColorMath
 
 
 ;-------------------------------------------------------------------------------
@@ -312,9 +312,17 @@ _ResetAlign:
 ;   EXECUcÃO AUTOMÁTICA EM V-BLANK (Hardware real manipula OAM aqui)
 ;-------------------------------------------------------------------------------
 .proc   NMIHandler
-        php
-        sep #$20
+        php                     ; Salva P (status original do GameLoop)
+        rep #$30                ; Força A, X e Y para 16-bit para salvar os 16 bits completos!
+        .a16
+        .i16
+        pha                     ; Salva A (16-bit completo)
+        phx                     ; Salva X (16-bit completo)
+        phy                     ; Salva Y (16-bit completo)
+
+        sep #$20                ; Agora sim pode usar A em 8-bit e X/Y em 16-bit com segurança!
         .a8
+        .i16
 
         lda RDNMI               ; Lê e limpa o flag indicador de interrupção de NMI
 
@@ -324,19 +332,16 @@ _ResetAlign:
         jsr UpdateOAMRAM
         txs
 
-
-
-
         ; 3. Atualiza o Scroll do BG2 (Prédios - Velocidade 0.5x / Parallax)
-        rep #$20                ; A em 16-bit para dividir Camera_X por 2
+        rep #$20
         .a16
         lda Camera_X
-        lsr                     ; Divide por 2
-        sep #$20                ; Volta A para 8-bit
+        lsr
+        sep #$20
         .a8
-        sta BG2HOFS             ; Byte baixo
-        xba                     ; Passa byte alto para a parte baixa de A
-        sta BG2HOFS             ; Byte alto
+        sta BG2HOFS
+        xba
+        sta BG2HOFS
 
         ; 4. Efeito de Terremoto (Screen Shake no impacto do Stomper)
         lda Screen_Shake_Timer
@@ -344,10 +349,10 @@ _ResetAlign:
         dec Screen_Shake_Timer
         and #$01
         beq @ShakeUp
-        lda #3                  ; Desloca +3px para baixo
+        lda #3
         bra @WriteVOFS
 @ShakeUp:
-        lda #<(-3)              ; Desloca -3px para cima ($FD)
+        lda #<(-3)
         bra @WriteVOFS
 @NoScreenShake:
         lda #0
@@ -357,19 +362,25 @@ _ResetAlign:
         sta BG2VOFS
         stz BG2VOFS
 
+        ; 5. Atualizações de VRAM (HUD e placa GO GO GO) no início do V-Blank
+        JSR UpdateBG3HUD
+        JSR UpdateGoSignAnim
 
-;=== codigo para degrade no ceu e chao
-       jsr ApplyEffectsHDMA
-;=== fim codigo para degrade no ceu e chao
+        ; 6. Configura HDMA e Color Math para o frame que vai começar
+        jsr ApplyEffectsHDMA
+        jsr UpdateRaveColorMath
 
-
-        JSR UpdateBG3HUD ;atualiza os life no bg3
-        JSR UpdateGoSignAnim ;go go go
-
-
-        plp
+        ; --- RESTAURA TODOS OS REGISTRADORES DO GAMELOOP ANTES DO RTI ---
+        rep #$30                ; Volta A, X e Y para 16-bit para restaurar os 16 bits completos!
+        .a16
+        .i16
+        ply                     ; Restaura Y original do GameLoop
+        plx                     ; Restaura X original do GameLoop
+        pla                     ; Restaura A original do GameLoop
+        plp                     ; Restaura P original (tamanhos .a/.i e flags do GameLoop)
         rti
 .endproc
+
 
 
 ;-------------------------------------------------------------------------------
@@ -475,3 +486,10 @@ Go_Sign_Timer:   .res 1          ; > 0 = Aviso "GO!" ativo na tela
 
 Go_Sign_Dirty:   .res 1          ; 1 = Precisa apagar o "GO!" no NMI
 .export Go_Sign_Dirty
+
+
+Rave_Mode_Active: .res 1        ; 0 = Desligado, 1 = Luzes de rave ativas
+.export Rave_Mode_Active
+Rave_Timer:       .res 1
+Rave_Color_Idx:   .res 1
+.export Rave_Timer, Rave_Color_Idx

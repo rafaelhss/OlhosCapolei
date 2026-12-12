@@ -7,8 +7,13 @@
 .export     UpdateGameOverMosaic
 .export     UpdateHitMosaic
 .export     ApplyEffectsHDMA
+.export UpdateRaveColorMath 
+
 
 ;----- Imports -----------------------------------------------------------------
+.import Rave_Mode_Active, Rave_Timer, Rave_Color_Idx
+
+
 .import     Camera_X
 .import     Mosaic_Timer
 .import     Mosaic_Level
@@ -19,6 +24,8 @@
 
 ;----- WRAM Buffers & Scratch --------------------------------------------------
 .segment "BSS"
+
+
 HDMA_Floor_Table: .res 34
 .export HDMA_Floor_Table
 
@@ -28,6 +35,18 @@ TempWord2: .res 2
 
 ;----- ROM Tables --------------------------------------------------------------
 .segment "RODATA"
+
+; Tabela de cores RGB555 (5 bits por canal: 0..31) estilo luz de boate
+Rave_Colors_Table:
+        ;      R,   G,   B
+        .byte 28,  0, 28        ; Rosa choque / Magenta
+        .byte  0, 26, 28        ; Ciano elétrico
+        .byte  8, 28,  4        ; Verde neon
+        .byte 28, 22,  0        ; Amarelo strobe
+        .byte 14,  0, 30        ; Roxo ultravioleta
+        .byte 28,  6,  0        ; Laranja quente
+RAVE_COLOR_COUNT = 6
+
 
 ; Tabela HDMA Suave para COLDATA ($2132) - Passos de 1 unidade (sem degraus visíveis)
 HDMA_Gradient_Table:
@@ -71,29 +90,42 @@ HDMA_Gradient_Table:
 
         stz HDMAEN                      ; Desliga HDMA antes de reconfigurar
 
-        ; --- Canal 6: Degradê de Sombra/Céu ($2132 = COLDATA) ---
-        lda #$00                        ; Modo 0: Escreve 1 byte no registrador
+
+              stz HDMAEN                      ; Desliga HDMA antes de reconfigurar
+
+        lda Rave_Mode_Active
+        bne @SkipGradientHDMA
+
+        ; --- CANAL 6: DEGRADÊ DE COR ($2132 - COLDATA) ---
+        lda #$00
         sta DMAP6
-        lda #<COLDATA                   ; $32 (byte baixo de $2132)
+        lda #$32
         sta BBAD6
         ldx #.loword(HDMA_Gradient_Table)
         stx A1T6L
-        lda #^HDMA_Gradient_Table       ; Banco da ROM onde está a tabela
+        lda #^HDMA_Gradient_Table
         sta A1T6B
 
-        ; --- Canal 7: Paralaxe 2.5D do Chão ($210D = BG1HOFS) ---
-        lda #$02                        ; Modo 2: Write-twice no mesmo registrador
+@SkipGradientHDMA:
+        ; --- CANAL 7: PERSPECTIVA 2.5D DO CHÃO ($210E - BG1HOFS) ---
+        lda #$02
         sta DMAP7
-        lda #<BG1HOFS                   ; $0D (byte baixo de $210D)
+        lda #$0D
         sta BBAD7
         ldx #.loword(HDMA_Floor_Table)
         stx A1T7L
-        stz A1T7B                       ; Banco $00 (WRAM)
+        stz A1T7B
 
-        ; --- Dispara Canais 6 e 7 simultaneamente ---
-        lda #$C0                        ; Bit 7 (Canal 7) + Bit 6 (Canal 6)
+        ; Liga Canal 7 e, se Rave estiver desligado, Canal 6
+        lda Rave_Mode_Active
+        bne @OnlyFloorHDMA
+        lda #$C0
         sta HDMAEN
-
+        bra @DoneHDMA
+@OnlyFloorHDMA:
+        lda #$80
+        sta HDMAEN
+@DoneHDMA:
         plp
         rts
 .endproc
@@ -269,3 +301,74 @@ HDMA_Gradient_Table:
         plp
         rts
 .endproc
+
+
+.proc UpdateRaveColorMath
+        php
+        sep #$20
+        rep #$10
+        .a8
+        .i16
+
+        lda Rave_Mode_Active
+        beq @DisableRave
+
+        ; Configura Color Math: Half-Add + Fixed Color em BG1, BG2, BG3, OBJ e Backdrop
+        stz CGSWSEL             ; $2130 = $00 (Fixed Color enabled everywhere)
+        lda #$7F                ; $2131 = %01111111 (Add + Half + All layers)
+        sta CGADSUB
+
+        ; Controla a velocidade da batida (avança índice a cada 8 frames)
+        inc Rave_Timer
+        lda Rave_Timer
+        and #%00000111
+        bne @ApplyCurrentColor
+
+        ; Avança o índice de cor (0..5)
+        lda Rave_Color_Idx
+        inc a
+        cmp #RAVE_COLOR_COUNT
+        bcc @StoreIdx
+        lda #0
+@StoreIdx:
+        sta Rave_Color_Idx
+
+@ApplyCurrentColor:
+        ; Calcula X = Rave_Color_Idx * 3 em 16-bit puro (sem tocar em DP)
+        rep #$20
+        .a16
+        lda Rave_Color_Idx
+        and #$00FF
+        sta TempWord0
+        asl a
+        clc
+        adc TempWord0
+        tax
+        sep #$20
+        .a8
+
+        lda f:Rave_Colors_Table, x
+        ora #$20
+        sta COLDATA
+
+        lda f:Rave_Colors_Table+1, x
+        ora #$40
+        sta COLDATA
+
+        lda f:Rave_Colors_Table+2, x
+        ora #$80
+        sta COLDATA
+
+        plp
+        rts
+
+@DisableRave:
+        lda #$30                ; Desliga janela de Color Math
+        sta CGSWSEL
+        stz CGADSUB
+        lda #$E0                ; Zera Fixed Color (R=0, G=0, B=0)
+        sta COLDATA
+        plp
+        rts
+.endproc
+

@@ -847,9 +847,9 @@ Menu_Text_Stage2:
         ; Timer zerou: se ainda está visível, apaga uma última vez
         lda Go_Sign_Dirty
         bne @Continue2
-        jmp @Exit
+        JMP @Exit
         
-@Continue2:
+ @Continue2:       
         stz Go_Sign_Dirty
         lda #$00                        ; Flag $00 = apagar
         bra @RenderGrid

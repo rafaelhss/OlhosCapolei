@@ -50,6 +50,8 @@
 .import GameOver_Shown, SlowMo_Counter
 .import  ClearBG3Tilemap
 
+.import Rave_Mode_Active
+
 .import Weapon_Data_Table
 
 .import ResetEnemyBullets
@@ -431,6 +433,10 @@ HUD_BG3_Tiles:
         stz BG2VOFS
         stz BG2VOFS
 
+
+        LDA #1
+        STA Rave_Mode_Active
+
         JSR InitAudio                   ; ◄ AQUI! Antes de ligar o NMITIMEN ($81)
 
         ; Libera o blackout, coloca o brilho no máximo
@@ -519,7 +525,7 @@ HUD_BG3_Tiles:
 
 
 
-        ; --- 2C. CARGA DOS 128 TILES 2BPP DO "GO GO GO!" (VRAM $60A0 = Tile $14) ---
+         ; --- 2C. CARGA DOS 130 TILES 2BPP DO "GO GO GO!" + HOLOFOTES (VRAM $60A0 = Tile $14) ---
         ldx #0
 @LoadBritneyTilesLoop:
         lda f:Britney_CHR, x
@@ -528,7 +534,7 @@ HUD_BG3_Tiles:
         lda f:Britney_CHR, x
         sta VMDATAH
         inx
-        cpx #(128 * 16)                 ; 2.048 bytes (8 linhas x 16 colunas do YY-CHR)
+        cpx #(128 * 16)                 ; 2.080 bytes (128 tiles GO GO GO + 2 tiles holofote)
         bcc @LoadBritneyTilesLoop
 
         ; --- 2D. CARGA DA PALETA DA BRITNEY NA SUB-PALETA 2 DO BG3 (CGRAM Índice $08) ---
