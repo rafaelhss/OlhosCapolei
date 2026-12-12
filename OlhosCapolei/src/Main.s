@@ -34,7 +34,8 @@
 .INCLUDE "EnemyAI.inc"
 .INCLUDE "Audio.inc"
 .INCLUDE "StomperCrab.inc"
-.include "SpecialItems.inc"
+.INCLUDE "SpecialItems.inc"
+.include "MiniCrabSwarm.inc"
 
 
 .import UpdateAllEnemyBullets
@@ -245,6 +246,7 @@ _ResetAlign:
         ; 3. FILTRO DE COLISÕES & REGRAS DE GAMEPLAY
         JSR UpdateAllCollisions
         
+        jsr UpdateMiniCrabSwarm
 
 
 
@@ -256,9 +258,12 @@ _ResetAlign:
 
         JSR DrawAllEnemyBullets
         
+        
+        
         ; Ordena e desenha Herói (+ arma equipada) + Inimigos por profundidade Y (Y-Sorting 2.5D)
         JSR DrawAllActorsSorted
         
+        jsr DrawMiniCrabSwarm
         
         jsr DrawAllSpecialItems
 

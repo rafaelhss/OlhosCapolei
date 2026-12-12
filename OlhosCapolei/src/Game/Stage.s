@@ -7,7 +7,8 @@
 .INCLUDE "Util.inc"
 .include "Init.inc"
 
-.include "Weapon2.inc"
+.INCLUDE "Weapon2.inc"
+
 
 
 
@@ -15,6 +16,7 @@
 .import  VaderCrab, DengueCrab, RapaNuiCrab, PennyCrab
 .import  SetupWeaponStats
 .import Camera_Lock_X, Go_Sign_Timer, Go_Sign_Dirty
+.import TriggerMiniCrabSwarm
 
 
 
@@ -38,8 +40,8 @@ Stage_Enemy_Pool:
 Stage1_Script:
     
     ; Assim que o jogo começa (Cam_X = 0), já tem uma rachadura esperando em X = 180!
-    .word 0, 180
-    .byte 130, (ENEMY_TYPE_DENGUE_FLYING | ENEMY_DROP_POWERUP), $00, 0      ; Dropa Power-up ao morrer!
+;     .word 0, 180
+;     .byte 130, (ENEMY_TYPE_DENGUE_FLYING | ENEMY_DROP_POWERUP), $00, 0      ; Dropa Power-up ao morrer!
 
      
 
@@ -54,9 +56,12 @@ Stage1_Script:
     .word 0, 220
     .byte 200, (SPAWN_KIND_WEAPON | WEAPON_ID_HAMMER), $0E, $01
 
-     .word 0, 210
+     .word 0, 600
     .byte 165, (SPAWN_KIND_WEAPON | WEAPON_ID_WOOD), $00, $04
 
+    ; Dispara o arrastão de Mini Crabs quando Cam_X = 180, caindo em X = 210!
+    .word ($4000 | 100), 210
+    .byte 0, 0, 0, 0
 
     .word 0, 310
     .byte 200, (SPAWN_KIND_WEAPON | WEAPON_ID_CHAIN), $00, $04
@@ -228,8 +233,8 @@ Stage2_Sky_Color:
         jmp @Done16
 
 @CheckLockEvent:
-        bit #$8000                      ; Bit 15 ligado = Evento de trava de câmera
-        beq @CheckCam
+        BIT #$8000                      ; Bit 15 ligado = Evento de trava de câmera
+        beq @CheckSwarmEvent
 
         and #$7FFF                      ; Isola o valor de Cam_X (0..32767)
         cmp Camera_X                    ; Camera_X >= Cam_X da trava?
@@ -240,6 +245,24 @@ Stage2_Sky_Color:
 @ActivateLock:
         sta Camera_Lock_X               ; Trava o avanço máximo da câmera!
         jmp @AdvanceScript
+
+@CheckSwarmEvent:
+        bit #$4000                      ; Bit 14 ligado = Evento de arrastão de Mini Crabs!
+        beq @CheckCam
+
+        and #$3FFF                      ; Isola o Trigger_Cam_X (0..16383)
+        cmp Camera_X                    ; Camera_X >= Trigger_Cam_X?
+        beq @ActivateSwarm
+        bcc @ActivateSwarm
+        jmp @Done16
+
+@ActivateSwarm:
+        lda a:2, y                      ; Lê Spawn_World_X (onde a faixa começa no mundo)
+        phy
+        jsr TriggerMiniCrabSwarm
+        ply
+        jmp @AdvanceScript
+
 
 @CheckCam:
         cmp Camera_X                    ; Camera_X >= Trigger_Cam_X?

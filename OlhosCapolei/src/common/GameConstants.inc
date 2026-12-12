@@ -25,8 +25,6 @@ STATE_PREPARING = 1
 STATE_ATACKING  = 2
 STATE_RESTING   = 3
 
-;STATE_HURT_NOT  = 4
-;STATE_HURT      = 5
 
 STATE_DYING     = 4
 STATE_DEAD      = 5
@@ -131,6 +129,8 @@ STREET_TOP_Y    = 96    ; Meio-fio (onde começam os prédios)
 STREET_BOTTOM_Y = 159   ; Limite inferior da rua (223 - 64)
 
 
+SWARM_TOP_Y             = 143    ; Topo da rua onde eles brotam
+SWARM_COUNT             = 16    ; Quantidade simultânea de mini crabs
 
 
 

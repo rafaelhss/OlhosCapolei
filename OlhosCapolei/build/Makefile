@@ -241,6 +241,14 @@ src/Game/MeleeCrab.s.o:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/OlhosCapolei.dir/build.make CMakeFiles/OlhosCapolei.dir/src/Game/MeleeCrab.s.o
 .PHONY : src/Game/MeleeCrab.s.o
 
+src/Game/MiniCrabSwarm.o: src/Game/MiniCrabSwarm.s.o
+.PHONY : src/Game/MiniCrabSwarm.o
+
+# target to build an object file
+src/Game/MiniCrabSwarm.s.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/OlhosCapolei.dir/build.make CMakeFiles/OlhosCapolei.dir/src/Game/MiniCrabSwarm.s.o
+.PHONY : src/Game/MiniCrabSwarm.s.o
+
 src/Game/ShooterCrab.o: src/Game/ShooterCrab.s.o
 .PHONY : src/Game/ShooterCrab.o
 
@@ -360,6 +368,7 @@ help:
 	@echo "... src/Game/Init.o"
 	@echo "... src/Game/Input.o"
 	@echo "... src/Game/MeleeCrab.o"
+	@echo "... src/Game/MiniCrabSwarm.o"
 	@echo "... src/Game/ShooterCrab.o"
 	@echo "... src/Game/SpecialItems.o"
 	@echo "... src/Game/Stage.o"

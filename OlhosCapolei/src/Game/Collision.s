@@ -25,6 +25,8 @@
 .import EnemyBullet_Pool
 .import Collectibles_Mask, Collectibles_Count
 
+.import Swarm_Prep_Timer, Swarm_Base_X
+.import MiniCrab_Active, MiniCrab_X_Off, MiniCrab_Y
 
 
 
@@ -65,6 +67,8 @@ Collectible_Bit_Table:
         JSR CheckEnemyBulletsVsHero
         
         JSR CheckSpecialItemsVsHero
+        
+        jsr CheckMiniCrabSwarmVsHero
 
         ; 2. Loop sobre todos os inimigos ativos
         ldx #0
@@ -1289,5 +1293,107 @@ Collectible_Bit_Table:
         sta BigHero + BigHeroStruct::Dying_Anim_Timer
         stz BigHero + BigHeroStruct::Consecutive_Hits
         stz BigHero + BigHeroStruct::SuperKnock_Timer
+        rts
+.endproc
+
+
+; =============================================================================
+;   CheckMiniCrabSwarmVsHero
+;   Verifica colisão 2.5D do arrastão de Mini Crabs contra o BigHero
+; =============================================================================
+.proc CheckMiniCrabSwarmVsHero
+        ; Não causa dano durante o aviso no topo
+        lda Swarm_Prep_Timer
+        beq @Continue
+        RTS
+
+@Continue:
+
+        jsr IsHeroVulnerable
+        bcs @Exit
+
+        lda BigHero + BigHeroStruct::State
+        cmp #STATE_DODGING
+        beq @Exit
+
+        ldy #0
+@Loop:
+        cpy #16                         ; SWARM_COUNT = 16
+        bcs @Exit
+
+        lda MiniCrab_Active, y
+        beq @Next
+
+        lda MiniCrab_Y, y
+        cmp #143                        ; SWARM_TOP_Y = 143
+        bcc @Next
+
+        ; 1. Profundidade 2.5D: |MiniCrab_Y - (BigHero.Y_Pos + 40)| < 12
+        lda BigHero + BigHeroStruct::Y_Pos
+        clc
+        adc #40
+        sec
+        sbc MiniCrab_Y, y
+        bpl @AbsY
+        eor #$FF
+        inc a
+@AbsY:
+        cmp #12
+        bcs @Next
+
+        ; 2. Eixo X (16-bit): |MiniCrab_World_X - (BigHero.X_Pos + 8)| < 16
+        rep #$20
+        .a16
+        lda MiniCrab_X_Off, y
+        and #$00FF
+        clc
+        adc Swarm_Base_X
+        sec
+        sbc BigHero + BigHeroStruct::X_Pos
+        sec
+        sbc #8
+        bpl @AbsX
+        eor #$FFFF
+        inc a
+@AbsX:
+        cmp #16
+        sep #$20
+        .a8
+        bcs @Next
+
+        ; --- IMPACTO CONFIRMADO! ---
+        lda #SFX_TOING
+        jsr PlaySFX
+
+        stz BigHero + BigHeroStruct::Hurtbox_Active
+
+        lda BigHero + BigHeroStruct::HP
+        sec
+        sbc #2
+        bcs @SaveHP
+        lda #0
+@SaveHP:
+        sta BigHero + BigHeroStruct::HP
+
+        lda #1
+        sta HUD_Dirty_Flag              ; <-- Atualiza a barra de vida na tela!
+
+        lda BigHero + BigHeroStruct::HP
+        beq @HeroDied
+
+        lda #25
+        sta BigHero + BigHeroStruct::HurtTimer
+        lda #3
+        sta Mosaic_Level
+        rts
+
+@HeroDied:
+        jmp StartHeroDeath
+
+@Next:
+        iny
+        bra @Loop
+
+@Exit:
         rts
 .endproc

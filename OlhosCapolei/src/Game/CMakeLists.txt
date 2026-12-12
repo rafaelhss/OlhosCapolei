@@ -19,4 +19,5 @@ target_sources( ${PROJECT_NAME}
     PRIVATE ShooterCrab.s
     PRIVATE StomperCrab.s
     PRIVATE SpecialItems.s
-    PRIVATE FlyingCrab.s)
+    PRIVATE FlyingCrab.s
+    PRIVATE MiniCrabSwarm.s)
