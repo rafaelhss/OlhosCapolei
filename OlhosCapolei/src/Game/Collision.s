@@ -28,6 +28,7 @@
 
 
 
+
 ;----- Includes ----------------------------------------------------------------
 .include    "GameConstants.inc"
 .include    "MemoryMapWRAM.inc"
@@ -39,7 +40,7 @@ VADER_KNOCKBACK = 12
 .segment "RODATA"
 ; Tabelas de ponteiros 16-bit para iteração limpa
 ENEMY_POOL_COUNT = 4
-ENEMY_BULLET_POOL_COUNT = 2
+
 
 Collectible_Bit_Table:
     .word $0001, $0002, $0004, $0008, $0010, $0020, $0040, $0080, $0100
@@ -854,8 +855,38 @@ Collectible_Bit_Table:
         sta a:MeleeCrabStruct::Attacking_Anim_Frame, y
         sta a:MeleeCrabStruct::Attacking_Anim_Timer, y
 
+        ; --- CONVERSÃO DO DENGUE VOADOR PARA TERRESTRE NO 1º HIT ---
+        lda a:MeleeCrabStruct::Enemy_Type, y
+        cmp #ENEMY_TYPE_DENGUE_FLYING
+        bne @NormalStateReset
+
+        lda #ENEMY_TYPE_DENGUE
+        sta a:MeleeCrabStruct::Enemy_Type, y
+
+        ; Y_Pos já é a posição atual no ar! Define o chão (Base_Ground_Y) na linha do herói:
+        lda BigHero + BigHeroStruct::Y_Pos
+        cmp #STREET_TOP_Y
+        bcs @CheckGroundBottom
+        lda #STREET_TOP_Y
+@CheckGroundBottom:
+        cmp #STREET_BOTTOM_Y
+        bcc @SaveGroundY
+        lda #STREET_BOTTOM_Y
+@SaveGroundY:
+        sta a:MeleeCrabStruct::Base_Ground_Y, y
+
+        lda #<(-2)                      ; Pequeno impulso para cima antes de cair em arco!
+        sta a:MeleeCrabStruct::Spawn_Vel_Y, y
+        lda #STATE_SPAWNING             ; UpdateSpawningState cuida do arco até Base_Ground_Y!
+        sta a:MeleeCrabStruct::State, y
+        bra @ApplyDamageValue
+
+
+@NormalStateReset:
         lda #STATE_WALKING
         sta a:MeleeCrabStruct::State, y
+
+@ApplyDamageValue:
 
         ; 1. Aplica Dano com Subtração Saturada
         lda a:MeleeCrabStruct::HP, y
@@ -1005,9 +1036,11 @@ Collectible_Bit_Table:
         rts
 
 @IsActive:
+        ; Se for MÍSSIL (Active == 2), veio do ar em diagonal: vai direto para AABB!
+        cmp #2
+        beq @CheckAABB
 
-        ; Checagem de profundidade 2.5D (linha dos pés):
-        ; O balão foi lançado em (Shooter.Y + 12), então a linha de profundidade dele é (Hitbox_Y1 - 12)
+        ; Checagem de profundidade 2.5D apenas para balão terrestre (Active == 1):
         sep #$20
         .a8
         lda a:EnemyBulletStruct::Y_Pos, x
@@ -1022,6 +1055,7 @@ Collectible_Bit_Table:
         cmp #16                         ; Tolerância de profundidade: 16px para cima ou para baixo
         bcc @CheckAABB
         rts
+
 
 @CheckAABB:
         rep #$20

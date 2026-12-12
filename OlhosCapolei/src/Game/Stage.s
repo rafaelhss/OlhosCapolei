@@ -39,7 +39,7 @@ Stage1_Script:
     
     ; Assim que o jogo começa (Cam_X = 0), já tem uma rachadura esperando em X = 180!
     .word 0, 180
-    .byte 130, (ENEMY_TYPE_RAPA | ENEMY_DROP_POWERUP), $00, 0      ; Dropa Power-up ao morrer!
+    .byte 130, (ENEMY_TYPE_DENGUE_FLYING | ENEMY_DROP_POWERUP), $00, 0      ; Dropa Power-up ao morrer!
 
      
 

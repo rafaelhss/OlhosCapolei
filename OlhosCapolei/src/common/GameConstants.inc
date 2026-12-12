@@ -60,6 +60,14 @@ ENEMY_TYPE_VADER  = 0 ; dhart VaderCrab
 ENEMY_TYPE_RAPA   = 1 ; Rapa nui crab
 ENEMY_TYPE_DENGUE = 2 ; Dengue crab
 ENEMY_TYPE_PENNY = 3 ; Pennywise crab
+ENEMY_TYPE_DENGUE_FLYING = 4 ; Dengue crab voador (cai para ENEMY_TYPE_DENGUE no 1º hit)
+
+
+ENEMY_BULLET_POOL_COUNT = 2
+ENEMY_BULLET_MISSILE = 2        ; Projétil rápido em linha reta (DengueFlying)
+
+FLYING_ALTITUDE          = 48 ; Altura visual do voo acima do plano do chão
+
 
 ; --- Flags de Tipo de Evento do Stage Director (Byte 5) ---
 SPAWN_KIND_WEAPON = $80

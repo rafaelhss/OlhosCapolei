@@ -53,6 +53,7 @@ EMPTY_TILE      = $FF           ; Slot vazio na matriz (ignorado na renderiza√ß√
 .import HUD_Dirty_Flag
 
 
+
 .segment "CODE"
 ;-------------------------------------------------------------------------------
 ;   MoveMeleeCrab - ORQUESTRADOR PRINCIPAL
@@ -1000,9 +1001,10 @@ CheckHurtTimer:
         lda z:DP_ENEMY_DRAW_Y
         sec
         sbc a:MeleeCrabStruct::Spawn_Vel_Y, y
-        sta z:DP_ENEMY_DRAW_Y
+        STA z:DP_ENEMY_DRAW_Y
 
 @StoreFacing:
+
         lda a:MeleeCrabStruct::Facing, y
         sta z:DP_TEMP_03
 
@@ -1120,7 +1122,9 @@ CheckHurtTimer:
 .proc GetAnimationTablePointer
         lda a:MeleeCrabStruct::Enemy_Type, y
         cmp #ENEMY_TYPE_DENGUE
-        BEQ @ChaveiaDengue
+        beq @ChaveiaDengue
+        cmp #ENEMY_TYPE_DENGUE_FLYING
+        beq @ChaveiaDengue
         cmp #ENEMY_TYPE_VADER
         BEQ @ChaveiaVader
         CMP #ENEMY_TYPE_RAPA

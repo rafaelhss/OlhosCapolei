@@ -29,6 +29,7 @@
 .include    "GameConstants.inc"
 .INCLUDE    "MemoryMapWRAM.inc"
 .INCLUDE "Weapon2.inc"
+.include "FlyingCrab.s"
 
 
 .segment "RODATA"
@@ -266,7 +267,9 @@ Sort_Actor_Y:       .res 5              ; 5 valores Y_Pos (8-bit)
         cmp #ENEMY_TYPE_PENNY
         beq @CallShooter
         cmp #ENEMY_TYPE_RAPA
-        beq @CallStomper
+        BEQ @CallStomper
+        CMP #ENEMY_TYPE_DENGUE_FLYING
+        beq @CallFlying
         
         JSR MoveMeleeCrab
         bra @AfterMove
@@ -277,6 +280,12 @@ Sort_Actor_Y:       .res 5              ; 5 valores Y_Pos (8-bit)
 
 @CallStomper:
         JSR MoveStomperCrab
+        bra @AfterMove
+
+@CallFlying:
+        JSR MoveFlyingCrab
+        bra @AfterMove
+
 @AfterMove:
         pla
         pla
@@ -347,11 +356,13 @@ Sort_Actor_Y:       .res 5              ; 5 valores Y_Pos (8-bit)
         rts
 
 @ActiveEnemy:
-        ; Atiradores e Stompers não ocupam papéis de cerco corpo-a-corpo (0..3)
+        ; Voadores, Atiradores e Stompers não ocupam papéis de cerco corpo-a-corpo (0..3)
         lda a:MeleeCrabStruct::Enemy_Type, x
         cmp #ENEMY_TYPE_PENNY
         beq @SkipRoleAssign
         cmp #ENEMY_TYPE_RAPA
+        bne @AssignMeleeRole
+        CMP #ENEMY_TYPE_DENGUE_FLYING
         bne @AssignMeleeRole
 @SkipRoleAssign:
             rts

@@ -201,6 +201,14 @@ src/Game/EnemyBullets.s.o:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/OlhosCapolei.dir/build.make CMakeFiles/OlhosCapolei.dir/src/Game/EnemyBullets.s.o
 .PHONY : src/Game/EnemyBullets.s.o
 
+src/Game/FlyingCrab.o: src/Game/FlyingCrab.s.o
+.PHONY : src/Game/FlyingCrab.o
+
+# target to build an object file
+src/Game/FlyingCrab.s.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/OlhosCapolei.dir/build.make CMakeFiles/OlhosCapolei.dir/src/Game/FlyingCrab.s.o
+.PHONY : src/Game/FlyingCrab.s.o
+
 src/Game/HUD.o: src/Game/HUD.s.o
 .PHONY : src/Game/HUD.o
 
@@ -347,6 +355,7 @@ help:
 	@echo "... src/Game/Effects.o"
 	@echo "... src/Game/EnemyAI.o"
 	@echo "... src/Game/EnemyBullets.o"
+	@echo "... src/Game/FlyingCrab.o"
 	@echo "... src/Game/HUD.o"
 	@echo "... src/Game/Init.o"
 	@echo "... src/Game/Input.o"

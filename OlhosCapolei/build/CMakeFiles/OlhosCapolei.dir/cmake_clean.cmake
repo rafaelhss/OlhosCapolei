@@ -8,6 +8,7 @@ file(REMOVE_RECURSE
   "CMakeFiles/OlhosCapolei.dir/src/Game/Effects.s.o"
   "CMakeFiles/OlhosCapolei.dir/src/Game/EnemyAI.s.o"
   "CMakeFiles/OlhosCapolei.dir/src/Game/EnemyBullets.s.o"
+  "CMakeFiles/OlhosCapolei.dir/src/Game/FlyingCrab.s.o"
   "CMakeFiles/OlhosCapolei.dir/src/Game/HUD.s.o"
   "CMakeFiles/OlhosCapolei.dir/src/Game/Init.s.o"
   "CMakeFiles/OlhosCapolei.dir/src/Game/Input.s.o"
