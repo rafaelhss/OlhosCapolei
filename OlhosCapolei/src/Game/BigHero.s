@@ -28,6 +28,7 @@
 .export DrawBigHero, MoveBigHero
 
 .segment "RODATA"
+CAMERA_CATCHUP_SPEED = 4        ; Velocidade máxima de recuperação da câmera (px/frame)
 
 PICKUP_DISTANCE  = 32        ; Tolerância em pixels para conseguir pegar a arma
 WALK_ANIM_SPEED  = 8         ; Frequência de troca de pernas (a cada 8 frames da PPU)
@@ -1542,12 +1543,6 @@ MoveDone:
         rts
 .endproc
 
-
-;-------------------------------------------------------------------------------
-;   UpdateHeroCamera
-;   Mantém Camera_X sincronizada com BigHero.X_Pos (zonas mortas: < 80 e > 140)
-;   Respeita Camera_Lock_X ao avançar para a direita, mas permite voltar livremente.
-;-------------------------------------------------------------------------------
 .proc UpdateHeroCamera
         rep #$20
         .a16
@@ -1569,10 +1564,25 @@ MoveDone:
 @ScrollRight:
         rep #$20
         .a16
-        ; Camera_X = X_Pos - 140
+        ; Calcula Camera_X alvo = X_Pos - 140
         lda BigHero + BigHeroStruct::X_Pos
         sec
         sbc #140
+        sta z:DP_TEMP_00                ; DP_TEMP_00 = Camera_X ideal
+
+        ; Suaviza o avanço se a câmera estava atrasada (ex: pós-destravamento do GO!)
+        sec
+        sbc Camera_X
+        cmp #(CAMERA_CATCHUP_SPEED + 1)
+        bcc @ApplyLockCheck             ; Diferença <= 4px: usa o valor exato sem atraso
+
+        lda Camera_X
+        clc
+        adc #CAMERA_CATCHUP_SPEED       ; Avança suavemente 4px/frame até alcançar
+        sta z:DP_TEMP_00
+
+@ApplyLockCheck:
+        lda z:DP_TEMP_00
 
         ; 1. Verifica trava de onda (Camera_Lock_X; se $FFFF, está livre)
         cmp Camera_Lock_X
