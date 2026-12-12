@@ -25,6 +25,8 @@ FLYING_LEFT_MARGIN      = 16    ; Posição X relativa à câmera na borda esque
 FLYING_RIGHT_MARGIN     = 192   ; Posição X relativa à câmera na borda direita (256 - 48 - 16)
 FLYING_PREPARE_TIME     = 30    ; Frames preparando o disparo na borda (0.5s)
 STREET_CENTER_Y         = 136   ; Meio vertical da rua (entre 96 e 159)
+FLYING_ATTACK_TIME      = 20    ; 20 frames de mão vazia após disparar o míssil
+
 
 .segment "CODE"
 
@@ -67,8 +69,13 @@ STREET_CENTER_Y         = 136   ; Meio vertical da rua (entre 96 e 159)
 @ProcessFlying:
         lda a:MeleeCrabStruct::State, y
         cmp #STATE_PREPARING
-        bne @StateWalking
+        bne @CheckStateAttacking
         jmp @StatePreparing
+
+@CheckStateAttacking:
+        cmp #STATE_ATACKING
+        bne @StateWalking
+        jmp @StateAttacking
 
 @StateWalking:
         ; --- ESTADO WALKING: Voa de uma borda da tela até a outra ---
@@ -103,7 +110,7 @@ STREET_CENTER_Y         = 136   ; Meio vertical da rua (entre 96 e 159)
         sta a:MeleeCrabStruct::X_Pos, y
         sep #$20
         .a8
-        bra @UpdateAerialHurtbox
+        jmp @UpdateAerialHurtbox
 
 @ReachedLeftEdge:
         lda z:DP_TEMP_06_WORD
@@ -163,15 +170,31 @@ STREET_CENTER_Y         = 136   ; Meio vertical da rua (entre 96 e 159)
 @FireAtStreetCenter:
         jsr FireMissileAtStreetCenter
 
-        ; Inverte o lado para a próxima viagem (0 <-> 1)
+        ; Entra em STATE_ATACKING por 20 frames para mostrar as mãos vazias
+        lda #STATE_ATACKING
+        sta a:MeleeCrabStruct::State, y
+        lda #FLYING_ATTACK_TIME
+        sta a:MeleeCrabStruct::Preparing_Timer, y
+        lda #0
+        sta a:MeleeCrabStruct::Preparing_Anim_Frame, y
+        bra @UpdateAerialHurtbox
+
+@StateAttacking:
+        lda a:MeleeCrabStruct::Preparing_Timer, y
+        beq @FinishAttack
+        dec a
+        sta a:MeleeCrabStruct::Preparing_Timer, y
+        bra @UpdateAerialHurtbox
+
+@FinishAttack:
+        ; Inverte o lado para a próxima viagem (0 <-> 1) e volta a voar armado
         lda a:MeleeCrabStruct::Base_Ground_Y, y
         eor #$01
         sta a:MeleeCrabStruct::Base_Ground_Y, y
 
         lda #STATE_WALKING
         sta a:MeleeCrabStruct::State, y
-        lda #0
-        sta a:MeleeCrabStruct::Preparing_Anim_Frame, y
+        bra @UpdateAerialHurtbox
 
 @UpdateAerialHurtbox:
         rep #$20
@@ -286,31 +309,46 @@ STREET_CENTER_Y         = 136   ; Meio vertical da rua (entre 96 e 159)
         sep #$20
         .a8
 
+               ; Posição inicial Y exata do objeto na mão (Y_Pos + 18)
         lda a:MeleeCrabStruct::Y_Pos, y
         clc
-        adc #24
+        adc #18
         sta a:EnemyBulletStruct::Y_Pos, x
 
-        ; Vetor diagonal exato da borda até o meio da rua:
-        ; Start_Y ≈ 54 -> Target_Y = 136 (dY = +82px) -> Speed_Y = +3 px/frame (~27 frames)
-        ; Start_X ≈ Camera+36 ou Camera+212 -> Target_X = Camera+128 (dX ≈ ±92px) -> Speed_X = ±3 px/frame
-        lda #3
-        sta a:EnemyBulletStruct::Speed_Y, x
-
+        ; Posição inicial X exata do objeto na mão conforme Facing
         lda a:MeleeCrabStruct::Facing, y
-        bne @ShootToCenterFromLeft
+        bne @SpawnFromRightHand
 
-@ShootToCenterFromRight:
+@SpawnFromLeftHand:
+        rep #$20
+        .a16
+        lda a:MeleeCrabStruct::X_Pos, y
+        clc
+        adc #2
+        sta a:EnemyBulletStruct::X_Pos, x
+        sep #$20
+        .a8
         lda #<(-3)
         sta a:EnemyBulletStruct::Speed_X, x
-        bra @FinishMissile
+        bra @SetMissileVertical
 
-@ShootToCenterFromLeft:
+@SpawnFromRightHand:
+        rep #$20
+        .a16
+        lda a:MeleeCrabStruct::X_Pos, y
+        clc
+        adc #30
+        sta a:EnemyBulletStruct::X_Pos, x
+        sep #$20
+        .a8
         lda #3
         sta a:EnemyBulletStruct::Speed_X, x
 
-@FinishMissile:
+@SetMissileVertical:
+        lda #3
+        sta a:EnemyBulletStruct::Speed_Y, x
         lda #90
         sta a:EnemyBulletStruct::Life_Timer, x
         rts
+
 .endproc

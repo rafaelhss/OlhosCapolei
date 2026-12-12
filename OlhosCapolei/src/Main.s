@@ -254,10 +254,11 @@ _ResetAlign:
 
         jsr DrawAllBullets
 
+        JSR DrawAllEnemyBullets
+        
         ; Ordena e desenha Herói (+ arma equipada) + Inimigos por profundidade Y (Y-Sorting 2.5D)
         JSR DrawAllActorsSorted
         
-        JSR DrawAllEnemyBullets
         
         jsr DrawAllSpecialItems
 

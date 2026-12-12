@@ -424,12 +424,85 @@ EnemyBullet_Pool:
         rts
 
 @ContinueDraw:
-        ; Nos últimos 10 frames, pisca (frame sim, frame não) antes de sumir
+        ; Se for MÍSSIL do DengueFlying (Active == 2), desenha os tiles $EA e $EC!
+        lda a:EnemyBulletStruct::Active, y
+        cmp #ENEMY_BULLET_MISSILE
+        beq @DrawDengueObject
+
+        ; Nos últimos 10 frames do balão, pisca antes de sumir
         lda a:EnemyBulletStruct::Life_Timer, y
         cmp #11
         bcs @CalcShrink
         and #$01
         bne @CalcShrink
+        rts
+
+@DrawDengueObject:
+        lda a:EnemyBulletStruct::Speed_X, y
+        bmi @DrawDengueObjLeft
+
+@DrawDengueObjRight:
+        ; Tile esquerdo = $EA (sem flip, attr $31)
+        lda #0
+        jsr @CalcQuadX
+        sta OAMMIRROR, x
+        inx
+        lda a:EnemyBulletStruct::Y_Pos, y
+        sta OAMMIRROR, x
+        inx
+        lda #$EA
+        sta OAMMIRROR, x
+        inx
+        lda #$31
+        sta OAMMIRROR, x
+        inx
+
+        ; Tile direito = $EC (sem flip, attr $31)
+        lda #16
+        jsr @CalcQuadX
+        sta OAMMIRROR, x
+        inx
+        lda a:EnemyBulletStruct::Y_Pos, y
+        sta OAMMIRROR, x
+        inx
+        lda #$EC
+        sta OAMMIRROR, x
+        inx
+        lda #$31
+        sta OAMMIRROR, x
+        inx
+        rts
+
+@DrawDengueObjLeft:
+        ; Tile esquerdo = $EC + H-Flip (attr $71)
+        lda #0
+        jsr @CalcQuadX
+        sta OAMMIRROR, x
+        inx
+        lda a:EnemyBulletStruct::Y_Pos, y
+        sta OAMMIRROR, x
+        inx
+        lda #$EC
+        sta OAMMIRROR, x
+        inx
+        lda #$71
+        sta OAMMIRROR, x
+        inx
+
+        ; Tile direito = $EA + H-Flip (attr $71)
+        lda #16
+        jsr @CalcQuadX
+        sta OAMMIRROR, x
+        inx
+        lda a:EnemyBulletStruct::Y_Pos, y
+        sta OAMMIRROR, x
+        inx
+        lda #$EA
+        sta OAMMIRROR, x
+        inx
+        lda #$71
+        sta OAMMIRROR, x
+        inx
         rts
 
 @CalcShrink:

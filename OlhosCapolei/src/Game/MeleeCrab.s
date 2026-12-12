@@ -1120,11 +1120,11 @@ CheckHurtTimer:
 .endproc
 
 .proc GetAnimationTablePointer
-        lda a:MeleeCrabStruct::Enemy_Type, y
+        LDA a:MeleeCrabStruct::Enemy_Type, y
         cmp #ENEMY_TYPE_DENGUE
         beq @ChaveiaDengue
         cmp #ENEMY_TYPE_DENGUE_FLYING
-        beq @ChaveiaDengue
+        beq @ChaveiaDengueFlying
         cmp #ENEMY_TYPE_VADER
         BEQ @ChaveiaVader
         CMP #ENEMY_TYPE_RAPA
@@ -1138,6 +1138,10 @@ CheckHurtTimer:
         rts
 @ChaveiaDengue:
         ldy #.loword(Dengue_Animation_Table)
+        sty z:DP_MELEE_CRAB_STRUCT_PTR
+        RTS
+@ChaveiaDengueFlying:
+        ldy #.loword(DengueFlying_Animation_Table)
         sty z:DP_MELEE_CRAB_STRUCT_PTR
         RTS
 @ChaveiaRapa:
@@ -1419,6 +1423,23 @@ DengueCrab_Layout_Spawning1:
 
 
 ; =============================================================================
+; MATRIZES DO DengueFlying SEM O OBJETO ($EA/$EC) NA MÃO DURANTE O VOO
+; =============================================================================
+DengueFlying_Layout_EmptyHand0:
+.byte 30, 18,EMPTY_TILE,$31,  46, 18,EMPTY_TILE,$31, 16,  0,$06,$31, 30,  0,$08,$31
+.byte 0, 16,EMPTY_TILE,$71,   16, 16,$26,$31,        32, 16,$28,$31, 48, 16,EMPTY_TILE,$31
+.byte 0, 32,$40,$31,         16, 32,$42,$31,        32, 32,$42,$71, 48, 32,$40,$71
+.byte 0, 48,$60,$31,         16, 48,$62,$31,        32, 48,$62,$71, 48, 48,$60,$71
+
+DengueFlying_Layout_EmptyHand1:
+.byte 30, 18,EMPTY_TILE,$31,  46, 18,EMPTY_TILE,$31, 16,  0,$06,$31, 30,  0,$08,$31
+.byte 0, 16,EMPTY_TILE,$71,   16, 16,$26,$31,        32, 16,$28,$31, 48, 16,EMPTY_TILE,$31
+.byte 0, 32,$46,$71,         16, 32,$44,$71,        32, 32,$44,$31, 48, 32,$46,$31
+.byte 0, 48,$66,$71,         16, 48,$64,$71,        32, 48,$64,$31, 48, 48,$66,$31
+
+
+
+; =============================================================================
 ; BANCO DE MATRIZES DE ANIMAÇÃO DO RapaCRAB
 ; =============================================================================
 RapaNuiCrab_Layout:
@@ -1597,3 +1618,20 @@ Enemy_Master_Animation_Table:
 .word .loword(Dengue_Animation_Table)
 .word .loword(Rapa_Animation_Table)
 .word .loword(Penny_Animation_Table)
+
+
+DengueFlying_Animation_Table:
+.word .loword(DengueCrab_Layout)           ; Walk0: voando ARMADO
+.word .loword(DengueCrab_Layout_Frame1)           ; Walk1: voando ARMADO
+.word .loword(DengueCrab_Layout_Hurt)
+.word .loword(DengueCrab_Layout_FramePreparing0)  ; Preparing0: mirando ARMADO
+.word .loword(DengueCrab_Layout_FramePreparing1)  ; Preparing1: mirando ARMADO
+.word .loword(DengueCrab_Layout_FramePreparing2)  ; Preparing2: mirando ARMADO
+.word .loword(DengueFlying_Layout_EmptyHand0)     ; Attacking0: 20 frames de MÃOS VAZIAS!
+.word .loword(DengueFlying_Layout_EmptyHand1)     ; Attacking1: 20 frames de MÃOS VAZIAS!
+.word .loword(CommonCrab_Layout_Dying0)
+.word .loword(CommonCrab_Layout_Dying1)
+.word .loword(CommonCrab_Layout_PreSpawning0)
+.word .loword(CommonCrab_Layout_PreSpawning1)
+.word .loword(DengueCrab_Layout_Spawning0)
+.word .loword(DengueCrab_Layout_Spawning1)
