@@ -11,6 +11,7 @@
 ;----- Exports -----------------------------------------------------------------
 .export     UpdateAllCollisions
 .export     ApplyEdgeCollisions
+.export     ExecuteSuperScreenDamage
 
 ;----- Imports -----------------------------------------------------------------
 .import     BigHero
@@ -27,6 +28,9 @@
 
 .import Swarm_Prep_Timer, Swarm_Base_X
 .import MiniCrab_Active, MiniCrab_X_Off, MiniCrab_Y
+
+.import Super_Flash_Timer 
+.import Screen_Shake_Timer
 
 
 
@@ -192,8 +196,10 @@ Collectible_Bit_Table:
 
 @Continue:
         ; Configura raio horizontal e referência Y equivalente ao centro do herói
-        lda a:SpecialItemStruct::Type, y
-        bne @SetupCollectibleBounds
+        LDA a:SpecialItemStruct::Type, y
+        cmp #1
+        beq @SetupCollectibleBounds
+
 
 @SetupPowerUpBounds:
         lda #20                         ; Tolerância X (16 + 4)
@@ -256,8 +262,12 @@ Collectible_Bit_Table:
         lda #SPECIAL_ITEM_INACTIVE
         sta a:SpecialItemStruct::Active, y
 
-        lda a:SpecialItemStruct::Type, y
-        bne @CollectCollectible
+        LDA a:SpecialItemStruct::Type, y
+        cmp #1
+        beq @CollectCollectible
+        cmp #2
+        beq @CollectSuperItem
+
 
 @CollectPowerUp:
         lda BigHero + BigHeroStruct::HP
@@ -268,6 +278,19 @@ Collectible_Bit_Table:
         lda #1
         sta HUD_Dirty_Flag              ; Atualiza barra de vida no BG3
 @PowerUpDone:
+        rts
+
+@CollectSuperItem:
+        lda BigHero + BigHeroStruct::Super_Meter
+        cmp #HERO_SUPER_MAX
+        bcs @SuperItemDone              ; Já está em 8/8
+        inc a
+        sta BigHero + BigHeroStruct::Super_Meter
+        lda #1
+        sta HUD_Dirty_Flag              ; Acende mais 1 bloco da barra de Super no HUD
+        lda #SFX_STONE_HIT              ; Ou som de coleta de sua preferência
+        jsr PlaySFX
+@SuperItemDone:
         rts
 
 @CollectCollectible:
@@ -1395,5 +1418,81 @@ Collectible_Bit_Table:
         bra @Loop
 
 @Exit:
+        rts
+.endproc
+
+
+.export ExecuteSuperScreenDamage
+.proc ExecuteSuperScreenDamage
+        php
+        sep #$20
+        rep #$10
+        .a8
+        .i16
+
+        stz BigHero + BigHeroStruct::Super_Meter
+        lda #1
+        sta HUD_Dirty_Flag
+        lda #25
+        sta Screen_Shake_Timer
+
+        lda #SFX_IRON_HIT
+        jsr PlaySFX
+
+        ; Limpa eventuais Mini Crabs do arrastão
+        ldy #0
+@ClearSwarmLoop:
+        cpy #SWARM_COUNT
+        bcs @DamageMainEnemies
+        lda #0
+        sta MiniCrab_Active, y
+        iny
+        bra @ClearSwarmLoop
+
+        ; Percorre os 4 slots principais de inimigos e aplica 10 de dano em cada vivo
+@DamageMainEnemies:
+        ldx #0
+@SuperEnemyLoop:
+        cpx #(ENEMY_POOL_COUNT * 2)
+        bcs @DoneSuper
+
+        phx
+        rep #$20
+        .a16
+        lda f:Enemy_AI_Pool, x
+        sta z:DP_ENEMY_STRUCT_PTR
+        tay
+        sep #$20
+        .a8
+
+        lda a:MeleeCrabStruct::State, y
+        cmp #STATE_DYING
+        bcs @NextSuperEnemy             ; Ignora mortos, morrendo ou ainda não spawnados
+
+        ; Configura parâmetros para ApplyEnemyHit: 10 de dano + mega knockback!
+        lda #20
+        sta z:DP_TEMP_00                ; HurtTimer = 20
+        lda #HERO_SUPER_DAMAGE          ; 10 pontos de HP!
+        sta z:DP_TEMP_01
+        lda #24
+        sta z:DP_TEMP_02                ; Knockback forte
+
+        stz z:DP_TEMP_03
+        lda BigHero + BigHeroStruct::Facing
+        beq @CallHit
+        lda #$80
+        sta z:DP_TEMP_03
+
+@CallHit:
+        jsr ApplyEnemyHit
+
+@NextSuperEnemy:
+        plx
+        inx
+        inx
+        bra @SuperEnemyLoop
+
+@DoneSuper:
+        plp
         rts
 .endproc

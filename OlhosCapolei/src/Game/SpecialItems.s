@@ -26,6 +26,10 @@
 ITEM_TILE_POWERUP       = $84   ; Tile 84, Pagina 0, Paleta 0
 ITEM_ATTR_PAGE0_PAL0    = $30   ; Prioridade 3, Paleta 0, Pagina 0 (Bit 0 = 0); 
 
+ITEM_TILE_SUPER         = $E4   ; Tile 16x16 da Página 0 (pode trocar pelo tile do ícone de Super)
+ITEM_ATTR_SUPER         = $30   ; Prioridade 3, Paleta 0, Página 0
+
+
 ;--- Ajuste o impulso inicial no topo de SpecialItems.s ---
 ITEM_BOUNCE_VEL_Y       = <(-7) ; Sobe ~49px a partir do meio do corpo (~25px acima da cabeca)
 ITEM_BOUNCE_RESTITUTION = <(-2) ; Pequeno quique ao tocar o chao
@@ -147,9 +151,12 @@ Collectible_Layout:
         sta a:SpecialItemStruct::Life_Timer, y
 
 
-        lda z:DP_TEMP_00
+        LDA z:DP_TEMP_00
         cmp #DROP_TYPE_COLLECTIBLE
         beq @SetupCollectible
+        cmp #DROP_TYPE_SUPER
+        beq @SetupSuperItem
+
 
 ; --- Em SpawnSpecialItem (SpecialItems.s) ---
 @SetupPowerUp:
@@ -173,6 +180,27 @@ Collectible_Layout:
         sta a:SpecialItemStruct::Tile_ID, y
         ply
         rts
+
+@SetupSuperItem:
+        lda a:MeleeCrabStruct::Y_Pos, x
+        clc
+        adc #48
+        sta a:SpecialItemStruct::Base_Ground_Y, y
+
+        lda a:MeleeCrabStruct::Y_Pos, x
+        clc
+        adc #24
+        sta a:SpecialItemStruct::Y_Pos, y
+
+        lda #2                          ; Type 2 = Item de Super (16x16)
+        sta a:SpecialItemStruct::Type, y
+        lda #1
+        sta a:SpecialItemStruct::Tile_Size, y
+        lda #ITEM_TILE_SUPER
+        sta a:SpecialItemStruct::Tile_ID, y
+        ply
+        rts
+
 
 @SetupCollectible:
         ; Copia o ID (0..8) do inimigo (X) para o item (Y)
@@ -358,8 +386,12 @@ Collectible_Layout:
         sep #$20
         .a8
 
-        lda a:SpecialItemStruct::Type, y
-        bne @DrawCollectible32x32
+        LDA a:SpecialItemStruct::Type, y
+        cmp #1
+        beq @DrawCollectible32x32
+        cmp #2
+        beq @DrawSuperItem16x16
+
 
 @DrawPowerUp16x16:
         rep #$20
@@ -382,6 +414,30 @@ Collectible_Layout:
         sta OAMMIRROR, x
         inx
 @Skip:
+        rts
+
+
+@DrawSuperItem16x16:
+        rep #$20
+        .a16
+        lda z:DP_TEMP_00
+        cmp #256
+        sep #$20
+        .a8
+        bcs @SkipSuper
+
+        sta OAMMIRROR, x                ; Byte 0: X
+        inx
+        lda a:SpecialItemStruct::Y_Pos, y
+        sta OAMMIRROR, x                ; Byte 1: Y
+        inx
+        lda #ITEM_TILE_SUPER            ; Byte 2: Tile ID
+        sta OAMMIRROR, x
+        inx
+        lda #ITEM_ATTR_SUPER            ; Byte 3: Paleta 2, Prioridade 3, Página 0
+        sta OAMMIRROR, x
+        inx
+@SkipSuper:
         rts
 
 @DrawCollectible32x32:

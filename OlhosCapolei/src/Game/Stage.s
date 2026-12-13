@@ -40,8 +40,8 @@ Stage_Enemy_Pool:
 Stage1_Script:
     
     ; Assim que o jogo começa (Cam_X = 0), já tem uma rachadura esperando em X = 180!
-;     .word 0, 180
-;     .byte 130, (ENEMY_TYPE_DENGUE_FLYING | ENEMY_DROP_POWERUP), $00, 0      ; Dropa Power-up ao morrer!
+     .word 0, 180
+     .byte 130, (ENEMY_TYPE_DENGUE_FLYING | ENEMY_DROP_SUPER), $00, 0      ; Dropa Power-up ao morrer!
 
      
 
@@ -337,11 +337,14 @@ Stage2_Sky_Color:
         ply
 
         ; Configura Drop_Type e Collectible_ID se o evento tiver flag de drop
+        ; Configura Drop_Type e Collectible_ID se o evento tiver flag de drop
         lda a:5, y
         and #ENEMY_DROP_MASK
         beq @AdvanceScript
         cmp #ENEMY_DROP_POWERUP
         beq @SetDropPowerUp
+        cmp #ENEMY_DROP_SUPER
+        beq @SetDropSuper
 
         lda #DROP_TYPE_COLLECTIBLE
         sta a:MeleeCrabStruct::Drop_Type, x
@@ -354,6 +357,12 @@ Stage2_Sky_Color:
         lda #DROP_TYPE_POWERUP
         sta a:MeleeCrabStruct::Drop_Type, x
         bra @AdvanceScript
+
+@SetDropSuper:
+        lda #DROP_TYPE_SUPER
+        sta a:MeleeCrabStruct::Drop_Type, x
+        bra @AdvanceScript
+
 
 
         ; =====================================================================

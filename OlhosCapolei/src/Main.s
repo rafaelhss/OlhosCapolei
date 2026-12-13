@@ -493,3 +493,7 @@ Rave_Mode_Active: .res 1        ; 0 = Desligado, 1 = Luzes de rave ativas
 Rave_Timer:       .res 1
 Rave_Color_Idx:   .res 1
 .export Rave_Timer, Rave_Color_Idx
+
+
+Super_Flash_Timer: .res 1       ; Timer de clarão/efeito visual na tela ao ativar
+.export  Super_Flash_Timer

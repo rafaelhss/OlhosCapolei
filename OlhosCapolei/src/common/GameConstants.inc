@@ -161,12 +161,16 @@ BALLOON_ATTR_TOP_HVFLIP = $F1   ; + H-Flip ($40) + V-Flip ($80)
 ENEMY_DROP_NONE        = $00
 ENEMY_DROP_POWERUP     = $20    ; Bit 5 = Dropa Power-up de HP
 ENEMY_DROP_COLLECTIBLE = $40    ; Bit 6 = Dropa Colecionável
+ENEMY_DROP_SUPER       = $60    ; Bits 5+6 = Dropa Orbe/Item de Super (+1 na barra)
 ENEMY_DROP_MASK        = $60
 
 ; --- Valores internos de MeleeCrabStruct::Drop_Type ---
 DROP_TYPE_NONE         = 0
 DROP_TYPE_POWERUP      = 1
 DROP_TYPE_COLLECTIBLE  = 2
+DROP_TYPE_SUPER        = 3
+
+
 
 ; --- Estados e Pool do Special Item ---
 SPECIAL_ITEM_INACTIVE  = 0
@@ -180,6 +184,10 @@ ITEM_BLINK_TICKS    = 30        ; Ultimos 30 * 4 frames = 120 frames (2 segundos
 ; --- Constantes dos 9 Colecionáveis da Campanha ---
 COLLECTIBLE_MAX_COUNT = 9
 COLLECTIBLE_ALL_MASK  = $01FF       ; Bits 0..8 ativos (todos os 9 coletados)
+
+HERO_SUPER_MAX   = 8            ; 8 blocos na barra de Super (estilo Street Fighter)
+HERO_SUPER_DAMAGE = 10          ; Dano em área aplicado a todos os inimigos ativos
+
 
 
 ; =============================================================================
@@ -213,8 +221,8 @@ COLLECTIBLE_ALL_MASK  = $01FF       ; Bits 0..8 ativos (todos os 9 coletados)
     Consecutive_Hits    .byte   ; Conta hits seguidos sofridos sem acertar inimigos (0..3)
     SuperKnock_Timer    .byte   ; Timer do deslize de 80px (16 frames * 5 px)
     SuperKnock_Dir      .byte   ; 0 = Empurra p/ Direita (+5px), 1 = Empurra p/ Esquerda (-5px)
-    Z_Pos               .byte ; Altura vertical em relação ao chão (0 = no chão, >0 = no ar) usada pro superknockback
-
+    Z_Pos               .byte   ; Altura vertical em relação ao chão (0 = no chão, >0 = no ar) usada pro superknockback
+    Super_Meter         .byte   ; 0 a 8 (8 = Super pronto para X + Y)
 
 .endstruct
 

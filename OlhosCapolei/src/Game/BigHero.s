@@ -23,6 +23,7 @@
 .import rand
 .import Camera_X
 .import Camera_Lock_X
+.import ExecuteSuperScreenDamage
 
 
 .export DrawBigHero, MoveBigHero
@@ -746,7 +747,7 @@ SkipHeroDraw:
         .a16
         lda JOYHELD1
         and #A_BUTTON
-        beq CheckRight
+        beq @CheckRight
 
 
         sep #$20                
@@ -756,16 +757,16 @@ SkipHeroDraw:
         sta VER_SPEED
 
 
-CheckRight:
+@CheckRight:
         rep #$20                
         .a16
         lda JOYHELD1
         and #RIGHT_BUTTON
-        beq CheckLeft
+        beq @CheckLeft
 
         sep #$20                
         .a8
-MoveRight:
+@MoveRight:
         sep #$20
         .a8
         LDA #1
@@ -802,19 +803,19 @@ MoveRight:
         sep #$20
         .a8
         jsr UpdateHeroCamera
-        bra CheckUp
+        bra @CheckUp
 
 
-CheckLeft:
+@CheckLeft:
         rep #$20                
         .a16
         lda JOYHELD1
         and #LEFT_BUTTON
-        beq CheckUp
+        beq @CheckUp
 
         sep #$20                
         .a8
-MoveLeft:
+@MoveLeft:
         sep #$20
         .a8
         lda #$01
@@ -849,16 +850,16 @@ MoveLeft:
         jsr UpdateHeroCamera
 
 
-CheckUp:
+@CheckUp:
         rep #$20                
         .a16
         lda JOYHELD1
         and #UP_BUTTON
-        beq CheckDown
+        beq @CheckDown
 
         sep #$20                
         .a8
-MoveUp:
+@MoveUp:
         sep #$20
         .a8
         lda BigHero + BigHeroStruct::Y_Pos
@@ -868,16 +869,16 @@ MoveUp:
         lda #1
         sta z:DP_TEMP_02               ; Ativa flag de movimento
 
-CheckDown:
+@CheckDown:
         rep #$20                
         .a16
-        lda JOYHELD1
+        LDA JOYHELD1
         and #DOWN_BUTTON
-        beq CheckPickupButton
+        beq @CheckSuperTrigger        
 
         sep #$20                
         .a8
-MoveDown:
+@MoveDown:
         sep #$20
         .a8
         lda BigHero + BigHeroStruct::Y_Pos
@@ -887,12 +888,40 @@ MoveDown:
         lda #1
         sta z:DP_TEMP_02               ; Ativa flag de movimento
 
-CheckPickupButton:
+
+@CheckSuperTrigger:
+        sep #$20                        ; ◄ GARANTE LEITURA DE 8 BITS PARA Super_Meter!
+        .a8
+        lda BigHero + BigHeroStruct::Super_Meter
+        cmp #HERO_SUPER_MAX
+        bcc @CheckPickupButton           ; Barra ainda não encheu (0..7)
+
+        rep #$20
+        .a16
+        lda JOYHELD1
+        and #(X_BUTTON | Y_BUTTON)
+        cmp #(X_BUTTON | Y_BUTTON)      ; Ambos X e Y pressionados simultaneamente?
+        bne @NoSuperCombo
+
+        lda JOYTRIGGER1
+        and #(X_BUTTON | Y_BUTTON)      ; Pelo menos um foi apertado neste frame?
+        beq @NoSuperCombo
+
+        sep #$20
+        .a8
+        jsr ExecuteSuperScreenDamage
+        jmp @PickupDone                 ; Pula pickup/ataque normal para não dropar arma!
+
+@NoSuperCombo:
+        sep #$20
+        .a8
+
+@CheckPickupButton:
         rep #$20                    
         .a16
         lda JOYTRIGGER1             
         and #X_BUTTON                  
-        beq CheckAttackButton             
+        beq @CheckAttackButton             
 
         sep #$20                    
         .a8
@@ -904,7 +933,7 @@ CheckPickupButton:
         ldx #0
 @PickupLoop:
         cpx #(WEAPON_POOL_COUNT * 2)
-        bcs CheckAttackButton
+        bcs @CheckAttackButton
 
         phx
         rep #$20
@@ -920,14 +949,14 @@ CheckPickupButton:
         ; Se o ID mudou (coletou ou dropou), encerra o frame imediatamente
         lda BigHero + BigHeroStruct::Current_Weapon_ID
         cmp z:DP_TEMP_01
-        bne CheckAttackButton
+        bne @CheckAttackButton
 
         inx
         inx
         bra @PickupLoop
 
 
-CheckAttackButton:                  
+@CheckAttackButton:                  
         rep #$20
         .a16
         lda JOYTRIGGER1             

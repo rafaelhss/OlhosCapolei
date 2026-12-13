@@ -1,7 +1,3 @@
-.p816
-.a8
-.i16
-
 ;----- Exports -----------------------------------------------------------------
 .export     InitMenuScreen
 .export     UpdateMenu
@@ -25,6 +21,7 @@
 .import     Collectibles_Count
 .import FrameCounter, Go_Sign_Timer, Go_Sign_Dirty
 .import Camera_Lock_X
+.import Super_Flash_Timer
 
 
 
@@ -60,7 +57,7 @@ Go_Quote_Line2:
 
 ; --- Constantes dos 9 Slots de Colecionáveis abaixo do Life do BOY ---
 HUD_COLL_START_X    = 16        ; Alinhado com a cabeça do BOY no HUD (X = 16)
-HUD_COLL_START_Y    = 34        ; Logo abaixo da barra de vida do BOY
+HUD_COLL_START_Y    = 42        ; Logo abaixo da barra de vida do BOY
 HUD_COLL_TILE_ID    = $86       ; Tile 86 (16x16)
 HUD_COLL_ATTR       = $30       ; Página 0, Paleta 0, Prioridade 3
 
@@ -143,6 +140,12 @@ Menu_Text_Stage2:
 ;   Requer: Tela em Forced Blank ($80 em INIDISP) ou V-Blank, .i16
 ; =============================================================================
 .proc ClearBG3Tilemap
+        php
+        sep #$20
+        rep #$10
+        .a8
+        .i16
+
         lda #$80
         sta VMAINC
         ldx #$5000
@@ -155,6 +158,8 @@ Menu_Text_Stage2:
         inx
         cpx #1024                       ; 32x32 tiles = 1024 entries
         bcc @Loop
+
+        plp
         rts
 .endproc
 
@@ -309,20 +314,13 @@ Menu_Text_Stage2:
         ; --- LIMPA O TILEMAP DO BG3 ($5000 a $53FF) ---
         jsr ClearBG3Tilemap
 
-
-        ldx #0
-@ClearBG3MenuLoop:
-        stz VMDATAL
-        stz VMDATAH
-        inx
-        cpx #1024                       ; 32x32 tiles = 1024 entries
-        bcc @ClearBG3MenuLoop
-
         ; Reseta flags de Game Over, Slow-Mo e HUD
         stz GameOver_Shown
         stz SlowMo_Counter
         stz HUD_Dirty_Flag
         stz Current_Stage
+        stz Super_Flash_Timer
+        stz BigHero + BigHeroStruct::Super_Meter
 
         stz Go_Sign_Timer
         stz Go_Sign_Dirty
@@ -333,7 +331,6 @@ Menu_Text_Stage2:
         sta Camera_Lock_X
         sep #$20
         .a8
-
 
         rep #$20
         .a16
@@ -355,14 +352,11 @@ Menu_Text_Stage2:
         stz BG3VOFS
 
         ; --- PALETA DO MENU (Cor 0 = Azul escuro, Cor 1 = Amarelo/Ouro) ---
-              ; 3. Configura a Paleta 1 do BG3 (2bpp = 4 cores por paleta)
-
         stz CGADD
         lda #$00                        ; Low byte do azul original do céu (ex: $6000)
         sta CGDATA
         lda #$60                        ; High byte do azul original do céu
         sta CGDATA
-  
 
         lda #5                          ; Índice 5 = Cor 1 da Paleta 1 (2bpp)
         sta CGADD
@@ -604,6 +598,41 @@ Menu_Text_Stage2:
         cpy #8
         bcc @HeroBarLoop
 
+
+        ; --- RODAPÉ: RÓTULO "SP" + BARRA DE SUPER DO HERÓI (Linha 26) ---
+        ldx #$5342                      ; Linha 26, Coluna 2
+        stx VMADDL
+
+        lda #$11                        ; 'S'
+        sta VMDATAL
+        lda #$24                        ; Paleta 1 da BG3
+        sta VMDATAH
+
+        lda #$03                        ; 'P'
+        sta VMDATAL
+        lda #$24
+        sta VMDATAH
+
+        ldx #$5345                      ; Linha 26, Coluna 5 (alinhado com barra BOY)
+        stx VMADDL
+
+        ldy #0
+@HeroSuperBarLoop:
+        tya
+        cmp BigHero + BigHeroStruct::Super_Meter
+        bcc @SuperFullBlock
+        lda #$02                        ; Tile $02 = Bloco Vazio
+        bra @WriteSuperBlock
+@SuperFullBlock:
+        lda #$01                        ; Tile $01 = Bloco Cheio
+@WriteSuperBlock:
+        sta VMDATAL
+        lda #$24                        ; Paleta 1 da BG3 (dourado/ciano para destacar do HP!)
+        sta VMDATAH
+
+        iny
+        cpy #HERO_SUPER_MAX
+        bcc @HeroSuperBarLoop
 
 
         ; =====================================================================
