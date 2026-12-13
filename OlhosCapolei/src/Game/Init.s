@@ -437,8 +437,8 @@ HUD_BG3_Tiles:
         stz BG2VOFS
 
 
-        ;LDA #1
-        ;STA Rave_Mode_Active
+        LDA #1
+        STA Rave_Mode_Active
 
         JSR InitAudio                   ; ◄ AQUI! Antes de ligar o NMITIMEN ($81)
 
