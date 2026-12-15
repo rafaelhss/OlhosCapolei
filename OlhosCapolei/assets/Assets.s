@@ -39,7 +39,7 @@ Britney_PAL:
 
 
 BritneySnes_CHR: .incbin "britney_snes.chr", 0, 4096   ; Carrega apenas os 4 KB usados (64x128)
-BritneySnes_PAL: .incbin "britney_snes.pal"
+BritneySnes_PAL: .incbin "britney_snesc.pal"
 
 
 .export Techno_Big_Tiles

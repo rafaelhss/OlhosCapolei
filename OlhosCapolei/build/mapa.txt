@@ -3,7 +3,7 @@ Modules list:
 Assets.s.o:
     CODE              Offs=000000  Size=00009F  Align=00001  Fill=0000
     RODATA            Offs=000000  Size=0000A0  Align=00001  Fill=0000
-    SPRITEDATA        Offs=000000  Size=0074AA  Align=00001  Fill=0000
+    SPRITEDATA        Offs=000000  Size=0071CA  Align=00001  Fill=0000
 AudioData.s.o:
     AUDIODATA         Offs=000000  Size=0057E9  Align=00001  Fill=0000
 InitSNES.s.o:
@@ -91,7 +91,7 @@ CODE                  008000  00C43F  004440  00001
 RODATA                00C440  00D92C  0014ED  00001
 HEADER                00FFC0  00FFDF  000020  00001
 VECTOR                00FFE4  00FFFF  00001C  00001
-SPRITEDATA            018000  01F4A9  0074AA  00001
+SPRITEDATA            018000  01F1C9  0071CA  00001
 AUDIODATA             038000  03D7E8  0057E9  00001
 
 
@@ -145,7 +145,7 @@ SpecialItem_Pool          00D7C6 RLA    SpriteData                018000 RLA
 Stage2_Sky_Color          00D71C RLA    Stage_Script_Ptr          000822 RLA    
 Stage_Scripts_Table       00D718 RLA    Super_Flash_Timer         000867 RLA    
 Super_Rave_Timer          000868 RLA    Swarm_Base_X              00067C RLA    
-Swarm_Prep_Timer          00067A RLA    Techno_Big_Tiles          01F32A RLA    
+Swarm_Prep_Timer          00067A RLA    Techno_Big_Tiles          01F04A RLA    
 Techno_Text_Drawn         00086A RLA    Test_BG_Palettes          00C440 RLA    
 Test_BG_Tiles             00C480 RLA    TriggerMiniCrabSwarm      00BD9D RLA    
 UpdateAllBullets          00934A RLA    UpdateAllCollisions       009BCD RLA    
@@ -248,7 +248,7 @@ UpdateAudio               00D912 RLA    SpriteData                018000 RLA
 VaderData                 01A000 RLA    ColorData                 01C000 RLA    
 Britney_CHR               01C022 RLA    Britney_PAL               01E022 RLA    
 BritneySnes_CHR           01E02A RLA    BritneySnes_PAL           01F02A RLA    
-Techno_Big_Tiles          01F32A RLA    SOUNDBANK_DATA            038000 RLA    
+Techno_Big_Tiles          01F04A RLA    SOUNDBANK_DATA            038000 RLA    
 SNESMOD_SPC               03C37E RLA    SNESMOD_SPC_END           03D7E9 RLA    
 
 
