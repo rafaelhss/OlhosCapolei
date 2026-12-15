@@ -52,6 +52,7 @@
 
 .import Rave_Mode_Active
 .import Super_Rave_Timer
+.import Techno_Text_Drawn
 
 
 .import Weapon_Data_Table
@@ -59,6 +60,7 @@
 .import ResetEnemyBullets
 .import Britney_CHR, Britney_PAL
 .import Camera_Lock_X, Go_Sign_Timer, Go_Sign_Dirty
+.import Techno_Big_Tiles
 
 
 
@@ -115,9 +117,6 @@ HUD_BG3_Tiles:
         ; Tile $17: Aspas '"'
         .byte $66,$00,$66,$00,$24,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 
-
-
-
 .segment "CODE"
 
 
@@ -161,6 +160,8 @@ HUD_BG3_Tiles:
         stz Rave_Mode_Active
         stz Super_Rave_Timer
         stz Super_Rave_Timer + 1
+
+        stz Techno_Text_Drawn
 
 
         rep #$20
@@ -532,9 +533,6 @@ HUD_BG3_Tiles:
         cpx #(24 * 16)                  ; 24 tiles 2bpp * 16 bytes = 192 bytes
         bcc @LoadHUDTilesLoop
 
-
-
-
          ; --- 2C. CARGA DOS 130 TILES 2BPP DO "GO GO GO!" + HOLOFOTES (VRAM $60A0 = Tile $14) ---
         ldx #0
 @LoadBritneyTilesLoop:
@@ -557,6 +555,45 @@ HUD_BG3_Tiles:
         inx
         cpx #8
         bcc @LoadBritneyPalLoop
+
+
+        ; --- 2E. CARGA DOS TILES 16x16 DE "TECHNO" (VRAM $64C0 = Tile $98) ---
+        lda #$80
+        sta VMAINC
+        ldx #$64C0                      ; $6000 + ($98 * 8 words) = $64C0
+        stx VMADDL
+
+        ldx #0
+@LoadTechnoTilesLoop:
+        lda f:Techno_Big_Tiles, x
+        sta VMDATAL
+        inx
+        lda f:Techno_Big_Tiles, x
+        sta VMDATAH
+        inx
+        cpx #(24 * 16)                  ; 6 letras * 4 tiles 8x8 * 16 bytes = 384 bytes
+        bcc @LoadTechnoTilesLoop
+
+        ; --- 2F. PALETA VERMELHA PARA "TECHNO" NA SUB-PALETA 1 DO BG3 (CGRAM $04) ---
+        lda #$04                        ; Sub-paleta 1 (cores $04, $05, $06, $07)
+        sta CGADD
+        ; Cor 0 ($04): Transparente
+        stz CGDATA
+        stz CGDATA
+        ; Cor 1 ($05): Vermelho Puro Intenso (RGB555: R=31, G=0, B=0 -> $001F)
+        lda #$1F
+        sta CGDATA
+        lda #$00
+        sta CGDATA
+        ; Cor 2 ($06): Contorno Preto Sólido ($0000)
+        stz CGDATA
+        stz CGDATA
+        ; Cor 3 ($07): Brilho Vermelho/Laranja ($00FF)
+        lda #$FF
+        sta CGDATA
+        lda #$00
+        sta CGDATA
+
 
 
         ; Limpa o Tilemap do BG3 ($5000 a $53FF) com Tile $00 (Transparente)

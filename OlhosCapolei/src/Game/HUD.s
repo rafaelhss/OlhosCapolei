@@ -5,6 +5,7 @@
 .export     DrawHUDPortraits
 .export     ClearBG3Tilemap
 .export     DrawHUDCollectibles
+.export UpdateTechnoText
 
 
 ;----- Imports -----------------------------------------------------------------
@@ -22,6 +23,9 @@
 .import FrameCounter, Go_Sign_Timer, Go_Sign_Dirty
 .import Camera_Lock_X
 .import Super_Flash_Timer
+.import Rave_Mode_Active
+.import Techno_Text_Drawn
+
 
 
 
@@ -82,6 +86,18 @@ Menu_Text_Stage1:
         .byte $10, $08, $11, $04, $00, $12      ; "FASE 1"
 Menu_Text_Stage2:
         .byte $10, $08, $11, $04, $00, $13      ; "FASE 2"
+
+
+; --- TEXTO "TECHNO" 16x16 (12x2 TILES) NO CENTRO DA TELA ---
+TECHNO_ROW1_ADDR = $51AA        ; Linha 13, Coluna 10 (centralizado: (32-12)/2 = 10)
+TECHNO_ROW2_ADDR = $51CA        ; Linha 14, Coluna 10
+
+Techno_Top_Tiles:
+        .byte $98, $99, $9C, $9D, $A0, $A1, $A4, $A5, $A8, $A9, $AC, $AD
+Techno_Bot_Tiles:
+        .byte $9A, $9B, $9E, $9F, $A2, $A3, $A6, $A7, $AA, $AB, $AE, $AF
+
+
 
 
 .segment "CODE"
@@ -1018,6 +1034,102 @@ Menu_Text_Stage2:
         bcc @ClearQuote2Loop
 
 @Exit:
+        plp
+        rts
+.endproc
+
+
+
+; =============================================================================
+;   UpdateTechnoText
+;   Escreve "TECHNO" no centro do BG3 enquanto Rave_Mode_Active = 1
+;   e apaga automaticamente quando Rave_Mode_Active = 0
+; =============================================================================
+.proc UpdateTechnoText
+        php
+        sep #$20
+        rep #$10
+        .a8
+        .i16
+
+        lda Game_State
+        cmp #GAME_STATE_PLAYING
+        beq @Continue
+        jmp @Done
+@Continue:
+        lda Rave_Mode_Active
+        beq @CheckClear
+
+        ; Rave ativa: se ainda não desenhou, escreve "TECHNO" 16x16 em vermelho
+        lda Techno_Text_Drawn
+        bne @Done
+
+        lda #1
+        sta Techno_Text_Drawn
+
+        lda #$80
+        sta VMAINC
+
+        ; --- Linha Superior (12 tiles) ---
+        ldx #TECHNO_ROW1_ADDR
+        stx VMADDL
+        ldy #0
+@WriteTopLoop:
+        lda a:Techno_Top_Tiles, y
+        sta VMDATAL
+        lda #$24                        ; Sub-paleta 1 do BG3 (Vermelho com contorno preto!)
+        sta VMDATAH
+        iny
+        cpy #12
+        bcc @WriteTopLoop
+
+        ; --- Linha Inferior (12 tiles) ---
+        ldx #TECHNO_ROW2_ADDR
+        stx VMADDL
+        ldy #0
+@WriteBotLoop:
+        lda a:Techno_Bot_Tiles, y
+        sta VMDATAL
+        lda #$24                        ; Sub-paleta 1 do BG3 (Vermelho com contorno preto!)
+        sta VMDATAH
+        iny
+        cpy #12
+        bcc @WriteBotLoop
+        bra @Done
+
+@CheckClear:
+        ; Rave desligou: apaga as 2 linhas de 12 tiles
+        lda Techno_Text_Drawn
+        beq @Done
+
+        stz Techno_Text_Drawn
+
+        lda #$80
+        sta VMAINC
+
+        ldx #TECHNO_ROW1_ADDR
+        stx VMADDL
+        ldy #0
+@ClearTopLoop:
+        stz VMDATAL
+        lda #$20
+        sta VMDATAH
+        iny
+        cpy #12
+        bcc @ClearTopLoop
+
+        ldx #TECHNO_ROW2_ADDR
+        stx VMADDL
+        ldy #0
+@ClearBotLoop:
+        stz VMDATAL
+        lda #$20
+        sta VMDATAH
+        iny
+        cpy #12
+        bcc @ClearBotLoop
+
+@Done:
         plp
         rts
 .endproc

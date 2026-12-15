@@ -43,6 +43,7 @@
 .import UpdateGoSignAnim
 .import UpdateRaveColorMath
 .import ExecuteSuperScreenDamage
+.import UpdateTechnoText
 
 
 
@@ -426,9 +427,11 @@ _ResetAlign:
         sta BG2VOFS
         stz BG2VOFS
 
-        ; 5. Atualizações de VRAM (HUD e placa GO GO GO) no início do V-Blank
+
+        ; 5. Atualizações de VRAM (HUD, placa GO GO GO e texto TECHNO)
         JSR UpdateBG3HUD
         JSR UpdateGoSignAnim
+        JSR UpdateTechnoText
 
         ; 6. Configura HDMA e Color Math para o frame que vai começar
         jsr ApplyEffectsHDMA
@@ -564,3 +567,7 @@ Super_Flash_Timer: .res 1       ; Timer de clarão/efeito visual na tela ao ativ
 
 Super_Rave_Timer: .res 2        ; 300 frames = 5 segundos de Rave antes do impacto
 .export Super_Rave_Timer
+
+
+Techno_Text_Drawn: .res 1       ; 1 = Palavra "TECHNO" está desenhada no BG3
+.export Techno_Text_Drawn

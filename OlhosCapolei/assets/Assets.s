@@ -28,8 +28,52 @@ SpriteData: .incbin "SpritesBig11.vra"
 VaderData: .incbin "VaderSprites9.vra"
 ColorData:  .incbin "SpritesBig8c.pal"
 BackgroundData: .INCBIN "Background.pal"
-Britney_CHR:    .INCBIN "britney.chr"
-Britney_PAL:    .incbin "britneyc.pal"
+Britney_CHR:    .INCBIN "britney3.chr"
+Britney_PAL:
+    .word $0000     ; Índice 0: Transparente
+    .word $473F     ; Índice 1: RGB(24, 16, 16) - Calça e contornos
+    .word $36A4     ; Índice 2: RGB(32, 168, 104) - Top verde
+    .word $1063     ; Índice 3: RGB(248, 200, 136) - Pele e cabelo loiro
+
+.export Techno_Big_Tiles
+
+; Na seção .segment "SPRITEDATA" (logo após Britney_PAL):
+Techno_Big_Tiles:
+        ; --- 'T' ($98, $99, $9A, $9B) ---
+        .byte $00,$FF, $7F,$80, $7F,$80, $7F,$80, $03,$FC, $03,$04, $03,$04, $03,$04
+        .byte $00,$FF, $FE,$01, $FE,$01, $FE,$01, $C0,$3F, $C0,$20, $C0,$20, $C0,$20
+        .byte $03,$04, $03,$04, $03,$04, $03,$04, $03,$04, $03,$04, $00,$07, $00,$00
+        .byte $C0,$20, $C0,$20, $C0,$20, $C0,$20, $C0,$20, $C0,$20, $00,$E0, $00,$00
+
+        ; --- 'E' ($9C, $9D, $9E, $9F) ---
+        .byte $00,$FF, $7F,$80, $7F,$80, $7F,$80, $78,$87, $78,$80, $7F,$80, $7F,$80
+        .byte $00,$FF, $FE,$01, $FE,$01, $FE,$01, $00,$FF, $00,$00, $F8,$07, $F8,$07
+        .byte $78,$87, $78,$80, $78,$80, $7F,$80, $7F,$80, $7F,$80, $00,$FF, $00,$00
+        .byte $00,$FF, $00,$00, $00,$00, $FE,$01, $FE,$01, $FE,$01, $00,$FF, $00,$00
+
+        ; --- 'C' ($A0, $A1, $A2, $A3) ---
+        .byte $00,$3F, $1F,$E0, $3F,$C0, $7F,$80, $78,$87, $78,$80, $78,$80, $78,$80
+        .byte $00,$FC, $F8,$07, $FC,$03, $FE,$01, $1E,$E1, $00,$1F, $00,$00, $00,$00
+        .byte $78,$80, $78,$80, $78,$80, $78,$87, $7F,$80, $3F,$C0, $1F,$E0, $00,$3F
+        .byte $00,$00, $00,$00, $00,$1F, $1E,$E1, $FE,$01, $FC,$03, $F8,$07, $00,$FC
+
+        ; --- 'H' ($A4, $A5, $A6, $A7) ---
+        .byte $00,$7C, $3C,$42, $3C,$42, $3C,$42, $3C,$42, $3C,$42, $3F,$40, $3F,$40
+        .byte $00,$3E, $3C,$42, $3C,$42, $3C,$42, $3C,$42, $3C,$42, $FC,$02, $FC,$02
+        .byte $3F,$40, $3C,$43, $3C,$42, $3C,$42, $3C,$42, $3C,$42, $00,$7C, $00,$00
+        .byte $FC,$02, $3C,$C2, $3C,$42, $3C,$42, $3C,$42, $3C,$42, $00,$3E, $00,$00
+
+        ; --- 'N' ($A8, $A9, $AA, $AB) ---
+        .byte $00,$7E, $3E,$41, $3F,$40, $3F,$40, $3D,$42, $3C,$43, $3C,$42, $3C,$42
+        .byte $00,$3E, $3C,$42, $3C,$42, $3C,$42, $3C,$C2, $BC,$42, $FC,$02, $FC,$02
+        .byte $3C,$42, $3C,$42, $3C,$42, $3C,$42, $3C,$42, $3C,$42, $00,$7C, $00,$00
+        .byte $FC,$02, $7C,$82, $3C,$C2, $3C,$42, $3C,$42, $3C,$42, $00,$3E, $00,$00
+
+        ; --- 'O' ($AC, $AD, $AE, $AF) ---
+        .byte $00,$3F, $1F,$E0, $3F,$C0, $7F,$80, $78,$87, $78,$80, $78,$80, $78,$80
+        .byte $00,$FC, $F8,$07, $FC,$03, $FE,$01, $1E,$E1, $1E,$E1, $1E,$E1, $1E,$E1
+        .byte $78,$80, $78,$80, $78,$80, $78,$87, $7F,$80, $3F,$C0, $1F,$E0, $00,$3F
+        .byte $1E,$E1, $1E,$E1, $1E,$E1, $1E,$E1, $FE,$01, $FC,$03, $F8,$07, $00,$FC
 
 
 
