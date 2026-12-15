@@ -147,6 +147,15 @@ HUD_BG3_Tiles:
         .byte $18,$00,$18,$00,$18,$00,$18,$00,$18,$00,$00,$00,$18,$00,$00,$00
         ; Tile $17: Aspas '"'
         .byte $66,$00,$66,$00,$24,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+        ; Tile $18: Letra 'L'
+        .byte $60,$00,$60,$00,$60,$00,$60,$00,$60,$00,$60,$00,$7E,$00,$00,$00
+        ; Tile $19: Letra 'T'
+        .byte $7E,$00,$18,$00,$18,$00,$18,$00,$18,$00,$18,$00,$18,$00,$00,$00
+        ; Tile $1A: Letra 'N'
+        .byte $66,$00,$76,$00,$7E,$00,$6E,$00,$66,$00,$66,$00,$66,$00,$00,$00
+        ; Tile $1B: Letra 'P'
+        .byte $7C,$00,$66,$00,$66,$00,$7C,$00,$60,$00,$60,$00,$60,$00,$00,$00
+
 
 .segment "CODE"
 
@@ -564,7 +573,7 @@ HUD_BG3_Tiles:
         lda f:HUD_BG3_Tiles, x
         sta VMDATAH
         inx
-        cpx #(24 * 16)                  ; 24 tiles 2bpp * 16 bytes = 192 bytes
+        cpx #(28 * 16)                  
         bcc @LoadHUDTilesLoop
 
          ; --- 2C. CARGA DOS 130 TILES 2BPP DO "GO GO GO!" + HOLOFOTES (VRAM $60A0 = Tile $14) ---
@@ -594,7 +603,7 @@ HUD_BG3_Tiles:
         ; --- 2E. CARGA DOS TILES 16x16 DE "TECHNO" (VRAM $64C0 = Tile $98) ---
         lda #$80
         sta VMAINC
-        ldx #$64C0                      ; $6000 + ($98 * 8 words) = $64C0
+        LDX #$6700                      ; $6000 + ($E0 * 8 words) = $6700
         stx VMADDL
 
         ldx #0

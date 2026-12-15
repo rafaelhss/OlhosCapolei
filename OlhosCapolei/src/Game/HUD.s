@@ -26,6 +26,7 @@
 .import Rave_Mode_Active
 .import Techno_Text_Drawn
 
+.import Go_Quote_Mode
 
 
 
@@ -40,7 +41,10 @@
 GO_BG3_COL      = 23            ; Posição X (0..24) -> 23 * 8 = 184px (canto direito)
 GO_BG3_ROW      = 5             ; Posição Y (0..20) -> 5 * 8  = 40px (levemente superior)
 GO_ANIM_MASK    = $08           ; Velocidade da animação ($08 = troca a cada 8 frames; $10 = 16 frames)
-GO_TILE_BASE    = $18           ; Tile inicial do britney.chr na VRAM ($60C0)
+;GO_TILE_BASE    = $18           ; Tile inicial do britney.chr na VRAM ($60C0)
+GO_TILE_BASE    = $1C           ; Deslocado +4 tiles por causa de L, T, N, P ($18..$1B)
+
+
 GO_BG3_ATTR     = $28           ; Prioridade 1 + Sub-paleta 2 do BG3
 
 GO_TEXT_ROW1    = GO_BG3_ROW + 8        ; Linha imediatamente abaixo da Britney
@@ -89,14 +93,25 @@ Menu_Text_Stage2:
 
 
 ; --- TEXTO "TECHNO" 16x16 (12x2 TILES) NO CENTRO DA TELA ---
-TECHNO_ROW1_ADDR = $51AA        ; Linha 13, Coluna 10 (centralizado: (32-12)/2 = 10)
-TECHNO_ROW2_ADDR = $51CA        ; Linha 14, Coluna 10
+TECHNO_ROW1_ADDR = $51EA        ; Linha 15, Coluna 10 ($5000 + 15*32 + 10)
+TECHNO_ROW2_ADDR = $520A        ; Linha 16, Coluna 10 ($5000 + 16*32 + 10)
+
 
 Techno_Top_Tiles:
-        .byte $98, $99, $9C, $9D, $A0, $A1, $A4, $A5, $A8, $A9, $AC, $AD
+        .byte $E0, $E1, $E4, $E5, $E8, $E9, $EC, $ED, $F0, $F1, $F4, $F5
 Techno_Bot_Tiles:
-        .byte $9A, $9B, $9E, $9F, $A2, $A3, $A6, $A7, $AA, $AB, $AE, $AF
+        .byte $E2, $E3, $E6, $E7, $EA, $EB, $EE, $EF, $F2, $F3, $F6, $F7
 
+
+; Linha 1B: '"LET'S HAVE A ' (13 tiles)
+; Tiles: '"'=$17, 'L'=$18, 'E'=$04, 'T'=$19, '''=$17, 'S'=$11, ' '=$00, 'H'=$03, 'A'=$08, 'V'=$0A, 'E'=$04, ' '=$00, 'A'=$08
+Techno_Quote_Line1:
+        .byte $17, $18, $04, $19, $17, $11, $00, $03, $08, $0A, $04, $00, $08
+
+; Linha 2B: 'TECHNO PARTY!"' (13 tiles - começa na coluna GO_BG3_COL - 4 para caber certinho!)
+; Tiles: 'T'=$19, 'E'=$04, 'C'=$07, 'H'=$03, 'N'=$1A, 'O'=$06, ' '=$00, 'P'=$1B, 'A'=$08, 'R'=$05, 'T'=$19, 'Y'=$0C, '!'=$16
+Techno_Quote_Line2:
+        .byte $19, $04, $07, $03, $1A, $06, $00, $1B, $08, $05, $19, $0C, $16
 
 
 
@@ -984,25 +999,29 @@ Techno_Bot_Tiles:
         bcc @RowLoop
 
         ; =====================================================================
-        ; DESENHA OU APAGA AS 2 LINHAS DE TEXTO: '"GIMME, GIMME' / 'MORE!"'
+        ; DESENHA OU APAGA AS 2 LINHAS DE TEXTO (GIMME MORE ou TECHNO PARTY)
         ; =====================================================================
         lda z:DP_TEMP_00                ; Se $00, está apagando o aviso
-        beq @ClearQuoteText
+        bne @CheckWhichQuote
+        jmp @ClearQuoteText
 
-        ; --- Escreve Linha 1 ('"GIMME, GIMME') ---
+@CheckWhichQuote:
+        lda Go_Quote_Mode
+        bne @DrawTechnoPartyQuote
+
+        ; --- MODO 0: '"GIMME, GIMME' / 'MORE!"' ---
         ldx #($5000 + (GO_TEXT_ROW1 * 32) + GO_TEXT_COL1)
         stx VMADDL
         ldy #0
 @WriteQuote1Loop:
         lda a:Go_Quote_Line1, y
         sta VMDATAL
-        lda #$20                        ; Paleta 0 do BG3 (mesma cor do texto do HUD)
+        lda #$20
         sta VMDATAH
         iny
         cpy #13
         bcc @WriteQuote1Loop
 
-        ; --- Escreve Linha 2 ('MORE!"') ---
         ldx #($5000 + (GO_TEXT_ROW2 * 32) + GO_TEXT_COL2)
         stx VMADDL
         ldy #0
@@ -1014,6 +1033,33 @@ Techno_Bot_Tiles:
         iny
         cpy #6
         bcc @WriteQuote2Loop
+        bra @Exit
+
+@DrawTechnoPartyQuote:
+        ; --- MODO 1: '"LET'S HAVE A ' / 'TECHNO PARTY!' ---
+        ldx #($5000 + (GO_TEXT_ROW1 * 32) + GO_TEXT_COL1)
+        stx VMADDL
+        ldy #0
+@WriteTechno1Loop:
+        lda a:Techno_Quote_Line1, y
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+        iny
+        cpy #13
+        bcc @WriteTechno1Loop
+
+        ldx #($5000 + (GO_TEXT_ROW2 * 32) + GO_TEXT_COL1)
+        stx VMADDL
+        ldy #0
+@WriteTechno2Loop:
+        lda a:Techno_Quote_Line2, y
+        sta VMDATAL
+        lda #$20
+        sta VMDATAH
+        iny
+        cpy #13
+        bcc @WriteTechno2Loop
         bra @Exit
 
 @ClearQuoteText:
@@ -1029,8 +1075,8 @@ Techno_Bot_Tiles:
         cpy #13
         bcc @ClearQuote1Loop
 
-        ; --- Apaga Linha 2 (6 tiles) ---
-        ldx #($5000 + (GO_TEXT_ROW2 * 32) + GO_TEXT_COL2)
+        ; --- Apaga Linha 2 (13 tiles a partir de GO_TEXT_COL1 cobre ambos os modos!) ---
+        ldx #($5000 + (GO_TEXT_ROW2 * 32) + GO_TEXT_COL1)
         stx VMADDL
         ldy #0
 @ClearQuote2Loop:
@@ -1038,8 +1084,9 @@ Techno_Bot_Tiles:
         lda #$20
         sta VMDATAH
         iny
-        cpy #6
+        cpy #13
         bcc @ClearQuote2Loop
+
 
 @Exit:
         plp

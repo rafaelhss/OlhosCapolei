@@ -222,8 +222,36 @@ _ResetAlign:
 
 
         ; ---------------------------------------------------------
-        ; 2.5 CONTROLE DE RAVE DO SUPER (5 SEGUNDOS = 300 FRAMES)
+        ; 2.5 CONTROLE DA CENA DO SUPER (INTRO -> RAVE -> IMPACTO)
         ; ---------------------------------------------------------
+        ; Fase A: Intro com Britney 64x64 + "LET'S HAVE A TECHNO PARTY!"
+        lda Super_Intro_Timer
+        beq @CheckRavePhase
+
+        dec Super_Intro_Timer
+        beq @StartRavePhase             ; Terminou a intro -> inicia os 5s de Rave!
+
+        jsr ForceAllEnemiesResting      ; Mantém inimigos em resting durante o aviso
+        bra @DoneSuperRaveCheck
+
+@StartRavePhase:
+        stz Go_Quote_Mode               ; Reseta modo da frase para o GO! normal
+        lda #1
+        sta Rave_Mode_Active
+        stz Rave_Timer
+        stz Rave_Color_Idx
+
+        rep #$20
+        .a16
+        lda #180                        ; 300 frames = 5 segundos de Rave
+        sta Super_Rave_Timer
+        sep #$20
+        .a8
+        jsr ForceAllEnemiesResting
+        bra @DoneSuperRaveCheck
+
+        ; Fase B: Rave (5 segundos)
+@CheckRavePhase:
         rep #$20
         .a16
         lda Super_Rave_Timer
@@ -233,7 +261,6 @@ _ResetAlign:
         sta Super_Rave_Timer
         beq @TriggerSuperImpact         ; Chegou a 0 -> dispara terremoto e dano!
 
-        ; Enquanto a Rave rola, força todos os inimigos vivos para STATE_RESTING
         sep #$20
         .a8
         jsr ForceAllEnemiesResting
@@ -248,7 +275,6 @@ _ResetAlign:
 @DoneSuperRaveCheck:
         sep #$20
         .a8
-
         ; ---------------------------------------------------------
         ; 3. IA E MOVIMENTAÇÃO DOS INIMIGOS (ESTILO TMNT)
         ; ---------------------------------------------------------
@@ -586,3 +612,7 @@ Britney_VRAM_Loaded: .res 1     ; 0 = Vader na VRAM $1000 | 1 = Britney 64x128 n
 .export Britney_VRAM_Loaded
 
 
+Super_Intro_Timer: .res 1       ; 150 frames (2.5s) de aviso "LET'S HAVE A TECHNO PARTY!"
+.export Super_Intro_Timer
+Go_Quote_Mode:     .res 1       ; 0 = "GIMME, GIMME MORE!" | 1 = "LET'S HAVE A TECHNO PARTY!"
+.export Go_Quote_Mode

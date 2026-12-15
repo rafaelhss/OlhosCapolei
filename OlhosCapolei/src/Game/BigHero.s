@@ -25,10 +25,9 @@
 .import Camera_Lock_X
 
 .import Rave_Mode_Active
-.import Super_Rave_Timer
-.import ExecuteSuperScreenDamage ;TODO Remover
-.import Rave_Mode_Active
-.import Rave_Timer, Rave_Color_Idx
+.import Super_Intro_Timer
+.import Go_Quote_Mode
+.import Go_Sign_Timer
 .import HUD_Dirty_Flag
 
 
@@ -923,22 +922,17 @@ SkipHeroDraw:
 
         sep #$20
         .a8
-        ; Consome a barra imediatamente e inicia os 5 segundos (300 frames) de Rave!
+        ; Consome a barra imediatamente e inicia a Intro ("LET'S HAVE A TECHNO PARTY!")
         stz BigHero + BigHeroStruct::Super_Meter
         lda #1
         sta HUD_Dirty_Flag
-        sta Rave_Mode_Active
-        stz Rave_Timer
-        stz Rave_Color_Idx
-
-        rep #$20
-        .a16
-        lda #300                        ; 300 frames = 5 segundos (60fps)
-        sta Super_Rave_Timer
-        sep #$20
-        .a8
+        sta Go_Quote_Mode               ; Modo 1 = "LET'S HAVE A TECHNO PARTY!"
+        lda #150                        ; 150 frames = 2.5s de aviso antes da Rave
+        sta Super_Intro_Timer
+        sta Go_Sign_Timer
 
         jmp @PickupDone                 ; Pula pickup/ataque normal para não dropar arma!
+
 
 
 @NoSuperCombo:
