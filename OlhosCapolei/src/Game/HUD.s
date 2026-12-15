@@ -42,7 +42,49 @@ GO_BG3_COL      = 23            ; Posição X (0..24) -> 23 * 8 = 184px (canto d
 GO_BG3_ROW      = 5             ; Posição Y (0..20) -> 5 * 8  = 40px (levemente superior)
 GO_ANIM_MASK    = $08           ; Velocidade da animação ($08 = troca a cada 8 frames; $10 = 16 frames)
 ;GO_TILE_BASE    = $18           ; Tile inicial do britney.chr na VRAM ($60C0)
-GO_TILE_BASE    = $1C           ; Deslocado +4 tiles por causa de L, T, N, P ($18..$1B)
+;GO_TILE_BASE    = $1C           ; Deslocado +4 tiles por causa de L, T, N, P ($18..$1B)
+GO_TILE_BASE    = $20           ; Britney 64x64 começa no tile $30
+
+; =============================================================================
+;   MAPEAMENTO DE TILES DO HUDBG3.CHR
+; =============================================================================
+CHR_SPACE     = $00
+CHR_A         = $01
+CHR_B         = $02
+CHR_C         = $03
+CHR_D         = $04
+CHR_E         = $05
+CHR_F         = $06
+CHR_G         = $07
+CHR_H         = $08
+CHR_I         = $09
+CHR_J         = $0A
+CHR_K         = $0B
+CHR_L         = $0C
+CHR_M         = $0D
+CHR_N         = $0E
+CHR_O         = $0F
+CHR_P         = $10
+CHR_Q         = $11
+CHR_R         = $12
+CHR_S         = $13
+CHR_T         = $14
+CHR_U         = $15
+CHR_V         = $16
+CHR_W         = $17
+CHR_X         = $18
+CHR_Y         = $19
+CHR_Z         = $1A
+CHR_EXCL      = $1B             ; '!'
+CHR_QUEST     = $1C             ; '?'
+CHR_1         = $1D             ; '1'
+CHR_2         = $1E             ; '2'
+CHR_COMMA     = $1F             ; ','
+CHR_QUOTE     = $2B             ; '"'
+
+TILE_BAR_EMPTY  = $28           ; Barra vazia
+TILE_BAR_FULL   = $29           ; Barra cheia
+TILE_SOLID_BLK  = $2A           ; Bloco sólido (faixa Game Over)
 
 
 GO_BG3_ATTR     = $28           ; Prioridade 1 + Sub-paleta 2 do BG3
@@ -53,14 +95,14 @@ GO_TEXT_ROW2    = GO_BG3_ROW + 9        ; Segunda linha do texto
 GO_TEXT_COL2    = GO_BG3_COL + 1        ; 6 caracteres
 
 ; Linha 1: '"GIMME, GIMME' (13 tiles)
-; Tiles: '"'=$17, 'G'=$0D, 'I'=$14, 'M'=$0E, 'E'=$04, ','=$15, ' '=$00
 Go_Quote_Line1:
-        .byte $17, $0D, $14, $0E, $0E, $04, $15, $00, $0D, $14, $0E, $0E, $04
+        .byte CHR_QUOTE, CHR_G, CHR_I, CHR_M, CHR_M, CHR_E, CHR_COMMA, CHR_SPACE
+        .byte CHR_G, CHR_I, CHR_M, CHR_M, CHR_E
 
 ; Linha 2: 'MORE!"' (6 tiles)
-; Tiles: 'M'=$0E, 'O'=$06, 'R'=$05, 'E'=$04, '!'=$16, '"'=$17
 Go_Quote_Line2:
-        .byte $0E, $06, $05, $04, $16, $17
+        .byte CHR_M, CHR_O, CHR_R, CHR_E, CHR_EXCL, CHR_QUOTE
+
 
 
 ; --- Constantes dos 9 Slots de Colecionáveis abaixo do Life do BOY ---
@@ -69,13 +111,13 @@ HUD_COLL_START_Y    = 42        ; Logo abaixo da barra de vida do BOY
 HUD_COLL_TILE_ID    = $86       ; Tile 86 (16x16)
 HUD_COLL_ATTR       = $30       ; Página 0, Paleta 0, Prioridade 3
 
-; Tabela de nomes dos inimigos no BG3 (5 tiles cada, $00 = espaço transparente)
-; Tiles: A=$08, B=$09, D=$0B, E=$04, G=$07, N=$06, P=$03, R=$05, V=$0A
+; Tabela de nomes dos inimigos no BG3 (5 tiles cada)
 Enemy_HUD_Names:
-        .byte $0A, $08, $0B, $04, $05   ; 0: ENEMY_TYPE_VADER  ("VADER")
-        .byte $05, $08, $03, $08, $00   ; 1: ENEMY_TYPE_RAPA   ("RAPA ")
-        .byte $0B, $04, $06, $07, $00   ; 2: ENEMY_TYPE_DENGUE ("DENG ")
-        .byte $03, $04, $06, $06, $0C   ; 3: ENEMY_TYPE_PENNY  ("PENNY")
+        .byte CHR_V, CHR_A, CHR_D, CHR_E, CHR_R         ; 0: "VADER"
+        .byte CHR_R, CHR_A, CHR_P, CHR_A, CHR_SPACE     ; 1: "RAPA "
+        .byte CHR_D, CHR_E, CHR_N, CHR_G, CHR_SPACE     ; 2: "DENG "
+        .byte CHR_P, CHR_E, CHR_N, CHR_N, CHR_Y         ; 3: "PENNY"
+
 
 ; Tabela de tiles da cabeça dos inimigos na OAM (2 tiles 16x16 por tipo)
 Enemy_HUD_Portraits:
@@ -87,9 +129,14 @@ Enemy_HUD_Portraits:
 
 ; Strings do Menu ("FASE 1" e "FASE 2", 6 tiles cada)
 Menu_Text_Stage1:
-        .byte $10, $08, $11, $04, $00, $12      ; "FASE 1"
+        .byte CHR_F, CHR_A, CHR_S, CHR_E, CHR_SPACE, CHR_1
 Menu_Text_Stage2:
-        .byte $10, $08, $11, $04, $00, $13      ; "FASE 2"
+        .byte CHR_F, CHR_A, CHR_S, CHR_E, CHR_SPACE, CHR_2
+
+
+Super_Party_Text:
+        .byte CHR_T, CHR_E, CHR_C, CHR_H, CHR_N, CHR_O, CHR_SPACE
+        .byte CHR_P, CHR_A, CHR_R, CHR_T, CHR_Y
 
 
 ; --- TEXTO "TECHNO" 16x16 (12x2 TILES) NO CENTRO DA TELA ---
@@ -103,16 +150,15 @@ Techno_Bot_Tiles:
         .byte $E2, $E3, $E6, $E7, $EA, $EB, $EE, $EF, $F2, $F3, $F6, $F7
 
 
-; Linha 1B: '"LET'S HAVE A ' (13 tiles)
-; Tiles: '"'=$17, 'L'=$18, 'E'=$04, 'T'=$19, '''=$17, 'S'=$11, ' '=$00, 'H'=$03, 'A'=$08, 'V'=$0A, 'E'=$04, ' '=$00, 'A'=$08
+; Linha 1B: '"LET"S HAVE A ' (13 tiles)
 Techno_Quote_Line1:
-        .byte $17, $18, $04, $19, $17, $11, $00, $03, $08, $0A, $04, $00, $08
+        .byte CHR_QUOTE, CHR_L, CHR_E, CHR_T, CHR_QUOTE, CHR_S, CHR_SPACE
+        .byte CHR_H, CHR_A, CHR_V, CHR_E, CHR_SPACE, CHR_A
 
-; Linha 2B: 'TECHNO PARTY!"' (13 tiles - começa na coluna GO_BG3_COL - 4 para caber certinho!)
-; Tiles: 'T'=$19, 'E'=$04, 'C'=$07, 'H'=$03, 'N'=$1A, 'O'=$06, ' '=$00, 'P'=$1B, 'A'=$08, 'R'=$05, 'T'=$19, 'Y'=$0C, '!'=$16
+; Linha 2B: 'TECHNO PARTY!' (13 tiles)
 Techno_Quote_Line2:
-        .byte $19, $04, $07, $03, $1A, $06, $00, $1B, $08, $05, $19, $0C, $16
-
+        .byte CHR_T, CHR_E, CHR_C, CHR_H, CHR_N, CHR_O, CHR_SPACE
+        .byte CHR_P, CHR_A, CHR_R, CHR_T, CHR_Y, CHR_EXCL
 
 
 .segment "CODE"
@@ -425,7 +471,7 @@ Techno_Quote_Line2:
 @WriteStage1Loop:
         lda a:Menu_Text_Stage1, y
         sta VMDATAL
-        lda #$20
+        lda #$2C
         sta VMDATAH
         iny
         cpy #6
@@ -438,7 +484,7 @@ Techno_Quote_Line2:
 @WriteStage2Loop:
         lda a:Menu_Text_Stage2, y
         sta VMDATAL
-        lda #$20
+        lda #$2C
         sta VMDATAH
         iny
         cpy #6
@@ -597,24 +643,26 @@ Techno_Quote_Line2:
         ldx #$5045                      ; Linha 2, Coluna 5 do Tilemap BG3
         stx VMADDL
 
-        lda #$09                        ; 'B'
+        LDA #CHR_B                      ; Troque $09 por CHR_B
         sta VMDATAL
-        lda #$20
+        lda #$2C
         sta VMDATAH
 
-        lda #$06                        ; 'O'
+        lda #CHR_O                      ; Troque $06 por CHR_O
         sta VMDATAL
-        lda #$20
+        lda #$2C
         sta VMDATAH
 
-        lda #$0C                        ; 'Y'
+        lda #CHR_Y                      ; Troque $0C por CHR_Y
         sta VMDATAL
-        lda #$20
+        lda #$2C
         sta VMDATAH
 
-        stz VMDATAL                     ; ' '
-        lda #$20
+        lda #CHR_SPACE                  ; Space ($00)
+        sta VMDATAL
+        lda #$2C
         sta VMDATAH
+
 
         ldx #$5065                      ; Linha 3, Coluna 5 do Tilemap BG3
         stx VMADDL
@@ -624,13 +672,13 @@ Techno_Quote_Line2:
         tya
         cmp BigHero + BigHeroStruct::HP
         bcc @HeroFullBlock
-        lda #$02                        ; Tile $02 = Bloco Vazio
+        lda #TILE_BAR_EMPTY                       ; Tile $02 = Bloco Vazio
         bra @WriteHeroBlock
 @HeroFullBlock:
-        lda #$01                        ; Tile $01 = Bloco Cheio
+        lda #TILE_BAR_FULL                        ; Tile $01 = Bloco Cheio
 @WriteHeroBlock:
         sta VMDATAL
-        lda #$20
+        lda #$2C
         sta VMDATAH
 
         iny
@@ -638,40 +686,43 @@ Techno_Quote_Line2:
         bcc @HeroBarLoop
 
 
-        ; --- RODAPÉ: RÓTULO "SP" + BARRA DE SUPER DO HERÓI (Linha 26) ---
+          ; --- RODAPÉ: MEDIDOR "TECHNO PARTY" (11 letras + 1 espaço, Linha 26) ---
         ldx #$5342                      ; Linha 26, Coluna 2
         stx VMADDL
 
-        lda #$11                        ; 'S'
+        ldy #0                          ; Índice na string (0..11)
+        stz z:DP_TEMP_00                ; Conta apenas as letras reais (0..10)
+@HeroSuperPartyLoop:
+        lda a:Super_Party_Text, y
         sta VMDATAL
-        lda #$24                        ; Paleta 1 da BG3
-        sta VMDATAH
+        beq @WriteSuperSpace            ; Se for CHR_SPACE ($00), não consome carga!
 
-        lda #$03                        ; 'P'
-        sta VMDATAL
-        lda #$24
-        sta VMDATAH
-
-        ldx #$5345                      ; Linha 26, Coluna 5 (alinhado com barra BOY)
-        stx VMADDL
-
-        ldy #0
-@HeroSuperBarLoop:
-        tya
+        lda z:DP_TEMP_00
         cmp BigHero + BigHeroStruct::Super_Meter
-        bcc @SuperFullBlock
-        lda #$02                        ; Tile $02 = Bloco Vazio
-        bra @WriteSuperBlock
-@SuperFullBlock:
-        lda #$01                        ; Tile $01 = Bloco Cheio
-@WriteSuperBlock:
-        sta VMDATAL
-        lda #$24                        ; Paleta 1 da BG3 (dourado/ciano para destacar do HP!)
+        bcc @LetterCollected
+
+        ; Ainda não coletou esta letra -> Amarelo padrão ($2C)
+        lda #$2C
+        bra @StoreLetterAttr
+
+@LetterCollected:
+        ; Letra já coletada -> Vermelho ($24)
+        lda #$24
+
+@StoreLetterAttr:
+        sta VMDATAH
+        inc z:DP_TEMP_00                ; Avança contador de letras (0..10)
+        bra @NextPartyChar
+
+@WriteSuperSpace:
+        lda #$2C
         sta VMDATAH
 
+@NextPartyChar:
         iny
-        cpy #HERO_SUPER_MAX
-        bcc @HeroSuperBarLoop
+        cpy #12                         ; Total de 12 caracteres ("TECHNO PARTY")
+        bcc @HeroSuperPartyLoop
+
 
 
         ; =====================================================================
@@ -721,7 +772,7 @@ Techno_Quote_Line2:
 @WriteEnemyNameLoop:
         lda a:Enemy_HUD_Names, y
         sta VMDATAL
-        lda #$20
+        lda #$2C
         sta VMDATAH
         iny
         inx
@@ -737,13 +788,13 @@ Techno_Quote_Line2:
         tya
         cmp z:DP_TEMP_00
         bcc @EnemyFullBlock
-        lda #$02                        ; Bloco Vazio
+        lda #TILE_BAR_EMPTY                        ; Bloco Vazio
         bra @WriteEnemyBlock
 @EnemyFullBlock:
-        lda #$01                        ; Bloco Cheio
+        lda #TILE_BAR_FULL                        ; Bloco Cheio
 @WriteEnemyBlock:
         sta VMDATAL
-        lda #$20
+        lda #$2C
         sta VMDATAH
 
         iny
@@ -767,7 +818,7 @@ Techno_Quote_Line2:
         ldy #0
 @ClearLine1:
         stz VMDATAL
-        lda #$20
+        lda #$2C
         sta VMDATAH
         iny
         cpy #6
@@ -778,7 +829,7 @@ Techno_Quote_Line2:
         ldy #0
 @ClearLine2:
         stz VMDATAL
-        lda #$20
+        lda #$2C
         sta VMDATAH
         iny
         cpy #6
@@ -800,7 +851,7 @@ Techno_Quote_Line2:
 @TopBlackRow:
         lda #$0F                        ; Bloco preto sólido
         sta VMDATAL
-        lda #$20
+        lda #$2C
         sta VMDATAH
         iny
         cpy #14
@@ -813,53 +864,53 @@ Techno_Quote_Line2:
         ; 2 blocos pretos à esquerda
         lda #$0F
         sta VMDATAL
-        lda #$20
+        lda #$2C
         sta VMDATAH
         lda #$0F
         sta VMDATAL
-        lda #$20
+        lda #$2C
         sta VMDATAH
 
         ; "GAME"
         lda #$0D                        ; 'G'
         sta VMDATAL
-        lda #$20
+        lda #$2C
         sta VMDATAH
         lda #$08                        ; 'A'
         sta VMDATAL
-        lda #$20
+        lda #$2C
         sta VMDATAH
         lda #$0E                        ; 'M'
         sta VMDATAL
-        lda #$20
+        lda #$2C
         sta VMDATAH
         lda #$04                        ; 'E'
         sta VMDATAL
-        lda #$20
+        lda #$2C
         sta VMDATAH
 
         ; Espaço preto no meio
         lda #$0F
         sta VMDATAL
-        lda #$20
+        lda #$2C
         sta VMDATAH
 
         ; "OVER"
         lda #$06                        ; 'O'
         sta VMDATAL
-        lda #$20
+        lda #$2C
         sta VMDATAH
         lda #$0A                        ; 'V'
         sta VMDATAL
-        lda #$20
+        lda #$2C
         sta VMDATAH
         lda #$04                        ; 'E'
         sta VMDATAL
-        lda #$20
+        lda #$2C
         sta VMDATAH
         lda #$05                        ; 'R'
         sta VMDATAL
-        lda #$20
+        lda #$2C
         sta VMDATAH
 
         ; 3 blocos pretos à direita
@@ -867,7 +918,7 @@ Techno_Quote_Line2:
 @RightBlackPad:
         lda #$0F
         sta VMDATAL
-        lda #$20
+        lda #$2C
         sta VMDATAH
         iny
         cpy #3
@@ -880,7 +931,7 @@ Techno_Quote_Line2:
 @BottomBlackRow:
         lda #$0F
         sta VMDATAL
-        lda #$20
+        lda #$2C
         sta VMDATAH
         iny
         cpy #14
@@ -924,18 +975,12 @@ Techno_Quote_Line2:
 
 @TickTimer:
         dec Go_Sign_Timer
-        bne @CheckAnimStep
+        bne @DrawBaseBritney
         lda #1
         sta Go_Sign_Dirty
 
-@CheckAnimStep:
-        lda FrameCounter
-        and #GO_ANIM_MASK
-        beq @UseFrame1
-        lda #(GO_TILE_BASE + $08)       ; Frame 2 (posição 08 do YY-CHR)
-        bra @RenderGrid
-@UseFrame1:
-        lda #GO_TILE_BASE               ; Frame 1 (posição 00 do YY-CHR)
+@DrawBaseBritney:
+        lda #GO_TILE_BASE               ; Sempre usa a mesma base (64x64)
 
 @RenderGrid:
         sta z:DP_TEMP_00
@@ -965,7 +1010,9 @@ Techno_Quote_Line2:
         beq @ClearRow
 
         sta z:DP_TEMP_01
-        ldx #0                          ; 8 colunas (0..7)
+        LDX #0                          ; 8 colunas (0..7)
+        
+        
 @ColLoop:
         lda z:DP_TEMP_01
         sta VMDATAL
@@ -987,7 +1034,7 @@ Techno_Quote_Line2:
         ldx #0
 @ClearColLoop:
         stz VMDATAL
-        lda #$20
+        lda #$2C
         sta VMDATAH
         inx
         cpx #8
@@ -997,6 +1044,32 @@ Techno_Quote_Line2:
         iny
         cpy #8
         bcc @RowLoop
+
+        ; =====================================================================
+        ; ANIMAÇÃO ECONÔMICA: ALTERNA SOMENTE O TILE $63 <-> $2C NA MESMA BASE
+        ; =====================================================================
+        lda Go_Sign_Timer
+        bne @Continue3
+        jmp @ClearQuoteText             ; Se timer zerou, o grid já foi apagado acima
+
+@Continue3:
+        ; Endereço VRAM do tile que pisca (ex: Linha 4, Coluna 3 dentro da Britney 8x8):
+        ; Fórmula: $5000 + ((GO_BG3_ROW + LINHA_REL) * 32) + (GO_BG3_COL + COL_REL)
+        ldx #($5000 + ((GO_BG3_ROW + 4) * 32) + (GO_BG3_COL + 3))
+        stx VMADDL
+
+        lda FrameCounter
+        and #GO_ANIM_MASK
+        beq @UseBlinkTile1
+        lda #$2C                        ; Tile 2 da animação ($2C)
+        bra @WriteAnimTile
+@UseBlinkTile1:
+        lda #$63                        ; Tile 1 da animação ($63)
+@WriteAnimTile:
+        sta VMDATAL
+        lda #GO_BG3_ATTR
+        STA VMDATAH
+        
 
         ; =====================================================================
         ; DESENHA OU APAGA AS 2 LINHAS DE TEXTO (GIMME MORE ou TECHNO PARTY)
@@ -1016,7 +1089,7 @@ Techno_Quote_Line2:
 @WriteQuote1Loop:
         lda a:Go_Quote_Line1, y
         sta VMDATAL
-        lda #$20
+        lda #$2C
         sta VMDATAH
         iny
         cpy #13
@@ -1028,7 +1101,7 @@ Techno_Quote_Line2:
 @WriteQuote2Loop:
         lda a:Go_Quote_Line2, y
         sta VMDATAL
-        lda #$20
+        lda #$2C
         sta VMDATAH
         iny
         cpy #6
@@ -1043,7 +1116,7 @@ Techno_Quote_Line2:
 @WriteTechno1Loop:
         lda a:Techno_Quote_Line1, y
         sta VMDATAL
-        lda #$20
+        lda #$2C
         sta VMDATAH
         iny
         cpy #13
@@ -1055,7 +1128,7 @@ Techno_Quote_Line2:
 @WriteTechno2Loop:
         lda a:Techno_Quote_Line2, y
         sta VMDATAL
-        lda #$20
+        lda #$2C
         sta VMDATAH
         iny
         cpy #13
@@ -1069,7 +1142,7 @@ Techno_Quote_Line2:
         ldy #0
 @ClearQuote1Loop:
         stz VMDATAL
-        lda #$20
+        lda #$2C
         sta VMDATAH
         iny
         cpy #13
@@ -1081,7 +1154,7 @@ Techno_Quote_Line2:
         ldy #0
 @ClearQuote2Loop:
         stz VMDATAL
-        lda #$20
+        lda #$2C
         sta VMDATAH
         iny
         cpy #13
@@ -1167,7 +1240,7 @@ Techno_Quote_Line2:
         ldy #0
 @ClearTopLoop:
         stz VMDATAL
-        lda #$20
+        lda #$2C
         sta VMDATAH
         iny
         cpy #12
@@ -1178,7 +1251,7 @@ Techno_Quote_Line2:
         ldy #0
 @ClearBotLoop:
         stz VMDATAL
-        lda #$20
+        lda #$2C
         sta VMDATAH
         iny
         cpy #12

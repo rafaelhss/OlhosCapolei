@@ -70,6 +70,9 @@
 
 .import Game_State
 
+.import HUDBG3_CHR, HUDBG3_PAL
+
+
 .segment "RODATA"
 
 ; =============================================================================
@@ -97,64 +100,6 @@ Britney_Layout_64x128:
 
 
 
-
-HUD_BG3_Tiles:
-        ; Tile $00: Transparente
-        .byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
-        ; Tile $01: Bloco de Vida CHEIO
-        .byte $7E,$00,$FF,$00,$FF,$00,$FF,$00,$FF,$00,$FF,$00,$7E,$00,$00,$00
-        ; Tile $02: Bloco de Vida VAZIO (Contorno)
-        .byte $7E,$00,$81,$00,$81,$00,$81,$00,$81,$00,$81,$00,$7E,$00,$00,$00
-        ; Tile $03: Letra 'H'
-        .byte $66,$00,$66,$00,$66,$00,$7E,$00,$66,$00,$66,$00,$66,$00,$00,$00
-        ; Tile $04: Letra 'E'
-        .byte $7E,$00,$60,$00,$60,$00,$7C,$00,$60,$00,$60,$00,$7E,$00,$00,$00
-        ; Tile $05: Letra 'R'
-        .byte $7C,$00,$66,$00,$66,$00,$7C,$00,$6C,$00,$66,$00,$66,$00,$00,$00
-        ; Tile $06: Letra 'O'
-        .byte $3C,$00,$66,$00,$66,$00,$66,$00,$66,$00,$66,$00,$3C,$00,$00,$00
-        ; Tile $07: Letra 'C'
-        .byte $3C,$00,$66,$00,$60,$00,$60,$00,$60,$00,$66,$00,$3C,$00,$00,$00
-        ; Tile $08: Letra 'A'
-        .byte $18,$00,$3C,$00,$66,$00,$66,$00,$7E,$00,$66,$00,$66,$00,$00,$00
-        ; Tile $09: Letra 'B'
-        .byte $7C,$00,$66,$00,$66,$00,$7C,$00,$66,$00,$66,$00,$7C,$00,$00,$00
-        ; Tile $0A: Letra 'V'
-        .byte $66,$00,$66,$00,$66,$00,$66,$00,$66,$00,$3C,$00,$18,$00,$00,$00
-        ; Tile $0B: Letra 'D'
-        .byte $78,$00,$6C,$00,$66,$00,$66,$00,$66,$00,$6C,$00,$78,$00,$00,$00
-        ; Tile $0C: Letra 'Y'
-        .byte $66,$00,$66,$00,$3C,$00,$18,$00,$18,$00,$18,$00,$18,$00,$00,$00
-        ; Tile $0D: Letra 'G'
-        .byte $3C,$00,$66,$00,$60,$00,$6E,$00,$66,$00,$66,$00,$3E,$00,$00,$00
-        ; Tile $0E: Letra 'M'
-        .byte $63,$00,$77,$00,$7F,$00,$6B,$00,$63,$00,$63,$00,$63,$00,$00,$00
-        ; Tile $0F: Bloco Sólido Preto (Cor 2 = Bitplane 1 todo $FF)
-        .byte $00,$FF,$00,$FF,$00,$FF,$00,$FF,$00,$FF,$00,$FF,$00,$FF,$00,$FF
-         ; Tile $10: Letra 'F'
-        .byte $7E,$00,$60,$00,$60,$00,$7C,$00,$60,$00,$60,$00,$60,$00,$00,$00
-        ; Tile $11: Letra 'S'
-        .byte $3C,$00,$66,$00,$60,$00,$3C,$00,$06,$00,$66,$00,$3C,$00,$00,$00
-        ; Tile $12: Número '1'
-        .byte $18,$00,$38,$00,$18,$00,$18,$00,$18,$00,$18,$00,$7E,$00,$00,$00
-        ; Tile $13: Número '2'
-        .byte $3C,$00,$42,$00,$02,$00,$0C,$00,$30,$00,$40,$00,$7E,$00,$00,$00
-        ; Tile $14: Letra 'I'
-        .byte $3C,$00,$18,$00,$18,$00,$18,$00,$18,$00,$18,$00,$3C,$00,$00,$00
-        ; Tile $15: Vírgula ','
-        .byte $00,$00,$00,$00,$00,$00,$00,$00,$18,$00,$18,$00,$30,$00,$00,$00
-        ; Tile $16: Exclamação '!'
-        .byte $18,$00,$18,$00,$18,$00,$18,$00,$18,$00,$00,$00,$18,$00,$00,$00
-        ; Tile $17: Aspas '"'
-        .byte $66,$00,$66,$00,$24,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
-        ; Tile $18: Letra 'L'
-        .byte $60,$00,$60,$00,$60,$00,$60,$00,$60,$00,$60,$00,$7E,$00,$00,$00
-        ; Tile $19: Letra 'T'
-        .byte $7E,$00,$18,$00,$18,$00,$18,$00,$18,$00,$18,$00,$18,$00,$00,$00
-        ; Tile $1A: Letra 'N'
-        .byte $66,$00,$76,$00,$7E,$00,$6E,$00,$66,$00,$66,$00,$66,$00,$00,$00
-        ; Tile $1B: Letra 'P'
-        .byte $7C,$00,$66,$00,$66,$00,$7C,$00,$60,$00,$60,$00,$60,$00,$00,$00
 
 
 .segment "CODE"
@@ -558,46 +503,47 @@ HUD_BG3_Tiles:
         cpx #96                         ; 3 tiles x 32 bytes = 96 bytes
         bcc @LoadTilesLoop
 
-
-        ; --- 2B. CARGA DOS TILES DO HUD (BG3) PARA VRAM ($6000) ---
+        ; --- 2B. CARGA ÚNICA DO HUDBG3.CHR PARA VRAM ($6000 = Tile $00) ---
         lda #$80
         sta VMAINC
         ldx #$6000
         stx VMADDL
 
         ldx #0
-@LoadHUDTilesLoop:
-        lda f:HUD_BG3_Tiles, x
+@LoadHUDBG3Loop:
+        lda f:HUDBG3_CHR, x
         sta VMDATAL
         inx
-        lda f:HUD_BG3_Tiles, x
+        lda f:HUDBG3_CHR, x
         sta VMDATAH
         inx
-        cpx #(28 * 16)                  
-        bcc @LoadHUDTilesLoop
+        cpx #(192 * 16)                 ; 3.072 bytes ($00..$BF: alfabeto + UI + Britney 64x64)
+        bcc @LoadHUDBG3Loop             ; (Para em $6600 e preserva TECHNO em $6700!)
 
-         ; --- 2C. CARGA DOS 130 TILES 2BPP DO "GO GO GO!" + HOLOFOTES (VRAM $60A0 = Tile $14) ---
-        ldx #0
-@LoadBritneyTilesLoop:
-        lda f:Britney_CHR, x
-        sta VMDATAL
-        inx
-        lda f:Britney_CHR, x
-        sta VMDATAH
-        inx
-        cpx #(128 * 16)                 ; 2.080 bytes (128 tiles GO GO GO + 2 tiles holofote)
-        bcc @LoadBritneyTilesLoop
-
-        ; --- 2D. CARGA DA PALETA DA BRITNEY NA SUB-PALETA 2 DO BG3 (CGRAM Índice $08) ---
-        lda #$08                        ; Sub-paleta 2 do BG3 (4 cores = 8 bytes)
+        ; --- 2C. CARGA DA PALETA HUDBG3C.PAL ---
+        ; Sub-paleta 3 (CGRAM $0C..$0F = Fonte HUD; deixa $01..$03 intactos para o chão!)
+        lda #$0C
         sta CGADD
         ldx #0
+@LoadHUDFontPalLoop:
+        lda f:HUDBG3_PAL, x
+        sta CGDATA
+        inx
+        cpx #8
+        bcc @LoadHUDFontPalLoop
+
+        ; Sub-paleta 2 (cores $08..$0B = Britney 64x64 no BG3, Attr $28)
+        ; Se a paleta da Britney no hudbg3c.pal começa no offset 8 (2ª paleta de 4 cores):
+        LDA #$08
+        sta CGADD
+        ldx #0                          ; Copia as mesmas 4 cores da fonte para a Britney
 @LoadBritneyPalLoop:
-        lda f:Britney_PAL, x
+        lda f:HUDBG3_PAL, x
         sta CGDATA
         inx
         cpx #8
         bcc @LoadBritneyPalLoop
+
 
 
         ; --- 2E. CARGA DOS TILES 16x16 DE "TECHNO" (VRAM $64C0 = Tile $98) ---

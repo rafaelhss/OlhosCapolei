@@ -12,10 +12,12 @@
 .export BuildTestBackgrounds
 .export Test_BG_Palettes
 .export Test_BG_Tiles
-.export Britney_CHR
-.export Britney_PAL
+
 .export BritneySnes_CHR
 .export BritneySnes_PAL
+
+.export HUDBG3_CHR
+.export HUDBG3_PAL
 
 ;-------------------------------------------------------------------------------
 
@@ -30,16 +32,17 @@ SpriteData: .incbin "SpritesBig11.vra"
 VaderData: .incbin "VaderSprites9.vra"
 ColorData:  .incbin "SpritesBig8c.pal"
 BackgroundData: .INCBIN "Background.pal"
-Britney_CHR:    .INCBIN "britney3.chr"
-Britney_PAL:
-    .word $0000     ; Índice 0: Transparente
-    .word $473F     ; Índice 1: RGB(24, 16, 16) - Calça e contornos
-    .word $36A4     ; Índice 2: RGB(32, 168, 104) - Top verde
-    .word $1063     ; Índice 3: RGB(248, 200, 136) - Pele e cabelo loiro
+
+; Tileset 2BPP do BG3 ($00..$BF = 192 tiles = 3072 bytes: alfabeto + UI + Britney 64x64)
+HUDBG3_CHR:      .incbin "hudbg3.chr"
+; Paleta 2BPP do BG3 (primeiros 16 bytes = Sub-paleta 0 Fonte + Sub-paleta 1/2 Britney)
+HUDBG3_PAL:      .incbin "hudbg3c.pal", 0, 16
 
 
 BritneySnes_CHR: .incbin "britney_snes.chr", 0, 4096   ; Carrega apenas os 4 KB usados (64x128)
 BritneySnes_PAL: .incbin "britney_snesc.pal"
+
+
 
 
 .export Techno_Big_Tiles

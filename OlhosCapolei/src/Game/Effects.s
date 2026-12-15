@@ -363,12 +363,12 @@ HDMA_Gradient_Table:
         rts
 
 @DisableRave:
-        lda #$30                ; Desliga janela de Color Math
+        lda #$02                ; Restaura Color Math do degradê (Sub Screen = Fixed Color)
         sta CGSWSEL
-        stz CGADSUB
-        lda #$E0                ; Zera Fixed Color (R=0, G=0, B=0)
-        sta COLDATA
+        lda #$A3                ; Subtrai COLDATA do Backdrop ($00), BG1 e BG2
+        sta CGADSUB
         plp
         rts
+
 .endproc
 

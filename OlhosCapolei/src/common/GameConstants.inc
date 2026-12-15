@@ -185,7 +185,7 @@ ITEM_BLINK_TICKS    = 30        ; Ultimos 30 * 4 frames = 120 frames (2 segundos
 COLLECTIBLE_MAX_COUNT = 9
 COLLECTIBLE_ALL_MASK  = $01FF       ; Bits 0..8 ativos (todos os 9 coletados)
 
-HERO_SUPER_MAX   = 8            ; 8 blocos na barra de Super (estilo Street Fighter)
+HERO_SUPER_MAX   = 11            ; 11 blocos na barra de Super (estilo Street Fighter)
 HERO_SUPER_DAMAGE = 10          ; Dano em área aplicado a todos os inimigos ativos
 
 
