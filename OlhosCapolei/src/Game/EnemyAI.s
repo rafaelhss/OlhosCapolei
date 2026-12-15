@@ -24,6 +24,7 @@
 .import     DrawDroppedWeapon
 .import     MoveShooterCrab
 .import     MoveStomperCrab
+.import Rave_Mode_Active
 
 ;----- Includes ----------------------------------------------------------------
 .include    "GameConstants.inc"
@@ -49,6 +50,12 @@ Sort_Actor_Y:       .res 5              ; 5 valores Y_Pos (8-bit)
 
 
 .proc DrawAllActorsSorted
+   
+     LDA Rave_Mode_Active
+     beq @DrawNormalWeapon
+     rts
+@DrawNormalWeapon:
+
         php
         sep #$20
         rep #$10

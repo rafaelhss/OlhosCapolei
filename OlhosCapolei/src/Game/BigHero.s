@@ -34,6 +34,7 @@
 
 
 
+
 .export DrawBigHero, MoveBigHero
 
 .segment "RODATA"
@@ -185,6 +186,11 @@ BigHero_Layout_Dodge3:
 .proc DrawBigHero
         sep #$20
         .a8
+
+        LDA Rave_Mode_Active
+        beq @CheckDeadState
+        jmp SkipHeroDraw
+@CheckDeadState:
 
         ; --- 0. PRIORIDADE ABSOLUTA: MORTE ---
         lda BigHero + BigHeroStruct::State

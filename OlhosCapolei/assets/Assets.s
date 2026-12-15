@@ -14,6 +14,8 @@
 .export Test_BG_Tiles
 .export Britney_CHR
 .export Britney_PAL
+.export BritneySnes_CHR
+.export BritneySnes_PAL
 
 ;-------------------------------------------------------------------------------
 
@@ -34,6 +36,11 @@ Britney_PAL:
     .word $473F     ; Índice 1: RGB(24, 16, 16) - Calça e contornos
     .word $36A4     ; Índice 2: RGB(32, 168, 104) - Top verde
     .word $1063     ; Índice 3: RGB(248, 200, 136) - Pele e cabelo loiro
+
+
+BritneySnes_CHR: .incbin "britney_snes.chr", 0, 4096   ; Carrega apenas os 4 KB usados (64x128)
+BritneySnes_PAL: .incbin "britney_snes.pal"
+
 
 .export Techno_Big_Tiles
 

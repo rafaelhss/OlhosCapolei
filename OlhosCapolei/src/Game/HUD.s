@@ -108,6 +108,9 @@ Techno_Bot_Tiles:
 ; Entrada/Saída: X = índice atual na OAMMIRROR (preserva e avança X)
 ; -----------------------------------------------------------------------------
 .proc DrawHUDCollectibles
+        LDA Rave_Mode_Active
+        BNE @Done
+        
         lda Collectibles_Count
         beq @Done                       ; Se 0 coletados, não desenha nada
 
@@ -192,6 +195,11 @@ Techno_Bot_Tiles:
         .a8
         .i16
 
+        LDA Rave_Mode_Active
+        beq @ContinuePortraits
+        plp
+        rts
+@ContinuePortraits:
         ; --- 1. CABEÇA DO HERÓI NO CANTO SUPERIOR ESQUERDO (X = 8 e 24, Y = 16) ---
         lda BigHero + BigHeroStruct::State
         cmp #STATE_DYING

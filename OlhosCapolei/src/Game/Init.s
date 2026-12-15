@@ -10,6 +10,9 @@
 .export SetupPreSpawnMeleeStats
 .export SetupWeaponStats
 .export initBG
+
+.export UpdateRaveBritneyVRAM
+.export DrawRaveBritney
 ;-------------------------------------------------------------------------------
 
 
@@ -62,10 +65,38 @@
 .import Camera_Lock_X, Go_Sign_Timer, Go_Sign_Dirty
 .import Techno_Big_Tiles
 
+.import BritneySnes_CHR, BritneySnes_PAL
+.import Britney_VRAM_Loaded
 
-
+.import Game_State
 
 .segment "RODATA"
+
+; =============================================================================
+;   LAYOUT BRITNEY 64x128 (4x8 blocos de 16x16 -> Canto Inferior Esquerdo)
+;   Metade Superior (Y = 96..144)  = Quadrante 0 ($00..$66)
+;   Metade Inferior (Y = 160..208) = Quadrante 1 ($08..$6E)
+; =============================================================================
+Britney_Layout_64x128:
+        ; Linha 0 (Y = 96) - Quadrante 0
+        .byte  0,  96, $00, $32,  16,  96, $02, $32,  32,  96, $04, $32,  48,  96, $06, $32
+        ; Linha 1 (Y = 112) - Quadrante 0
+        .byte  0, 112, $20, $32,  16, 112, $22, $32,  32, 112, $24, $32,  48, 112, $26, $32
+        ; Linha 2 (Y = 128) - Quadrante 0
+        .byte  0, 128, $40, $32,  16, 128, $42, $32,  32, 128, $44, $32,  48, 128, $46, $32
+        ; Linha 3 (Y = 144) - Quadrante 0
+        .byte  0, 144, $60, $32,  16, 144, $62, $32,  32, 144, $64, $32,  48, 144, $66, $32
+        ; Linha 4 (Y = 160) - Quadrante 1 (metade direita da folha superior)
+        .byte  0, 160, $08, $32,  16, 160, $0A, $32,  32, 160, $0C, $32,  48, 160, $0E, $32
+        ; Linha 5 (Y = 176) - Quadrante 1
+        .byte  0, 176, $28, $32,  16, 176, $2A, $32,  32, 176, $2C, $32,  48, 176, $2E, $32
+        ; Linha 6 (Y = 192) - Quadrante 1
+        .byte  0, 192, $48, $32,  16, 192, $4A, $32,  32, 192, $4C, $32,  48, 192, $4E, $32
+        ; Linha 7 (Y = 208) - Quadrante 1
+        .byte  0, 208, $68, $32,  16, 208, $6A, $32,  32, 208, $6C, $32,  48, 208, $6E, $32
+
+
+
 
 HUD_BG3_Tiles:
         ; Tile $00: Transparente
@@ -162,6 +193,9 @@ HUD_BG3_Tiles:
         stz Super_Rave_Timer + 1
 
         stz Techno_Text_Drawn
+
+        stz Britney_VRAM_Loaded
+
 
 
         rep #$20
@@ -801,5 +835,194 @@ HUD_BG3_Tiles:
         lda #WEAPON_STATE_GROUND
         sta a:WeaponStruct::Active, y
 
+        rts
+.endproc
+
+
+; =============================================================================
+;   UpdateRaveBritneyVRAM (Chamado no NMIHandler)
+;   Troca VRAM $0000 (Página 0) e Paleta de Sprite 1 ($90) entre SpriteData e BritneySnes
+; =============================================================================
+.proc UpdateRaveBritneyVRAM
+        php
+        sep #$20
+        rep #$10
+        .a8
+        .i16
+
+        lda Game_State
+        cmp #GAME_STATE_PLAYING
+        beq @Continue
+        jmp @Exit
+
+@Continue:
+        lda Rave_Mode_Active
+        beq @CheckRestoreHero
+
+        ; --- RAVE ATIVA: Se Britney ainda não está na VRAM $0000, carrega agora ---
+        lda Britney_VRAM_Loaded
+        bne @Exit
+
+        lda #1
+        sta Britney_VRAM_Loaded
+
+        lda #$80
+        sta INIDISP
+
+        tsx
+        pea $0000                       ; Destino VRAM Word $0000 (Página 0, Tile $00)
+        lda #^BritneySnes_CHR
+        pha
+        pea .loword(BritneySnes_CHR)
+        rep #$20
+        lda #$1000                      ; 4096 bytes = 64x128 pixels em 4bpp
+        pha
+        sep #$20
+        jsr LoadVRAM
+        txs
+
+        ; Carrega britney_snes.pal na Paleta de Sprite 1 (CGRAM índice $90 -> Attr $32)
+        lda #$90
+        sta CGADD
+        ldx #0
+@LoadBritneySnesPal:
+        lda f:BritneySnes_PAL, x
+        sta CGDATA
+        inx
+        cpx #32
+        bcc @LoadBritneySnesPal
+
+        lda #$0F
+        sta INIDISP
+        bra @Exit
+
+@CheckRestoreHero:
+        ; --- RAVE TERMINOU: Restaura SpriteData ($0000) e ColorData ($80) ---
+        lda Britney_VRAM_Loaded
+        beq @Exit
+
+        stz Britney_VRAM_Loaded
+
+        lda #$80
+        sta INIDISP
+
+        tsx
+        pea $0000                       ; Restaura VRAM $0000 (Herói + Armas)
+        lda #^SpriteData
+        pha
+        pea .loword(SpriteData)
+        rep #$20
+        lda #$1000                      ; Restaura os 4KB sobrescritos do SpriteData
+        pha
+        sep #$20
+        jsr LoadVRAM
+        txs
+
+        ; Restaura a paleta original dos sprites (CGRAM $80..$9F)
+        lda #$80
+        sta CGADD
+        ldx #0
+@RestoreSpritePal:
+        lda f:ColorData, x
+        sta CGDATA
+        inx
+        cpx #64                         ; Restaura Paleta 0 ($80) e Paleta 1 ($90)
+        bcc @RestoreSpritePal
+
+        lda #$0F
+        sta INIDISP
+
+@Exit:
+        plp
+        rts
+.endproc
+; =============================================================================
+;   DrawRaveBritney
+;   Desenha a Britney 64x112 dançando (flip horizontal a cada 10 frames!)
+;   Preserva X (ponteiro atual da OAMMIRROR)
+; =============================================================================
+.proc DrawRaveBritney
+        php
+        sep #$20
+        rep #$10
+        .a8
+        .i16
+
+        lda Rave_Mode_Active
+        bne @Active
+        jmp @Done
+
+@Active:
+        phx                             ; Salva ponteiro da OAMMIRROR
+
+        ; Calcula (Super_Rave_Timer / 10) & 1 usando apenas A e Y
+        lda Super_Rave_Timer
+        ldy #0
+@Div10Loop:
+        cmp #10
+        bcc @DivDone
+        sbc #10                         ; Carry garantido = 1 pelo cmp #10
+        iny
+        bra @Div10Loop
+
+@DivDone:
+        tya
+        and #$01                        ; 0 = Normal ($32) | 1 = H-Flip ($72)
+        sta z:DP_TEMP_00
+
+        plx                             ; Restaura ponteiro da OAMMIRROR
+        ldy #0
+@Loop:
+        cpx #512
+        bcs @Done
+
+        ; --- 1. COORDENADA X ---
+        lda a:Britney_Layout_64x128, y
+        pha
+        lda z:DP_TEMP_00
+        beq @NormalX
+        ; Espelhado: X_flip = 48 - X_orig
+        pla
+        sta z:DP_TEMP_01
+        lda #48
+        sec
+        sbc z:DP_TEMP_01
+        bra @WriteX
+@NormalX:
+        pla
+@WriteX:
+        sta OAMMIRROR, x
+        inx
+        iny
+
+        ; --- 2. COORDENADA Y ---
+        lda a:Britney_Layout_64x128, y
+        sta OAMMIRROR, x
+        inx
+        iny
+
+        ; --- 3. TILE ID ---
+        lda a:Britney_Layout_64x128, y
+        sta OAMMIRROR, x
+        inx
+        iny
+
+        ; --- 4. ATRIBUTOS ($32 Normal | $72 com Bit 6 H-Flip ligado) ---
+        lda z:DP_TEMP_00
+        beq @NormalAttr
+        lda #$72                        ; Prioridade 3 + Paleta 1 + H-Flip ($40)
+        bra @WriteAttr
+@NormalAttr:
+        lda #$32                        ; Prioridade 3 + Paleta 1
+@WriteAttr:
+        sta OAMMIRROR, x
+        inx
+        iny
+
+        cpy #124                         ; 22 sprites * 4 bytes = 88 bytes
+        bcc @Loop
+
+@Done:
+        plp
         rts
 .endproc

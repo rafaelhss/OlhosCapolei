@@ -44,6 +44,8 @@
 .import UpdateRaveColorMath
 .import ExecuteSuperScreenDamage
 .import UpdateTechnoText
+.import UpdateRaveBritneyVRAM
+.import DrawRaveBritney
 
 
 
@@ -296,9 +298,15 @@ _ResetAlign:
         ; Ordena e desenha Herói (+ arma equipada) + Inimigos por profundidade Y (Y-Sorting 2.5D)
         JSR DrawAllActorsSorted
         
+        jsr DrawRaveBritney
+
         jsr DrawMiniCrabSwarm
         
         jsr DrawAllSpecialItems
+
+
+        LDA Rave_Mode_Active
+        bne @DoneDrawGroundWeapons
 
         ; Desenha apenas as armas no chão ou arremessadas (pula a arma equipada pelo herói)
         LDY #0
@@ -432,6 +440,7 @@ _ResetAlign:
         JSR UpdateBG3HUD
         JSR UpdateGoSignAnim
         JSR UpdateTechnoText
+        JSR UpdateRaveBritneyVRAM
 
         ; 6. Configura HDMA e Color Math para o frame que vai começar
         jsr ApplyEffectsHDMA
@@ -571,3 +580,9 @@ Super_Rave_Timer: .res 2        ; 300 frames = 5 segundos de Rave antes do impac
 
 Techno_Text_Drawn: .res 1       ; 1 = Palavra "TECHNO" está desenhada no BG3
 .export Techno_Text_Drawn
+
+
+Britney_VRAM_Loaded: .res 1     ; 0 = Vader na VRAM $1000 | 1 = Britney 64x128 na VRAM $1000
+.export Britney_VRAM_Loaded
+
+
