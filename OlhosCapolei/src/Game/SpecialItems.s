@@ -150,23 +150,38 @@ Collectible_Layout:
         LDA #ITEM_LIFETIME_TICKS
         sta a:SpecialItemStruct::Life_Timer, y
 
+        ; --- Calcula o Y do "pé no chão" em DP_TEMP_01 ---
+        ; Se o inimigo morreu no ar (Y_Pos < 96, acima da rua), força o chão no meio da rua!
+        lda a:MeleeCrabStruct::Y_Pos, x
+        cmp #96                         ; #STREET_TOP_Y (topo caminhável da rua)
+        bcc @UseGroundStreetY
 
-        LDA z:DP_TEMP_00
+        ; Inimigo estava na rua: pé = Y_Pos + 64
+        clc
+        adc #64
+        bra @SaveFootY
+
+@UseGroundStreetY:
+        ; Inimigo estava voando no ar: força o item a cair até o meio da rua (Y = 176)
+        lda #176
+
+@SaveFootY:
+        sta z:DP_TEMP_01
+
+        lda z:DP_TEMP_00
         cmp #DROP_TYPE_COLLECTIBLE
         beq @SetupCollectible
         cmp #DROP_TYPE_SUPER
         beq @SetupSuperItem
 
-
-; --- Em SpawnSpecialItem (SpecialItems.s) ---
 @SetupPowerUp:
-        ; 1) Chao onde vai parar = Pe do inimigo (Y + 64) - altura do item (16) = Y + 48
-        lda a:MeleeCrabStruct::Y_Pos, x
-        clc
-        adc #48
+        ; 1) Chão onde vai parar = Pé no chão - altura do item (16)
+        lda z:DP_TEMP_01
+        sec
+        sbc #16
         sta a:SpecialItemStruct::Base_Ground_Y, y
 
-        ; 2) Posicao inicial = Meio do inimigo (Y + 32) - metade do item (8) = Y + 24
+        ; 2) Posição inicial = Meio do inimigo no ar (Y_Pos + 24)
         lda a:MeleeCrabStruct::Y_Pos, x
         clc
         adc #24
@@ -182,11 +197,13 @@ Collectible_Layout:
         rts
 
 @SetupSuperItem:
-        lda a:MeleeCrabStruct::Y_Pos, x
-        clc
-        adc #48
+        ; 1) Chão onde vai parar = Pé no chão - altura do item (16)
+        lda z:DP_TEMP_01
+        sec
+        sbc #16
         sta a:SpecialItemStruct::Base_Ground_Y, y
 
+        ; 2) Posição inicial = Meio do inimigo no ar (Y_Pos + 24)
         lda a:MeleeCrabStruct::Y_Pos, x
         clc
         adc #24
@@ -201,19 +218,18 @@ Collectible_Layout:
         ply
         rts
 
-
 @SetupCollectible:
         ; Copia o ID (0..8) do inimigo (X) para o item (Y)
         lda a:MeleeCrabStruct::Collectible_ID, x
         sta a:SpecialItemStruct::Collectible_ID, y
 
-        ; 1) Chao onde vai parar = Pe do inimigo (Y + 64) - altura do item (32) = Y + 32
-        lda a:MeleeCrabStruct::Y_Pos, x
-        clc
-        adc #32
+        ; 1) Chão onde vai parar = Pé no chão - altura do item (32)
+        lda z:DP_TEMP_01
+        sec
+        sbc #32
         sta a:SpecialItemStruct::Base_Ground_Y, y
 
-        ; 2) Posicao inicial = Meio do inimigo (Y + 32) - metade do item (16) = Y + 16
+        ; 2) Posição inicial = Meio do inimigo no ar (Y_Pos + 16)
         lda a:MeleeCrabStruct::Y_Pos, x
         clc
         adc #16
@@ -227,6 +243,7 @@ Collectible_Layout:
         sta a:SpecialItemStruct::Tile_ID, y
         ply
         rts
+
 .endproc
 
 ; -----------------------------------------------------------------------------

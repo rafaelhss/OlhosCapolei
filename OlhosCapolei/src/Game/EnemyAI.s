@@ -51,10 +51,7 @@ Sort_Actor_Y:       .res 5              ; 5 valores Y_Pos (8-bit)
 
 .proc DrawAllActorsSorted
    
-     LDA Rave_Mode_Active
-     beq @DrawNormalWeapon
-     rts
-@DrawNormalWeapon:
+
 
         php
         sep #$20
@@ -235,6 +232,10 @@ Sort_Actor_Y:       .res 5              ; 5 valores Y_Pos (8-bit)
 
 
 .proc CheckAndDrawEquippedWeapon
+     LDA Rave_Mode_Active
+     beq @DrawNormalWeapon
+     rts
+@DrawNormalWeapon:
         lda a:WeaponStruct::Active, y
         cmp #WEAPON_STATE_EQUIPPED
         bne @Skip
