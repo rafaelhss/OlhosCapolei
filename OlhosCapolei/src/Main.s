@@ -42,6 +42,8 @@
 .import DrawAllEnemyBullets
 .import UpdateGoSignAnim
 .import UpdateRaveColorMath
+.import ExecuteSuperScreenDamage
+
 
 
 ;-------------------------------------------------------------------------------
@@ -214,6 +216,36 @@ _ResetAlign:
         adc #32
         STA z:DP_HERO_CENTER_Y
 
+
+
+        ; ---------------------------------------------------------
+        ; 2.5 CONTROLE DE RAVE DO SUPER (5 SEGUNDOS = 300 FRAMES)
+        ; ---------------------------------------------------------
+        rep #$20
+        .a16
+        lda Super_Rave_Timer
+        beq @DoneSuperRaveCheck
+
+        dec a
+        sta Super_Rave_Timer
+        beq @TriggerSuperImpact         ; Chegou a 0 -> dispara terremoto e dano!
+
+        ; Enquanto a Rave rola, força todos os inimigos vivos para STATE_RESTING
+        sep #$20
+        .a8
+        jsr ForceAllEnemiesResting
+        bra @DoneSuperRaveCheck
+
+@TriggerSuperImpact:
+        sep #$20
+        .a8
+        stz Rave_Mode_Active            ; Desliga luzes de boate
+        jsr ExecuteSuperScreenDamage    ; Treme a tela e aplica os 10 de dano!
+
+@DoneSuperRaveCheck:
+        sep #$20
+        .a8
+
         ; ---------------------------------------------------------
         ; 3. IA E MOVIMENTAÇÃO DOS INIMIGOS (ESTILO TMNT)
         ; ---------------------------------------------------------
@@ -305,6 +337,38 @@ _ResetAlign:
 
 @TerminouLimpeza:
         jmp GameLoop
+.endproc
+
+;-------------------------------------------------------------------------------
+;   ForceAllEnemiesResting
+;   Mantém todos os inimigos vivos em STATE_RESTING durante os 5s de Rave
+;-------------------------------------------------------------------------------
+.proc ForceAllEnemiesResting
+        sep #$20
+        .a8
+
+        ldx #.loword(VaderCrab)
+        jsr @SetResting
+        ldx #.loword(DengueCrab)
+        jsr @SetResting
+        ldx #.loword(RapaNuiCrab)
+        jsr @SetResting
+        ldx #.loword(PennyCrab)
+        jsr @SetResting
+        rts
+
+@SetResting:
+        lda a:MeleeCrabStruct::State, x
+        cmp #STATE_DYING
+        bcs @SkipEnemy                  ; Ignora mortos, morrendo ou ainda não spawnados
+
+        lda #STATE_RESTING
+        sta a:MeleeCrabStruct::State, x
+        lda #10                         ; Mantém Resting_Timer > 0 para não sair do estado
+        sta a:MeleeCrabStruct::Resting_Timer, x
+        stz a:MeleeCrabStruct::Hitbox_Active, x
+@SkipEnemy:
+        rts
 .endproc
 
 
@@ -497,3 +561,6 @@ Rave_Color_Idx:   .res 1
 
 Super_Flash_Timer: .res 1       ; Timer de clarão/efeito visual na tela ao ativar
 .export  Super_Flash_Timer
+
+Super_Rave_Timer: .res 2        ; 300 frames = 5 segundos de Rave antes do impacto
+.export Super_Rave_Timer

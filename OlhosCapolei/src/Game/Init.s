@@ -51,6 +51,8 @@
 .import  ClearBG3Tilemap
 
 .import Rave_Mode_Active
+.import Super_Rave_Timer
+
 
 .import Weapon_Data_Table
 
@@ -155,6 +157,11 @@ HUD_BG3_Tiles:
 
         stz Go_Sign_Timer
         stz Go_Sign_Dirty
+
+        stz Rave_Mode_Active
+        stz Super_Rave_Timer
+        stz Super_Rave_Timer + 1
+
 
         rep #$20
         .a16
@@ -437,8 +444,8 @@ HUD_BG3_Tiles:
         stz BG2VOFS
 
 
-        LDA #1
-        STA Rave_Mode_Active
+        ;LDA #1
+        ;STA Rave_Mode_Active
 
         JSR InitAudio                   ; ◄ AQUI! Antes de ligar o NMITIMEN ($81)
 

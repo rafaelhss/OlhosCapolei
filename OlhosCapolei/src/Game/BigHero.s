@@ -23,7 +23,15 @@
 .import rand
 .import Camera_X
 .import Camera_Lock_X
-.import ExecuteSuperScreenDamage
+
+.import Rave_Mode_Active
+.import Super_Rave_Timer
+.import ExecuteSuperScreenDamage ;TODO Remover
+.import Rave_Mode_Active
+.import Rave_Timer, Rave_Color_Idx
+.import HUD_Dirty_Flag
+
+
 
 
 .export DrawBigHero, MoveBigHero
@@ -909,8 +917,23 @@ SkipHeroDraw:
 
         sep #$20
         .a8
-        jsr ExecuteSuperScreenDamage
+        ; Consome a barra imediatamente e inicia os 5 segundos (300 frames) de Rave!
+        stz BigHero + BigHeroStruct::Super_Meter
+        lda #1
+        sta HUD_Dirty_Flag
+        sta Rave_Mode_Active
+        stz Rave_Timer
+        stz Rave_Color_Idx
+
+        rep #$20
+        .a16
+        lda #300                        ; 300 frames = 5 segundos (60fps)
+        sta Super_Rave_Timer
+        sep #$20
+        .a8
+
         jmp @PickupDone                 ; Pula pickup/ataque normal para não dropar arma!
+
 
 @NoSuperCombo:
         sep #$20
