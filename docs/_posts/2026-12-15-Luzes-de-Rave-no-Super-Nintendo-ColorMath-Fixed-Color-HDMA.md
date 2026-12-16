@@ -1,7 +1,7 @@
 ---
 layout: post
 title: "Luzes de Rave no Super Nintendo: Color Math, Fixed Color e Conflitos com HDMA em 65816"
-date: 026-12-14
+date: 2026-12-14
 categories: snes 65816 ColorMath
 ---
 

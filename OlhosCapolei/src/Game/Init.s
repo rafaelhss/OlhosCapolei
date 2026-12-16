@@ -336,7 +336,7 @@ Britney_Layout_64x128:
         sta BigHero + BigHeroStruct::HP
         STA BigHero + BigHeroStruct::Max_HP
         
-        LDA #10
+        LDA #11
         sta BigHero + BigHeroStruct::Super_Meter
 
 
