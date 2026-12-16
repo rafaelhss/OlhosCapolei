@@ -35,7 +35,8 @@
 .INCLUDE "Audio.inc"
 .INCLUDE "StomperCrab.inc"
 .INCLUDE "SpecialItems.inc"
-.include "MiniCrabSwarm.inc"
+.INCLUDE "MiniCrabSwarm.inc"
+.include "MediumCrab.inc"
 
 
 .import UpdateAllEnemyBullets
@@ -309,6 +310,7 @@ _ResetAlign:
         
         jsr UpdateMiniCrabSwarm
 
+        jsr UpdateAllMediumCrabs        
 
 
         

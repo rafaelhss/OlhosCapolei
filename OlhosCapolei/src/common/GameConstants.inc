@@ -96,6 +96,11 @@ X_BUTTON        = $0040 ; Centralizado para coleta e ações de herói
 ; --- Botão Start (16-bit Auto-polling) ---
 START_BUTTON       = $1000
 
+
+
+MEDIUM_CRAB_POOL_COUNT = 4
+
+
 ; =============================================================================
 ; MAPA CENTRALIZADO DE ALOCAÇÃO DA DIRECT PAGE (DP MEMORY LAYOUT)
 ; =============================================================================
@@ -224,6 +229,19 @@ HERO_SUPER_DAMAGE = 10          ; Dano em área aplicado a todos os inimigos ati
     Z_Pos               .byte   ; Altura vertical em relação ao chão (0 = no chão, >0 = no ar) usada pro superknockback
     Super_Meter         .byte   ; 0 a 8 (8 = Super pronto para X + Y)
 
+.endstruct
+
+
+
+
+
+.struct MediumCrabStruct
+    X_Pos           .word   ; Posição X no mundo (0..2048)
+    Y_Pos           .byte   ; Posição Y atual (linha dos pés no ar)
+    Base_Ground_Y   .byte   ; Linha Y do chão onde o crab quica
+    Vel_Y           .byte   ; Velocidade vertical com sinal (-8..+8)
+    State           .byte   ; STATE_WALKING (ativo), STATE_DYING, STATE_DEAD
+    Dying_Timer     .byte   ; Timer de piscada ao morrer (0..20)
 .endstruct
 
 

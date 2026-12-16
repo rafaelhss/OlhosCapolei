@@ -24,13 +24,14 @@
 .import     DrawDroppedWeapon
 .import     MoveShooterCrab
 .import     MoveStomperCrab
-.import Rave_Mode_Active
+.import     Rave_Mode_Active
 
 ;----- Includes ----------------------------------------------------------------
 .include    "GameConstants.inc"
 .INCLUDE    "MemoryMapWRAM.inc"
-.INCLUDE "Weapon2.inc"
-.include "FlyingCrab.s"
+.INCLUDE    "Weapon2.inc"
+.include    "MediumCrab.inc"
+.include    "FlyingCrab.s"
 
 
 .segment "RODATA"
@@ -42,26 +43,23 @@ Enemy_AI_Pool:
 ENEMY_AI_POOL_COUNT = 4
 
 .segment "BSS"
-Sort_Actor_Ptrs:    .res 10             ; 5 ponteiros 16-bit (BigHero + 4 inimigos)
-Sort_Actor_Y:       .res 5              ; 5 valores Y_Pos (8-bit)
 
+Sort_Actor_Ptrs:    .res 18             ; 9 ponteiros 16-bit (BigHero + 4 Melee + 4 Medium)
+Sort_Actor_Y:       .res 9              ; 9 valores Y_Pos (8-bit)
 
 .segment "CODE"
 
 
 .proc DrawAllActorsSorted
-   
-
-
         php
         sep #$20
         rep #$10
         .a8
         .i16
 
-        phx                             ; Preserva índice X da OAM na PILHA (imune a DP!)
+        phx                             ; Preserva indice X da OAM na PILHA (imune a DP!)
 
-        ; --- 1. Popula os 5 atores ---
+        ; --- 1. Popula os 9 atores (BigHero + 4 Melee + 4 Medium) ---
         rep #$20
         .a16
         lda #.loword(BigHero)
@@ -74,6 +72,14 @@ Sort_Actor_Y:       .res 5              ; 5 valores Y_Pos (8-bit)
         sta a:Sort_Actor_Ptrs + 6
         lda #.loword(PennyCrab)
         sta a:Sort_Actor_Ptrs + 8
+        lda #.loword(MediumCrabA)
+        sta a:Sort_Actor_Ptrs + 10
+        lda #.loword(MediumCrabB)
+        sta a:Sort_Actor_Ptrs + 12
+        lda #.loword(MediumCrabC)
+        sta a:Sort_Actor_Ptrs + 14
+        lda #.loword(MediumCrabD)
+        sta a:Sort_Actor_Ptrs + 16
         sep #$20
         .a8
 
@@ -88,12 +94,32 @@ Sort_Actor_Y:       .res 5              ; 5 valores Y_Pos (8-bit)
         lda PennyCrab + MeleeCrabStruct::Y_Pos
         sta a:Sort_Actor_Y + 4
 
-        ; --- 2. Insertion Sort (5 elementos, ordem DECRESCENTE de Y) ---
+        lda MediumCrabA + MediumCrabStruct::Base_Ground_Y
+        sec
+        sbc #48
+        sta a:Sort_Actor_Y + 5
+
+        lda MediumCrabB + MediumCrabStruct::Base_Ground_Y
+        sec
+        sbc #48
+        sta a:Sort_Actor_Y + 6
+
+        lda MediumCrabC + MediumCrabStruct::Base_Ground_Y
+        sec
+        sbc #48
+        sta a:Sort_Actor_Y + 7
+
+        lda MediumCrabD + MediumCrabStruct::Base_Ground_Y
+        sec
+        sbc #48
+        sta a:Sort_Actor_Y + 8
+
+        ; --- 2. Insertion Sort (9 elementos, ordem DECRESCENTE de Y) ---
         lda #1
-        sta z:DP_TEMP_CALC                ; i = 1..4
+        sta z:DP_TEMP_CALC              ; i = 1..8
 @SortOuter:
         lda z:DP_TEMP_CALC
-        cmp #5
+        cmp #9
         bcs @RenderSorted
 
         rep #$20
@@ -122,7 +148,7 @@ Sort_Actor_Y:       .res 5              ; 5 valores Y_Pos (8-bit)
 
         lda a:Sort_Actor_Y - 1, y
         cmp z:DP_TEMP_00
-        bcs @InsertKey                  ; Já está ordenado (Y[j-1] >= key_Y)
+        bcs @InsertKey                  ; Ja esta ordenado (Y[j-1] >= key_Y)
 
         sta a:Sort_Actor_Y, y           ; Move Y[j-1] -> Y[j]
 
@@ -156,13 +182,13 @@ Sort_Actor_Y:       .res 5              ; 5 valores Y_Pos (8-bit)
         inc z:DP_TEMP_CALC
         bra @SortOuter
 
-        ; --- 3. Renderiza os 5 atores na ordem ordenada ---
+        ; --- 3. Renderiza os 9 atores na ordem ordenada ---
 @RenderSorted:
-        plx                             ; Restaura índice X da OAM da PILHA!
-        ldy #0                          ; Y = índice de renderização (0, 2, 4, 6, 8)
+        plx                             ; Restaura indice X da OAM da PILHA!
+        ldy #0                          ; Y = indice de renderizacao (0, 2, 4 .. 16)
 
 @RenderLoop:
-        cpy #10
+        cpy #18
         bcs @DoneAll
 
         phy                             ; Preserva contador do loop na PILHA!
@@ -172,7 +198,17 @@ Sort_Actor_Y:       .res 5              ; 5 valores Y_Pos (8-bit)
         cmp #.loword(BigHero)
         beq @IsHero
 
-        ; É um inimigo: empilha ponteiro e chama DrawMeleeCrab
+        ; Verifica se o ponteiro pertence ao pool MediumCrab (A, B, C ou D)
+        cmp #.loword(MediumCrabA)
+        beq @IsMediumCrab
+        cmp #.loword(MediumCrabB)
+        beq @IsMediumCrab
+        cmp #.loword(MediumCrabC)
+        beq @IsMediumCrab
+        cmp #.loword(MediumCrabD)
+        beq @IsMediumCrab
+
+        ; E um MeleeCrab/Chefe: empilha ponteiro e chama DrawMeleeCrab
         pha
         sep #$20
         .a8
@@ -181,16 +217,22 @@ Sort_Actor_Y:       .res 5              ; 5 valores Y_Pos (8-bit)
         pla
         bra @NextRender
 
+@IsMediumCrab:
+        tay                             ; Y = ponteiro para MediumCrabStruct
+        sep #$20
+        .a8
+        jsr DrawSingleMediumCrab
+        bra @NextRender
+
 @IsHero:
         sep #$20
         .a8
-        ; Se o herói estiver armado, desenha a arma equipada logo antes dele na OAM
-        ; Assim ela fica na frente do BigHero, mas atrás de inimigos com Y maior!
+        ; Se o heroi estiver armado, desenha a arma equipada logo antes dele na OAM
         lda BigHero + BigHeroStruct::Current_Weapon_ID
         cmp #WEAPON_ID_UNARMED
         beq @DrawHeroBody
 
-         ; 3. Registra as Armas Equipadas (Iterando sobre Weapon_Pool)
+        ; Registra as Armas Equipadas (Iterando sobre Weapon_Pool)
         ldy #0
 @CollectWeaponsLoop:
         cpy #(WEAPON_POOL_COUNT * 2)
@@ -203,10 +245,10 @@ Sort_Actor_Y:       .res 5              ; 5 valores Y_Pos (8-bit)
         sep #$20
         .a8
 
-        phy                             ; Preserva índice do loop de Weapon_Pool
+        phy                             ; Preserva indice do loop de Weapon_Pool
         ldy z:DP_TEMP_00
         jsr CheckAndDrawEquippedWeapon
-        ply                             ; Restaura índice do loop de Weapon_Pool
+        ply                             ; Restaura indice do loop de Weapon_Pool
 
         iny
         iny
@@ -214,10 +256,8 @@ Sort_Actor_Y:       .res 5              ; 5 valores Y_Pos (8-bit)
 
 @DoneCollectWeapons:
 
-
 @DrawHeroBody:
         jsr DrawBigHero
-
 
 @NextRender:
         ply                             ; Restaura contador do loop da PILHA!
@@ -309,7 +349,7 @@ Sort_Actor_Y:       .res 5              ; 5 valores Y_Pos (8-bit)
 .endproc
 
 ; =============================================================================
-;   AssignEnemyRoles (Estilo TMNT: Turtles in Time - Estável e Relativo à Câmera)
+;   AssignEnemyRoles (Estilo TMNT: Turtles in Time - Estavel e Relativo a Camera)
 ; =============================================================================
 .proc AssignEnemyRoles
         php
@@ -364,7 +404,7 @@ Sort_Actor_Y:       .res 5              ; 5 valores Y_Pos (8-bit)
         rts
 
 @ActiveEnemy:
-        ; Voadores, Atiradores e Stompers não ocupam papéis de cerco corpo-a-corpo (0..3)
+        ; Voadores, Atiradores e Stompers nao ocupam papeis de cerco corpo-a-corpo (0..3)
         lda a:MeleeCrabStruct::Enemy_Type, x
         cmp #ENEMY_TYPE_PENNY
         beq @SkipRoleAssign
@@ -373,21 +413,21 @@ Sort_Actor_Y:       .res 5              ; 5 valores Y_Pos (8-bit)
         CMP #ENEMY_TYPE_DENGUE_FLYING
         bne @AssignMeleeRole
 @SkipRoleAssign:
-            rts
+        rts
 @AssignMeleeRole:
         ; Atribui o papel atual (0, 1, 2 ou 3) e incrementa o contador
         lda AI_Role_Counter
         sta a:MeleeCrabStruct::Attack_Sector, x
         inc AI_Role_Counter
 
-        ; Se o herói está dando a estrela (STATE_DODGING), congela o alvo
+        ; Se o heroi esta dando a estrela (STATE_DODGING), congela o alvo
         lda BigHero + BigHeroStruct::State
         cmp #STATE_DODGING
         bne @UpdateEnemyTargets
         rts
 
 @UpdateEnemyTargets:
-        ; Verifica em qual lado do Herói este inimigo está (0 = Esq, 1 = Dir)
+        ; Verifica em qual lado do Heroi este inimigo esta (0 = Esq, 1 = Dir)
         rep #$20
         .a16
         lda a:MeleeCrabStruct::X_Pos, x
@@ -414,7 +454,7 @@ Sort_Actor_Y:       .res 5              ; 5 valores Y_Pos (8-bit)
 @NotRole2:
         jmp @DoRole3
 
-; --- PAPEL 0: Atacante Principal (mantém o lado atual sem dar a volta à toa) ---
+; --- PAPEL 0: Atacante Principal (mantem o lado atual sem dar a volta a toa) ---
 @DoRole0:
         rep #$20
         .a16
@@ -466,7 +506,7 @@ Sort_Actor_Y:       .res 5              ; 5 valores Y_Pos (8-bit)
         stz AI_Role0_Side
         bra @SetAttackLeft
 
-; --- PAPEL 1: Atacante Secundário (sempre lado oposto ao Papel 0) ---
+; --- PAPEL 1: Atacante Secundario (sempre lado oposto ao Papel 0) ---
 @DoRole1:
         lda AI_Role0_Side
         beq @SetAttackRight
@@ -566,7 +606,7 @@ Sort_Actor_Y:       .res 5              ; 5 valores Y_Pos (8-bit)
         clc
         rts
 
-; --- Define alvo de espera à DIREITA ---
+; --- Define alvo de espera a DIREITA ---
 @SetWaitRight:
         rep #$20
         .a16
@@ -591,7 +631,7 @@ Sort_Actor_Y:       .res 5              ; 5 valores Y_Pos (8-bit)
         adc #20
         bra @ClampAndStoreWaitY
 
-; --- Define alvo de espera à ESQUERDA ---
+; --- Define alvo de espera a ESQUERDA ---
 @SetWaitLeft:
         rep #$20
         .a16
@@ -630,7 +670,7 @@ Sort_Actor_Y:       .res 5              ; 5 valores Y_Pos (8-bit)
         sta a:MeleeCrabStruct::Target_Attack_Y, x
         rts
 
-; --- Trava X dentro da câmera visível (.a16 garantido na entrada e saída) ---
+; --- Trava X dentro da camera visivel (.a16 garantido na entrada e saida) ---
 @ClampCamX:
         .a16
         phy

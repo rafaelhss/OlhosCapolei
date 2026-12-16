@@ -233,6 +233,14 @@ src/Game/Input.s.o:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/OlhosCapolei.dir/build.make CMakeFiles/OlhosCapolei.dir/src/Game/Input.s.o
 .PHONY : src/Game/Input.s.o
 
+src/Game/MediumCrab.o: src/Game/MediumCrab.s.o
+.PHONY : src/Game/MediumCrab.o
+
+# target to build an object file
+src/Game/MediumCrab.s.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/OlhosCapolei.dir/build.make CMakeFiles/OlhosCapolei.dir/src/Game/MediumCrab.s.o
+.PHONY : src/Game/MediumCrab.s.o
+
 src/Game/MeleeCrab.o: src/Game/MeleeCrab.s.o
 .PHONY : src/Game/MeleeCrab.o
 
@@ -367,6 +375,7 @@ help:
 	@echo "... src/Game/HUD.o"
 	@echo "... src/Game/Init.o"
 	@echo "... src/Game/Input.o"
+	@echo "... src/Game/MediumCrab.o"
 	@echo "... src/Game/MeleeCrab.o"
 	@echo "... src/Game/MiniCrabSwarm.o"
 	@echo "... src/Game/ShooterCrab.o"

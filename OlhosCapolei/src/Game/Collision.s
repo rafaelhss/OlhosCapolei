@@ -12,6 +12,9 @@
 .export     UpdateAllCollisions
 .export     ApplyEdgeCollisions
 .export     ExecuteSuperScreenDamage
+.export IsHeroVulnerable
+.export StartHeroDeath
+
 
 ;----- Imports -----------------------------------------------------------------
 .import     BigHero
@@ -39,7 +42,8 @@
 .include    "GameConstants.inc"
 .include    "MemoryMapWRAM.inc"
 .INCLUDE "Audio.inc"
-.include "SpecialItems.inc"
+.INCLUDE "SpecialItems.inc"
+.include "MediumCrab.inc"
 ;----- Constants ---------------------------------------------------------------
 VADER_KNOCKBACK = 12
 
@@ -72,7 +76,9 @@ Collectible_Bit_Table:
         
         JSR CheckSpecialItemsVsHero
         
-        jsr CheckMiniCrabSwarmVsHero
+        JSR CheckMiniCrabSwarmVsHero
+        
+        jsr CheckMediumCrabsCollisions
 
         ; 2. Loop sobre todos os inimigos ativos
         ldx #0
@@ -1422,7 +1428,6 @@ Collectible_Bit_Table:
 .endproc
 
 
-.export ExecuteSuperScreenDamage
 .proc ExecuteSuperScreenDamage
         php
         sep #$20
@@ -1448,6 +1453,31 @@ Collectible_Bit_Table:
         sta MiniCrab_Active, y
         iny
         bra @ClearSwarmLoop
+
+; Limpa eventuais MediumCrabs ativos na tela durante o Super
+ldy #0
+@ClearMediumCrabsLoop:
+        cpy #(MEDIUM_CRAB_POOL_COUNT * 2)
+        bcs @DamageMainEnemies
+        rep #$20
+        .a16
+        lda a:MediumCrab_Pool, y
+        tax
+        sep #$20
+        .a8
+        lda a:MediumCrabStruct::State, x
+        cmp #STATE_WALKING
+        bne @NextClearMedium
+        lda #STATE_DYING
+        sta a:MediumCrabStruct::State, x
+        lda #0
+        sta a:MediumCrabStruct::Dying_Timer, x
+@NextClearMedium:
+        iny
+        iny
+        bra @ClearMediumCrabsLoop
+
+
 
         ; Percorre os 4 slots principais de inimigos e aplica 10 de dano em cada vivo
 @DamageMainEnemies:

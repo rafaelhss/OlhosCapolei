@@ -36,6 +36,7 @@
 .INCLUDE "Weapon2.inc"
 .include "SpecialItems.inc"
 
+.include "MediumCrab.inc"
 ;-------------------------------------------------------------------------------
 
 
@@ -276,6 +277,8 @@ Britney_Layout_64x128:
 
         ; --- INICIALIZAÇÃO DOS INIMIGOS MELEE ---
         JSR InitAllMeleeCrabs
+        JSR InitAllMediumCrabs
+
         
         JSR ResetEnemyBullets
         
