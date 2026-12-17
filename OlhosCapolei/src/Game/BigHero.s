@@ -30,7 +30,8 @@
 .import Go_Sign_Timer
 .import HUD_Dirty_Flag
 
-
+.import Reserve_Weapon_Ptr
+.import Weapon_Pool
 
 
 
@@ -939,6 +940,18 @@ SkipHeroDraw:
         sep #$20
         .a8
 
+@CheckReserveButton:
+        rep #$20
+        .a16
+        lda JOYTRIGGER1
+        and #R_BUTTON
+        sep #$20
+        .a8
+        beq @CheckPickupButton
+
+        jsr HandleReserveContainerSwap
+        JMP @PickupDone
+        
 @CheckPickupButton:
         rep #$20                    
         .a16
@@ -1665,5 +1678,100 @@ MoveDone:
         sta Camera_X
         sep #$20
         .a8
+        rts
+.endproc
+
+
+.proc HandleReserveContainerSwap
+        ; 1. Bloqueia se já existe alguma arma subindo para o contêiner
+        ldx #0
+@CheckRisingLoop:
+        cpx #(WEAPON_POOL_COUNT * 2)
+        bcs @NoRisingWeapon
+        rep #$20
+        .a16
+        lda a:Weapon_Pool, x
+        tay
+        sep #$20
+        .a8
+        lda a:WeaponStruct::Active, y
+        cmp #WEAPON_STATE_TO_CONTAINER
+        beq @AbortSwap
+        inx
+        inx
+        bra @CheckRisingLoop
+@AbortSwap:
+        rts
+
+@NoRisingWeapon:
+        ; 2. Verifica se o contêiner possui uma arma guardada
+        rep #$20
+        .a16
+        lda Reserve_Weapon_Ptr
+        cmp #$FFFF
+        beq @ContainerIsEmpty
+        tay                             ; Y = Slot guardado no contêiner
+        sep #$20
+        .a8
+
+        ; Faz a arma do contêiner cair no centro da tela com gravidade
+        lda #WEAPON_STATE_THROWN
+        sta a:WeaponStruct::Active, y
+        LDA #00
+        sta a:WeaponStruct::Speed_X, y
+        lda #1
+        sta a:WeaponStruct::Speed_Y, y
+
+        lda BigHero + BigHeroStruct::Y_Pos
+        clc
+        adc #48
+        sta a:WeaponStruct::Target_Y, y
+
+        lda #32
+        sta a:WeaponStruct::Y_Pos, y
+
+        rep #$20
+        .a16
+        lda Camera_X
+        clc
+        adc #120
+        sta a:WeaponStruct::X_Pos, y
+
+        lda #$FFFF
+        sta Reserve_Weapon_Ptr
+        sep #$20
+        .a8
+        bra @CheckHeroEquippedWeapon
+
+@ContainerIsEmpty:
+        sep #$20
+        .a8
+
+@CheckHeroEquippedWeapon:
+        ; 3. Verifica se o herói está segurando uma arma
+        lda BigHero + BigHeroStruct::Current_Weapon_ID
+        cmp #WEAPON_ID_UNARMED
+        beq @SwapFinished
+
+        jsr LoadActiveWeaponToY
+        cpy #0
+        beq @ClearHeroHand
+
+        ; Envia a arma equipada para cima até o contêiner
+        lda #WEAPON_STATE_TO_CONTAINER
+        STA a:WeaponStruct::Active, y
+        lda #00
+        sta a:WeaponStruct::Melee_Timer, y
+        sta a:WeaponStruct::Melee_Frame, y
+        sta a:WeaponStruct::Hitbox_Active, y
+        sta a:WeaponStruct::Speed_X, y
+        lda #<(-7)
+        sta a:WeaponStruct::Speed_Y, y
+
+@ClearHeroHand:
+        lda #WEAPON_ID_UNARMED
+        sta BigHero + BigHeroStruct::Current_Weapon_ID
+
+@SwapFinished:
         rts
 .endproc

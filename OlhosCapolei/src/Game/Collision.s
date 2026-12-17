@@ -416,8 +416,10 @@ Collectible_Bit_Table:
 ;            z:DP_ENEMY_STRUCT_PTR = Ponteiro 16-bit para MeleeCrabStruct
 ; =============================================================================
 .proc ApplyWeaponCollisions
-        lda a:WeaponStruct::Active, y
+        LDA a:WeaponStruct::Active, y
         cmp #WEAPON_STATE_THROWN
+        beq @CheckEnemyVulnerable
+        cmp #WEAPON_STATE_TO_CONTAINER
         beq @CheckEnemyVulnerable
         rts
 

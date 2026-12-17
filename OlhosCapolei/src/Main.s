@@ -118,11 +118,12 @@ _ResetAlign:
         lda a:WeaponStruct::Active, y
         cmp #WEAPON_STATE_EQUIPPED
         beq @SkipEquipped
+        cmp #WEAPON_STATE_INACTIVE
+        beq @SkipEquipped
         jsr DrawDroppedWeapon
 @SkipEquipped:
         rts
 .endproc
-
 
 ; -------------------------------------------------------------------------------
 ;   ENGINE GAME LOOP (Pipeline Limpo de Alta Performance)
@@ -618,3 +619,6 @@ Super_Intro_Timer: .res 1       ; 150 frames (2.5s) de aviso "LET'S HAVE A TECHN
 .export Super_Intro_Timer
 Go_Quote_Mode:     .res 1       ; 0 = "GIMME, GIMME MORE!" | 1 = "LET'S HAVE A TECHNO PARTY!"
 .export Go_Quote_Mode
+
+Reserve_Weapon_Ptr: .res 2      ; Ponteiro ($FFFF = contêiner vazio)
+.export Reserve_Weapon_Ptr

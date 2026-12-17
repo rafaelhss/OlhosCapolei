@@ -28,6 +28,7 @@
 .import     WeaponE
 .import     Bullet_Pool
 .import     Camera_X
+.import Reserve_Weapon_Ptr
 
 ;----- Includes ----------------------------------------------------------------
 .include "GameConstants.inc"
@@ -387,12 +388,96 @@ Weapon_Chain_Anims_Table:
 ;   Entrada: Y = Endereço absoluto do slot a processar
 ;-------------------------------------------------------------------------------
 .proc UpdateProjectiles
-        ; 1. Se estiver voando (THROWN), executa a física de parábola original
-        lda a:WeaponStruct::Active, y
-        cmp #WEAPON_STATE_THROWN
-        bne Continue
+       
+        LDA a:WeaponStruct::Active, y
+        CMP #WEAPON_STATE_THROWN
+        bne @CheckToContainer
         jmp StartFisica
 
+@CheckToContainer:
+        cmp #WEAPON_STATE_TO_CONTAINER
+        beq MoveToContainerFisica
+        cmp #WEAPON_STATE_CONTAINER
+        beq LockInContainerFisica
+        jmp Continue
+LockInContainerFisica:
+        rep #$20
+        .a16
+        lda Camera_X
+        clc
+        adc #120                        ; Centro horizontal da caixa (96 + 24)
+        sta a:WeaponStruct::X_Pos, y
+        sep #$20
+        .a8
+        lda #32                         ; Centro vertical da caixa (8 + 24)
+        sta a:WeaponStruct::Y_Pos, y
+        rts
+
+MoveToContainerFisica:
+        ; Alinha X suavemente com o centro do contêiner (Camera_X + 120)
+        rep #$20
+        .a16
+        lda Camera_X
+        clc
+        adc #120
+        sta z:DP_TEMP_00
+
+        lda a:WeaponStruct::X_Pos, y
+        cmp z:DP_TEMP_00
+        beq @MoveUpContainer
+        bcc @SlideRightContainer
+
+@SlideLeftContainer:
+        sec
+        sbc #4
+        cmp z:DP_TEMP_00
+        bcs @SaveContainerX
+        lda z:DP_TEMP_00
+        bra @SaveContainerX
+
+@SlideRightContainer:
+        clc
+        adc #4
+        cmp z:DP_TEMP_00
+        bcc @SaveContainerX
+        lda z:DP_TEMP_00
+
+@SaveContainerX:
+        sta a:WeaponStruct::X_Pos, y
+        sep #$20
+        .a8
+
+@MoveUpContainer:
+        sep #$20
+        .a8
+        lda a:WeaponStruct::Y_Pos, y
+        cmp #37
+        bcc @ArrivedAtContainer
+        sec
+        sbc #7
+        sta a:WeaponStruct::Y_Pos, y
+        rts
+
+@ArrivedAtContainer:
+        lda #32
+        sta a:WeaponStruct::Y_Pos, y
+        lda #WEAPON_STATE_CONTAINER
+        sta a:WeaponStruct::Active, y
+        lda #00
+        sta a:WeaponStruct::Speed_X, y
+        sta a:WeaponStruct::Speed_Y, y
+
+        rep #$20
+        .a16
+        lda Camera_X
+        clc
+        adc #120
+        sta a:WeaponStruct::X_Pos, y
+        tya
+        sta Reserve_Weapon_Ptr
+        sep #$20
+        .a8
+        rts
 Continue:        
         ; 2. Se estiver equipada, verifica o timer de ataque corpo a corpo
         cmp #WEAPON_STATE_EQUIPPED
@@ -493,8 +578,10 @@ Continue3:
         sta a:WeaponStruct::Melee_Frame, y
         sta a:WeaponStruct::Hitbox_Active, y    ; Garante hitbox desligada no fim do golpe
 Exit:
-        rts
+        RTS
+        
 
+        
 StartFisica:
         ; 1. Deslocamento Horizontal (estende o sinal de Speed_X para 16-bit)
         lda a:WeaponStruct::Speed_X, y
@@ -662,9 +749,25 @@ Draw:
         cmp #1
         bne @ProcessMultiTile
 
-        ; =====================================================================
-        ; FAST PATH - RENDERIZAÇÃO DE ARMA SIMPLES (1 BLOCO 16x16)
-        ; =====================================================================
+         LDA a:WeaponStruct::Active, y
+        cmp #WEAPON_STATE_CONTAINER
+        bne @SingleWorldCoords
+
+        lda #120
+        sta OAMMIRROR, x
+        inx
+        lda #16
+        sta OAMMIRROR, x
+        inx
+        lda a:WeaponStruct::Tile_ID, y
+        sta OAMMIRROR, x
+        inx
+        lda #$30
+        sta OAMMIRROR, x
+        inx
+        rts
+
+@SingleWorldCoords:
         rep #$20
         .a16
         lda a:WeaponStruct::X_Pos, y
@@ -827,10 +930,13 @@ Draw:
         ldy #$0000                      ; Inicializa o indexador do laço de blocos
 
 @MultiTileLoop:
-        ; --- CÁLCULO DO EIXO X COM SUPORTE A H-FLIP ---
+        ; --- CÁLCULO DO EIXO X ---
         phx                             
         ldx z:DP_WEAPON_POOL_PTR
         lda a:WeaponStruct::Active, x
+        cmp #WEAPON_STATE_CONTAINER
+        beq @MultiContainerX
+
         cmp #WEAPON_STATE_EQUIPPED
         bne @MultiNoXFlip
 
@@ -840,11 +946,11 @@ Draw:
 @MultiXFlip:
         lda #0
         sec
-        sbc (DP_HERO_LAYOUT_PTR), y     ; ◄ CORREÇÃO: Lê da tabela dinâmica apontada na DP
+        sbc (DP_HERO_LAYOUT_PTR), y
         bra @MultiApplyXPos
 
 @MultiNoXFlip:
-        lda (DP_HERO_LAYOUT_PTR), y     ; ◄ CORREÇÃO: Lê da tabela dinâmica apontada na DP
+        lda (DP_HERO_LAYOUT_PTR), y
 
 @MultiApplyXPos:
         rep #$20
@@ -852,22 +958,43 @@ Draw:
         and #$00FF
         cmp #$0080
         bcc @PosOffset
-        ora #$FF00                      ; Estende o sinal do offset negativo para 16 bits
+        ora #$FF00
 @PosOffset:
         ldx z:DP_WEAPON_POOL_PTR
         clc
         adc a:WeaponStruct::X_Pos, x
         sec
         sbc Camera_X
-        sta z:DP_TEMP_00                ; Salva Screen_X (16-bit)
+        sta z:DP_TEMP_00
 
-        ; Clipping individual deste bloco: se saiu de 0..255, pula para o próximo bloco
         and #$FF00
         beq @MultiInScreen
         sep #$20
         .a8
-        plx                             ; Restaura ponteiro da OAM sem avançar
-        iny                             ; Pula X, Y, Tile e Attr deste bloco
+        plx
+        iny
+        iny
+        iny
+        iny
+        cpy #16
+        bne @MultiTileLoop
+        ldy z:DP_WEAPON_POOL_PTR
+        rts
+
+@MultiContainerX:
+        lda (DP_HERO_LAYOUT_PTR), y
+        clc
+        adc #120                        ; Posição fixa na tela (centro da caixa)
+        sta z:DP_TEMP_00
+        cmp #96                         ; Borda esquerda útil (Col 12 * 8)
+        bcc @ClipContainerTileX
+        cmp #145                        ; Borda direita útil (160 - 16 + 1)
+        bcs @ClipContainerTileX
+        bra @WriteMultiOAM
+
+@ClipContainerTileX:
+        plx
+        iny
         iny
         iny
         iny
@@ -879,22 +1006,63 @@ Draw:
 @MultiInScreen:
         sep #$20
         .a8
-        plx                             ; Restaura ponteiro da OAM
+
+@WriteMultiOAM:
+        plx
         lda z:DP_TEMP_00
-        sta OAMMIRROR, x                ; Grava apenas 1 byte (Screen_X) na OAM
+        sta OAMMIRROR, x
         inx
         iny
 
         ; --- CÁLCULO DO EIXO Y ---
         phx
-        lda (DP_HERO_LAYOUT_PTR), y     ; ◄ CORREÇÃO
+        lda (DP_HERO_LAYOUT_PTR), y
+        sta z:DP_TEMP_01                ; Salva offset Y do bloco
         ldx z:DP_WEAPON_POOL_PTR
+        lda a:WeaponStruct::Active, x
+        cmp #WEAPON_STATE_CONTAINER
+        beq @MultiContainerY
+
+        lda z:DP_TEMP_01
         clc
-        adc a:WeaponStruct::Y_Pos, x     
+        adc a:WeaponStruct::Y_Pos, x
+        sta z:DP_TEMP_01
+        bra @CommitMultiY
+
+@MultiContainerY:
+        lda z:DP_TEMP_01
+        clc
+        adc #16                         ; Posição fixa na tela (centro da caixa)
+        sta z:DP_TEMP_01
+        cmp #8                          ; Borda superior útil (Linha 1 * 8)
+        bcc @ClipContainerTileY
+        cmp #25                         ; Borda inferior útil (72 - 16 + 1)
+        bcs @ClipContainerTileY
+
+@CommitMultiY:
         plx
-        sta OAMMIRROR, x                
+        lda z:DP_TEMP_01
+        sta OAMMIRROR, x
         inx
-        iny                              
+        iny
+        bra @ProcessMultiTileID
+
+@ClipContainerTileY:
+        plx
+        dex                             ; Desfaz o byte X já escrito na OAMMIRROR
+        iny                             ; Pula Y, Tile e Attr
+        iny
+        iny
+        cpy #16
+        beq @Continue
+        jmp @MultiTileLoop
+
+@Continue:
+        ldy z:DP_WEAPON_POOL_PTR
+        rts
+
+@ProcessMultiTileID:
+                          
 
         ; --- PROCESSAMENTO DO TILE ID ---
         lda (DP_HERO_LAYOUT_PTR), y     ; ◄ CORREÇÃO: Pega o ID estrito definido em cada struct de frame!

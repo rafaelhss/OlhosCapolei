@@ -8,6 +8,7 @@
 .export UpdateTechnoText
 
 
+
 ;----- Imports -----------------------------------------------------------------
 .import     BigHero
 .import     InitDemo
@@ -44,6 +45,8 @@ GO_ANIM_MASK    = $08           ; Velocidade da animação ($08 = troca a cada 8
 ;GO_TILE_BASE    = $18           ; Tile inicial do britney.chr na VRAM ($60C0)
 ;GO_TILE_BASE    = $1C           ; Deslocado +4 tiles por causa de L, T, N, P ($18..$1B)
 GO_TILE_BASE    = $20           ; Britney 64x64 começa no tile $30
+
+
 
 ; =============================================================================
 ;   MAPEAMENTO DE TILES DO HUDBG3.CHR

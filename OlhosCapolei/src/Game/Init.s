@@ -73,6 +73,9 @@
 
 .import HUDBG3_CHR, HUDBG3_PAL
 
+.import DrawWeaponContainerBG3
+.import Reserve_Weapon_Ptr
+
 
 .segment "RODATA"
 
@@ -284,6 +287,12 @@ Britney_Layout_64x128:
         
         JSR ResetSpecialItems
 
+        rep #$20
+        .a16
+        lda #$FFFF
+        sta Reserve_Weapon_Ptr
+        sep #$20
+        .a8
 
 
 
@@ -596,6 +605,7 @@ Britney_Layout_64x128:
         ; Limpa o Tilemap do BG3 ($5000 a $53FF) com Tile $00 (Transparente)
         jsr ClearBG3Tilemap
 
+      
 
         ; ; Limpa os Tilemaps de BG1 e BG2 ($4000 a $4FFF) antes de construir o cenário
         ; lda #$80
