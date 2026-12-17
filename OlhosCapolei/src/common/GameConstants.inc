@@ -16,6 +16,12 @@ SCREEN_BOTTOM   = $df   ; Limite inferior da tela = 223
 GAME_STATE_MENU    = 0
 GAME_STATE_PLAYING = 1
 
+; --- Índices das Fases (Current_Stage) ---
+STAGE_TUTORIAL     = 0
+STAGE_1            = 1
+STAGE_2            = 2
+STAGE_COUNT        = 3
+
 ; --- Máquina de Estados Geral ---
 STATE_WALKING   = 0
 STATE_PREPARING = 1
@@ -107,8 +113,9 @@ SWARM_TOP_Y     = 143   ; Topo da rua onde eles brotam
 SWARM_COUNT     = 16    ; Quantidade simultânea de mini crabs
 
 WORLD_LEFT       = 0
-WORLD_RIGHT      = 2048
+WORLD_RIGHT      = 4096
 CAMERA_MAX_X     = (WORLD_RIGHT - 256)
+
 
 CAMERA_SCROLL_RIGHT_EDGE = 140
 CAMERA_SCROLL_LEFT_EDGE  = 80
@@ -152,6 +159,12 @@ COLLECTIBLE_ALL_MASK  = $01FF
 
 HERO_SUPER_MAX    = 11
 HERO_SUPER_DAMAGE = 10
+
+
+
+
+
+
 
 ; =============================================================================
 ; DEFINIÇÕES DE ESTRUTURAS DE DADOS (WRAM TABLES)

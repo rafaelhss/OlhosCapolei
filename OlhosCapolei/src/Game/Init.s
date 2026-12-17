@@ -48,7 +48,7 @@
 .import Camera_X
 .import Current_Stage
 .import Stage_Scripts_Table
-.import Stage2_Sky_Color
+.import Stage_Sky_Colors_Table
 .import Stage_Script_Ptr
 .import HUD_Dirty_Flag, HUD_Last_Enemy_Ptr
 .import GameOver_Shown, SlowMo_Counter
@@ -479,22 +479,16 @@ Britney_Layout_64x128:
         cpx #64                         ; 64 bytes (Paleta 0 e Paleta 1)
         bcc @LoadPalLoop
 
-        ; Pinta o céu padrão da Fase 1 (Cor $00 = Azul claro)
+        ; Pinta a Cor $00 (Céu) conforme Current_Stage (0=Tutorial Rosa, 1=Fase 1 Azul, 2=Fase 2 Noite)
+        lda Current_Stage
+        asl                             ; Multiplica por 2 (2 bytes por cor RGB555)
+        tax
         stz CGADD
-        lda #$90
+        lda f:Stage_Sky_Colors_Table, x
         sta CGDATA
-        lda #$F2
+        lda f:Stage_Sky_Colors_Table + 1, x
         sta CGDATA
 
-        ; Se Current_Stage == 1 (Fase 2), sobrescreve o céu (Cor $00) com cor de anoitecer
-        lda Current_Stage
-        cmp #1
-        bne @SkipNightSky
-        stz CGADD
-        lda f:Stage2_Sky_Color
-        sta CGDATA
-        lda f:Stage2_Sky_Color + 1
-        sta CGDATA
 @SkipNightSky:
 
 

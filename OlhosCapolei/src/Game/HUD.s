@@ -138,11 +138,16 @@ Enemy_HUD_Portraits:
         .byte $48, $4A                  ; 3: ENEMY_TYPE_PENNY
 
 
-; Strings do Menu ("FASE 1" e "FASE 2", 6 tiles cada)
+Menu_Text_Tutorial:
+        .byte CHR_T, CHR_U, CHR_T, CHR_O, CHR_R, CHR_I, CHR_A, CHR_L
 Menu_Text_Stage1:
         .byte CHR_F, CHR_A, CHR_S, CHR_E, CHR_SPACE, CHR_1
 Menu_Text_Stage2:
         .byte CHR_F, CHR_A, CHR_S, CHR_E, CHR_SPACE, CHR_2
+
+; Posição Y da cabeça do BigHero no menu para cada opção (0=Tutorial, 1=Fase 1, 2=Fase 2)
+Menu_Cursor_Y_Table:
+        .byte 84, 100, 116
 
 
 Super_Party_Text:
@@ -474,9 +479,21 @@ Techno_Quote_Line2:
         sta CGDATA
         lda #$03
         sta CGDATA
+        ; --- ESCREVE "TUTORIAL" NA LINHA 11, COLUNA 12 ($516C) ---
+        ldx #$516C
+        stx VMADDL
+        ldy #0
+@WriteTutorialLoop:
+        lda a:Menu_Text_Tutorial, y
+        sta VMDATAL
+        lda #$2C
+        sta VMDATAH
+        iny
+        cpy #8
+        bcc @WriteTutorialLoop
 
-        ; --- ESCREVE "FASE 1" NA LINHA 12, COLUNA 13 ($518D) ---
-        ldx #$518D
+        ; --- ESCREVE "FASE 1" NA LINHA 13, COLUNA 13 ($51AD) ---
+        ldx #$51AD
         stx VMADDL
         ldy #0
 @WriteStage1Loop:
@@ -522,18 +539,36 @@ Techno_Quote_Line2:
         rep #$10
         .a8
         .i16
-
-        ; --- 1. ALTERNA ENTRE FASE 1 (0) E FASE 2 (1) ---
+        ; --- 1. ALTERNA ENTRE TUTORIAL (0), FASE 1 (1) E FASE 2 (2) ---
         rep #$20
         .a16
         lda JOYTRIGGER1
-        bit #(UP_BUTTON | DOWN_BUTTON)
-        beq @CheckStartMenu
+        bit #DOWN_BUTTON
+        bne @MenuNextOption
+        bit #UP_BUTTON
+        bne @MenuPrevOption
+        bra @CheckStartMenu
+
+@MenuNextOption:
+        sep #$20
+        .a8
+        inc Current_Stage
+        lda Current_Stage
+        cmp #STAGE_COUNT
+        bcc @DrawMenuCursor
+        stz Current_Stage
+        bra @DrawMenuCursor
+
+@MenuPrevOption:
         sep #$20
         .a8
         lda Current_Stage
-        eor #$01
+        bne @DecStage
+        lda #(STAGE_COUNT - 1)
         sta Current_Stage
+        bra @DrawMenuCursor
+@DecStage:
+        dec Current_Stage
         bra @DrawMenuCursor
 
 @CheckStartMenu:
@@ -565,14 +600,10 @@ Techno_Quote_Line2:
         .a8
         ldx #0                          ; Ponteiro OAM = 0
 
-        ; FASE 1 -> Y = 92 | FASE 2 -> Y = 116
+        ldy #0
         lda Current_Stage
-        beq @CursorFase1
-        lda #116
-        bra @SetCursorY
-@CursorFase1:
-        lda #92
-@SetCursorY:
+        tay
+        lda a:Menu_Cursor_Y_Table, y
         sta z:DP_TEMP_00
 
         ; Metade esquerda da cabeça do BigHero (Tile $00, X = 68)

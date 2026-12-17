@@ -12,6 +12,9 @@
 
 
 .export UpdateStageDirector
+.export Tutorial_Script
+.export Stage_Scripts_Table
+.export Stage_Sky_Colors_Table
 
 .import  Camera_X, Stage_Script_Ptr, Stage_Script_Idx
 .import  Enemy_AI_Pool
@@ -23,6 +26,136 @@
 .segment "RODATA"
 STAGE_ENEMY_POOL_COUNT = 4
 
+Tutorial_Script:
+    ; --- BLOCO 1 (Cam_X = 0): Armas iniciais + VaderCrab (dropa Power-Up) ---
+    .word 0, 110
+    .byte 145, (SPAWN_KIND_WEAPON | WEAPON_ID_ROCK), $6D, $01
+
+    .word 0, 160
+    .byte 155, (SPAWN_KIND_WEAPON | WEAPON_ID_WOOD), $00, $04
+
+    .word 0, 210
+    .byte 130, (ENEMY_TYPE_VADER | ENEMY_DROP_POWERUP), $00, 0
+
+    .word ($8000 | 60), 0
+    .byte 0, 0, 0, 0
+
+    ; --- BLOCO 2 (Cam_X = 200): Corrente + MediumCrab (inimigo médio) ---
+    .word 200, 340
+    .byte 145, (SPAWN_KIND_WEAPON | WEAPON_ID_CHAIN), $00, $04
+
+    .word ($2000 | 200), 16
+    .byte 175, 0, 0, 0
+
+    ; --- BLOCO 3 (Cam_X = 400): Pistola + Arrastão de Mini Crabs (pequenos) ---
+    .word 400, 540
+    .byte 145, (SPAWN_KIND_WEAPON | WEAPON_ID_PISTOL), $00, $04
+
+    .word ($4000 | 400), 580
+    .byte 0, 0, 0, 0
+
+    ; --- BLOCO 4 (Cam_X = 600): Martelo + Dengue no chão (dropa Super) ---
+    .word 600, 740
+    .byte 145, (SPAWN_KIND_WEAPON | WEAPON_ID_HAMMER), $0E, $01
+
+    .word 600, 810
+    .byte 130, (ENEMY_TYPE_DENGUE | ENEMY_DROP_SUPER), $01, 0
+
+    .word ($8000 | 650), 0
+    .byte 0, 0, 0, 0
+
+    ; --- BLOCO 5 (Cam_X = 850): Dengue Voador (dropa Colecionável) ---
+    .word 850, 1060
+    .byte 130, (ENEMY_TYPE_DENGUE_FLYING | ENEMY_DROP_COLLECTIBLE), $02, 0
+
+    .word ($8000 | 900), 0
+    .byte 0, 0, 0, 0
+
+    ; --- BLOCO 6 (Cam_X = 1100): RapaNuiCrab (Stomper) ---
+    .word 1100, 1310
+    .byte 135, ENEMY_TYPE_RAPA, $03, 30
+
+    .word ($8000 | 1150), 0
+    .byte 0, 0, 0, 0
+
+    ; --- BLOCO 7 (Cam_X = 1350): PennyCrab (Atirador de balões) ---
+    .word 1350, 1560
+    .byte 135, ENEMY_TYPE_PENNY, $00, 0
+
+    .word ($8000 | 1400), 0
+    .byte 0, 0, 0, 0
+
+        ; --- BLOCO 8 (Cam_X = 1650): 2 VaderCrabs ---
+    .word 1650, 1880
+    .byte 120, ENEMY_TYPE_VADER, $00, 0
+    .word 1650, 1910
+    .byte 165, ENEMY_TYPE_VADER, $01, 15
+    .word ($8000 | 1700), 0
+    .byte 0, 0, 0, 0
+
+    ; --- BLOCO 9 (Cam_X = 1950): 1 VaderCrab + 1 RapaNuiCrab ---
+    .word 1950, 2180
+    .byte 125, ENEMY_TYPE_VADER, $00, 0
+    .word 1950, 2210
+    .byte 165, ENEMY_TYPE_RAPA, $03, 20
+    .word ($8000 | 2000), 0
+    .byte 0, 0, 0, 0
+
+    ; --- BLOCO 10 (Cam_X = 2250): 1 VaderCrab + 1 RapaNuiCrab + 1 PennyCrab ---
+    .word 2250, 2480
+    .byte 115, ENEMY_TYPE_VADER, $00, 0
+    .word 2250, 2500
+    .byte 145, ENEMY_TYPE_RAPA, $03, 15
+    .word 2250, 2520
+    .byte 175, ENEMY_TYPE_PENNY, $01, 30
+    .word ($8000 | 2300), 0
+    .byte 0, 0, 0, 0
+
+    ; --- BLOCO 11 (Cam_X = 2550): 1 VaderCrab + 1 Dengue Flying ---
+    .word 2550, 2780
+    .byte 155, ENEMY_TYPE_VADER, $00, 0
+    .word 2550, 2810
+    .byte 115, ENEMY_TYPE_DENGUE_FLYING, $02, 15
+    .word ($8000 | 2600), 0
+    .byte 0, 0, 0, 0
+
+
+    ; --- BLOCO 12 (Cam_X = 2850): 1 DengueCrab + 1 VaderCrab + 1 PennyCrab ---
+    .word 2850, 3080
+    .byte 115, ENEMY_TYPE_DENGUE, $00, 0
+    .word 2850, 3100
+    .byte 145, (ENEMY_TYPE_VADER | ENEMY_DROP_POWERUP), $01, 15
+    .word 2850, 3120
+    .byte 175, ENEMY_TYPE_PENNY, $02, 30
+    .word ($8000 | 2900), 0
+    .byte 0, 0, 0, 0
+
+    ; --- BLOCO 13 (Cam_X = 3150): Quarteto Misto (Dengue + Vader + Penny + Rapa) ---
+    .word 3150, 3380
+    .byte 110, ENEMY_TYPE_DENGUE, $00, 0
+    .word 3150, 3400
+    .byte 132, ENEMY_TYPE_VADER, $01, 10
+    .word 3150, 3420
+    .byte 155, ENEMY_TYPE_PENNY, $02, 20
+    .word 3150, 3440
+    .byte 178, (ENEMY_TYPE_RAPA | ENEMY_DROP_SUPER), $03, 30
+    .word ($8000 | 3200), 0
+    .byte 0, 0, 0, 0
+
+    ; --- BLOCO 14 (Cam_X = 3450): Desafio Final - 4 VaderCrabs ---
+    .word 3450, 3680
+    .byte 110, ENEMY_TYPE_VADER, $00, 0
+    .word 3450, 3700
+    .byte 132, ENEMY_TYPE_VADER, $01, 10
+    .word 3450, 3720
+    .byte 155, ENEMY_TYPE_VADER, $02, 20
+    .word 3450, 3740
+    .byte 178, ENEMY_TYPE_VADER, $03, 30
+    .word ($8000 | 3500), 0
+    .byte 0, 0, 0, 0
+
+    ; Fim do Tutorial
+    .word $FFFF
 
 
 ; Formato de cada evento (8 bytes):
@@ -162,16 +295,18 @@ Stage2_Script:
 
     .word $FFFF
 
-.export Stage_Scripts_Table
+
 Stage_Scripts_Table:
+    .word .loword(Tutorial_Script)
     .word .loword(Stage1_Script)
     .word .loword(Stage2_Script)
 
-; Paleta da Fase 2 (Anoitecer - 64 bytes igual a Test_BG_Palettes)
-; Os primeiros 2 bytes ($00 da CGRAM) definem a cor do ceu!
-.export Stage2_Sky_Color
-Stage2_Sky_Color:
-    .word $2406                         ; Azul-arroxeado escuro (Anoitecer)
+; Cores do céu (Índice $00 da CGRAM em RGB555) por fase:
+
+Stage_Sky_Colors_Table:
+    .word $651F                         ; 0: Tutorial - Rosa vibrante (R=31, G=8, B=25)
+    .word $F290                         ; 1: Fase 1   - Azul claro padrão
+    .word $2406                         ; 2: Fase 2   - Azul-arroxeado escuro (Anoitecer)
 
 
 
