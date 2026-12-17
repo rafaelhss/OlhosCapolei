@@ -279,15 +279,24 @@ Weapon_Chain_Anims_Table:
 
         ldx #0
 @Loop:
-        cpx #(WEAPON_POOL_COUNT * 2)
+        CPX #(WEAPON_POOL_COUNT * 2)
         bcs @Done
 
         rep #$20
         .a16
         lda a:Weapon_Pool, x
-        tay                             ; Y = Ponteiro do slot atual (WeaponA..WeaponE)
-
+        tay
+        sep #$20
+        .a8
+        lda a:WeaponStruct::Active, y
+        cmp #WEAPON_STATE_CONTAINER
+        beq @SkipClearSlot
+        cmp #WEAPON_STATE_TO_CONTAINER
+        BEQ @SkipClearSlot
+        
         ; 1. Zera campos 16-bit (.word)
+        rep #$20                        
+        .a16
         lda #$0000
         sta a:WeaponStruct::X_Pos, y
         sta a:WeaponStruct::Hitbox_X1, y
@@ -311,6 +320,7 @@ Weapon_Chain_Anims_Table:
         sta a:WeaponStruct::Hitbox_Y1, y
         sta a:WeaponStruct::Hitbox_Y2, y
 
+@SkipClearSlot:
         inx
         inx
         bra @Loop

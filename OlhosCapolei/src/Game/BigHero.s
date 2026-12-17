@@ -908,7 +908,7 @@ SkipHeroDraw:
         .a8
         lda BigHero + BigHeroStruct::Super_Meter
         cmp #HERO_SUPER_MAX
-        bcc @CheckPickupButton           ; Barra ainda não encheu (0..7)
+        bcc @CheckReserveButton           ; Barra ainda não encheu (0..7)
 
         rep #$20
         .a16
@@ -941,6 +941,11 @@ SkipHeroDraw:
         .a8
 
 @CheckReserveButton:
+        lda Super_Intro_Timer
+        bne @CheckPickupButton
+        lda Rave_Mode_Active
+        bne @CheckPickupButton
+
         rep #$20
         .a16
         lda JOYTRIGGER1
@@ -1683,11 +1688,18 @@ MoveDone:
 
 
 .proc HandleReserveContainerSwap
-        ; 1. Bloqueia se já existe alguma arma subindo para o contêiner
+        ; 1. Verifica se já existe alguma arma subindo (e valida o ponteiro do contêiner)
+        rep #$20
+        .a16
+        lda #$FFFF
+        sta Reserve_Weapon_Ptr
+        sep #$20
+        .a8
+
         ldx #0
-@CheckRisingLoop:
+@ScanPoolLoop:
         cpx #(WEAPON_POOL_COUNT * 2)
-        bcs @NoRisingWeapon
+        bcs @ScanDone
         rep #$20
         .a16
         lda a:Weapon_Pool, x
@@ -1696,12 +1708,27 @@ MoveDone:
         .a8
         lda a:WeaponStruct::Active, y
         cmp #WEAPON_STATE_TO_CONTAINER
-        beq @AbortSwap
+        beq @AbortSwap                  ; Já tem arma subindo -> aguarda terminar
+        cmp #WEAPON_STATE_CONTAINER
+        bne @NextSlot
+
+        ; Encontrou a arma guardada no contêiner! Atualiza Reserve_Weapon_Ptr
+        rep #$20
+        .a16
+        tya
+        sta Reserve_Weapon_Ptr
+        sep #$20
+        .a8
+
+@NextSlot:
         inx
         inx
-        bra @CheckRisingLoop
+        bra @ScanPoolLoop
+
 @AbortSwap:
         rts
+
+@ScanDone:
 
 @NoRisingWeapon:
         ; 2. Verifica se o contêiner possui uma arma guardada
