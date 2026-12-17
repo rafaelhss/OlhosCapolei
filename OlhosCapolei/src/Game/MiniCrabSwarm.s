@@ -7,17 +7,14 @@
 .p816
 .a8
 .i16
-
 .export     TriggerMiniCrabSwarm
 .export     UpdateMiniCrabSwarm
 .export     DrawMiniCrabSwarm
+.export     ClearMiniCrabSwarm
 
-.export Swarm_Prep_Timer, Swarm_Base_X
-.export MiniCrab_Active, MiniCrab_X_Off, MiniCrab_Y
+.export     Swarm_Prep_Timer, Swarm_Base_X
+.export     MiniCrab_Active, MiniCrab_X_Off, MiniCrab_Y
 
-
-
-.import     BigHero
 .import     Camera_X
 .import     FrameCounter
 .import     rand
@@ -26,8 +23,8 @@
 .include    "MemoryMapWRAM.inc"
 .include    "DirectPage.inc"
 
-SWARM_PREP_DURATION     = 120    ; frames aviso no topo (Y=96) antes de descer!
-SWARM_DURATION          = 240   ; 3 segundos de descida contínua
+SWARM_PREP_DURATION     = 120   ; 2 segundos de aviso no topo (Y=96)
+SWARM_DURATION          = 240   ; 4 segundos de descida contínua
 SWARM_BOTTOM_Y          = 224   ; Borda inferior da tela (224px NTSC)
 MINI_CRAB_TILE          = $20   ; Tile 16x16 da página 01
 MINI_CRAB_ATTR_A        = $31   ; Paleta 0, prioridade 3, sem flip
@@ -76,7 +73,7 @@ MiniCrab_Speed:         .res SWARM_COUNT
 
         ; Os 8 primeiros aparecem JÁ visíveis em SWARM_TOP_Y (96) como aviso!
         ; Os 8 seguintes ficam escalonados acima para formar a cachoeira depois
-        cpx #8
+        cpx #(SWARM_COUNT / 2)
         bcc @InitFrontLine
 
         phx
@@ -202,13 +199,20 @@ MiniCrab_Speed:         .res SWARM_COUNT
         adc Swarm_Base_X
         sec
         sbc Camera_X
-        cmp #$FFF0
-        bcs @VisibleX
         cmp #$0100
-        bcc @VisibleX
+        bcs @Skip16                     ; Ignora se X < 0 (negativo em 16-bit) ou X >= 256
+        sep #$20
+        .a8
+        sta z:DP_TEMP_00
+        bra @ApplyPrepShake
+
+@Skip16:
         sep #$20
         .a8
         bra @Next
+
+@ApplyPrepShake:
+
 
 @VisibleX:
         sep #$20
@@ -260,6 +264,24 @@ MiniCrab_Speed:         .res SWARM_COUNT
         iny
         bra @Loop
 
+@Done:
+        rts
+.endproc
+
+; =============================================================================
+;   ClearMiniCrabSwarm (Limpa todos os mini caranguejos ativos — ex: durante Super)
+; =============================================================================
+.proc ClearMiniCrabSwarm
+        stz Swarm_Prep_Timer
+        stz Swarm_Timer
+
+        ldx #0
+@Loop:
+        cpx #SWARM_COUNT
+        bcs @Done
+        stz MiniCrab_Active, x
+        inx
+        bra @Loop
 @Done:
         rts
 .endproc

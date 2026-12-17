@@ -17,7 +17,6 @@
 .include "Util.inc"
 
 .segment "RODATA"
-WALK_SPEED = $01
 WALK_ANIM_SPEED = $08 
 
 PREPARING_ANIM_SPEED = 10
@@ -99,35 +98,12 @@ CheckHurt:
         bcs Done                        ; Carry Set = estava em hitstun neste frame
 
 @ProcessIA:
-        ; --- RASTREAMENTO DINÂMICO DE FACING DURANTE O PREPARO [ eu acho que isso nao tinha que ser feito aqui e sim no UpdatePreparingState...]---
-        lda a:MeleeCrabStruct::State, y
-        cmp #STATE_PREPARING            
-        bne @AvaliaEstados              
-        
-        rep #$20
-        .a16
-        lda a:MeleeCrabStruct::X_Pos, y
-        cmp BigHero + BigHeroStruct::X_Pos
-        sep #$20
-        .a8
-        bcc @OlhaDireitaPreparo
-
-@OlhaEsquerdaPreparo:
-        lda #0
-        sta a:MeleeCrabStruct::Facing, y
-        bra @AvaliaEstados
-
-@OlhaDireitaPreparo:
-        lda #1
-        sta a:MeleeCrabStruct::Facing, y
-
-@AvaliaEstados:
-        lda a:MeleeCrabStruct::State, y
+        LDA a:MeleeCrabStruct::State, y
         cmp #STATE_ATACKING
-        bne @CheckPreparing  ;Se nao esta atacando, verifica se está preparando
-        jsr UpdateAttackingState ;Esta atacando, atualiza o estado de ataque
-        bra Done ;Apos atualizar o estado de ataque, fim
-
+        bne @CheckPreparing
+        jsr UpdateAttackingState
+        bra Done
+        
 @CheckPreparing:
         cmp #STATE_PREPARING
         bne @CheckResting ;Se nao esta preparando, verifica se está descansando
@@ -452,7 +428,7 @@ Done:
         sta a:MeleeCrabStruct::Anim_Timer, y
         bne @Done 
         
-        lda #08 
+        lda #WALK_ANIM_SPEED 
         sta a:MeleeCrabStruct::Anim_Timer, y
         
         ;TODO perguntar pra IA o que ta acontecendo aqui.
@@ -486,6 +462,22 @@ Done:
 
 
 .proc UpdatePreparingState
+        ; Vira na direção do herói enquanto prepara o golpe
+        rep #$20
+        .a16
+        lda a:MeleeCrabStruct::X_Pos, y
+        cmp BigHero + BigHeroStruct::X_Pos
+        sep #$20
+        .a8
+        bcc @FaceRightPrep
+        lda #0
+        sta a:MeleeCrabStruct::Facing, y
+        bra @UpdateTimerPrep
+@FaceRightPrep:
+        lda #1
+        sta a:MeleeCrabStruct::Facing, y
+
+@UpdateTimerPrep:
         lda a:MeleeCrabStruct::Preparing_Timer, y
         clc
         adc #1
@@ -1615,12 +1607,6 @@ Penny_Animation_Table:
 .word .loword(PennyCrab_Layout)
 .word .loword(PennyCrab_Layout_Frame1)
 
-
-Enemy_Master_Animation_Table:
-.word .loword(Vader_Animation_Table)
-.word .loword(Dengue_Animation_Table)
-.word .loword(Rapa_Animation_Table)
-.word .loword(Penny_Animation_Table)
 
 
 DengueFlying_Animation_Table:

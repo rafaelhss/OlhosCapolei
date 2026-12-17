@@ -1014,6 +1014,9 @@ SkipHeroDraw:
 
         ; Localiza com segurança qual slot físico de arma está na mão do herói em Y
         jsr LoadActiveWeaponToY
+        cpy #0
+        beq @PickupDone
+
         
         ; === NOVO FILTRO DE COMPORTAMENTO MELEE vs THROW ===
         ; Se o herói estiver segurando a madeira (WEAPON_ID_WOOD = 3), pula o arremesso!
@@ -1197,9 +1200,9 @@ MoveDone:
         .a8
 
         lda BigHero + BigHeroStruct::SuperKnock_Timer
-        beq @ZeroHeight                 ; t == 0 -> no chão
+        beq @ZeroHeight
         cmp #32
-        bcs @ZeroHeight                 ; t >= 32 -> no chão
+        bcs @ZeroHeight
 
         sta $4202                       ; Multiplicando A = t (1..31)
         lda #32
@@ -1207,15 +1210,15 @@ MoveDone:
         sbc BigHero + BigHeroStruct::SuperKnock_Timer
         sta $4203                       ; Multiplicando B = (32 - t)
 
-        nop                             ; Aguarda 8 ciclos para multiplicação de hardware
+        nop
         nop
         nop
         nop
 
         rep #$20
         .a16
-        lda $4216                       ; A = t * (32 - t) (máx 256)
-        tax                             ; X = x (guarda 1x no registrador X de 16-bit!)
+        lda $4216                       ; A = x = t * (32 - t) (máx 256)
+        tax                             ; X = x
 
         asl a                           ; A = 2x
         pha                             ; Salva 2x na pilha
@@ -1223,23 +1226,19 @@ MoveDone:
         asl a                           ; A = 8x
         clc
         adc 1,s                         ; A = 8x + 2x = 10x
-        ply                             ; Limpa o 2x da pilha (preservando A!)
-        txy                             ; (opcional, A ainda tem 10x)
-        stx $4204                       ; (não precisa) -> soma X direto via transferência:
-        pha                             ; Salva 10x na pilha
+        sta 1,s                         ; Substitui topo da pilha por 10x
         txa                             ; A = x
         clc
-        adc 1,s                         ; A = 10x + x = 11x
-        ply                             ; Limpa 10x da pilha
+        adc 1,s                         ; A = 11x
+        ply                             ; Limpa pilha
 
-        ; Divide por 64 (>> 6) -> resultado garantido entre 0 e 44 pixels!
+        ; Divide por 64 (>> 6) -> altura máxima de 44 pixels
         lsr a
         lsr a
         lsr a
         lsr a
         lsr a
         lsr a
-
 
         sep #$20
         .a8
@@ -1249,7 +1248,6 @@ MoveDone:
         lda #0
         rts
 .endproc
-
 
 ;-------------------------------------------------------------------------------
 ;   UpdateHeroSuperKnockback
@@ -1729,8 +1727,6 @@ MoveDone:
         rts
 
 @ScanDone:
-
-@NoRisingWeapon:
         ; 2. Verifica se o contêiner possui uma arma guardada
         rep #$20
         .a16

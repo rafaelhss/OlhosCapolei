@@ -7,6 +7,5 @@ MEDIUM_CRAB_INC = 1
 .import     SpawnMediumCrab
 .import     UpdateAllMediumCrabs
 .import     DrawSingleMediumCrab
-.import     CheckMediumCrabsCollisions
 
 .endif

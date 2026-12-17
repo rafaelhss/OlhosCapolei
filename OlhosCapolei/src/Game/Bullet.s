@@ -20,7 +20,6 @@
 ;----- Includes ----------------------------------------------------------------
 .include    "GameConstants.inc"
 .INCLUDE    "MemoryMapWRAM.inc"
-.include "Audio.inc"
 
 .segment "RODATA"
 Bullet_Pool:
@@ -87,7 +86,7 @@ Bullet_Pool:
         phy                             ; Preserva índice do loop de balas
         rep #$20
         .a16
-        lda a:Bullet_Pool, y            ; <--- Trocar f: por a:
+        lda a:Bullet_Pool, y            
         tay                             ; Y = Ponteiro para BulletStruct atual
         sep #$20
         .a8
@@ -125,21 +124,19 @@ Bullet_Pool:
         adc a:BulletStruct::X_Pos, y
         sta a:BulletStruct::X_Pos, y
 
-        ; 2. Verifica se saiu pela esquerda (X_Pos < Camera_X ou underflow < 0)
-        ; Se o bit 15 estiver ligado ($8000..$FFFF), X_Pos ficou negativo -> desativa!
-        ; 2. Verifica se saiu pela esquerda (permite margem virtual de 64px: $FFC0)
-        ; Só desativa se passou de -64 ($FFC0) no espaço da câmera
+        ; 2. Verifica limites da câmera (-64px a +320px)
         sec
-        sbc Camera_X                    ; A = Screen_X (signed 16-bit)
-        cmp #$FFC0                      ; Screen_X >= -64? ($FFC0..$FFFF)
-        bcs @CheckRightBound            ; Se >= -64 (negativo dentro da margem), continua!
-        cmp #(SCREEN_RIGHT + 64)        ; Screen_X >= 320?
-        bcs @Deactivate16               ; Se >= 320 (ou < -64), desativa!
+        sbc Camera_X                    ; A = Screen_X (16-bit)
+        cmp #$FFC0                      ; Entre -64 ($FFC0) e -1 ($FFFF)?
+        bcs @KeepActive16
+        cmp #(SCREEN_RIGHT + 64)        ; >= 320 ($0140)?
+        bcs @Deactivate16
 
-@CheckRightBound:
+@KeepActive16:
         sep #$20
         .a8
         rts
+
 
 
 @Deactivate16:

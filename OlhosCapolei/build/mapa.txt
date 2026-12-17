@@ -23,65 +23,65 @@ Init.s.o:
 Input.s.o:
     CODE              Offs=0006A2  Size=000123  Align=00001  Fill=0000
 BigHero.s.o:
-    CODE              Offs=0007C5  Size=000857  Align=00001  Fill=0000
+    CODE              Offs=0007C5  Size=000858  Align=00001  Fill=0000
     RODATA            Offs=000120  Size=000220  Align=00001  Fill=0000
 Weapon2.s.o:
-    CODE              Offs=00101C  Size=00053C  Align=00001  Fill=0000
+    CODE              Offs=00101D  Size=00053C  Align=00001  Fill=0000
     RODATA            Offs=000340  Size=0001E4  Align=00001  Fill=0000
 Bullet.s.o:
-    CODE              Offs=001558  Size=0000B9  Align=00001  Fill=0000
+    CODE              Offs=001559  Size=0000B9  Align=00001  Fill=0000
     RODATA            Offs=000524  Size=000004  Align=00001  Fill=0000
 MeleeCrab.s.o:
-    CODE              Offs=001611  Size=00065D  Align=00001  Fill=0000
-    RODATA            Offs=000528  Size=000B54  Align=00001  Fill=0000
+    CODE              Offs=001612  Size=000656  Align=00001  Fill=0000
+    RODATA            Offs=000528  Size=000B4C  Align=00001  Fill=0000
 Stage.s.o:
-    CODE              Offs=001C6E  Size=00019E  Align=00001  Fill=0000
-    RODATA            Offs=00107C  Size=0000F2  Align=00001  Fill=0000
+    CODE              Offs=001C68  Size=00019E  Align=00001  Fill=0000
+    RODATA            Offs=001074  Size=0000F2  Align=00001  Fill=0000
 Collision.s.o:
-    CODE              Offs=001E0C  Size=0006FA  Align=00001  Fill=0000
-    RODATA            Offs=00116E  Size=000012  Align=00001  Fill=0000
+    CODE              Offs=001E06  Size=000893  Align=00001  Fill=0000
+    RODATA            Offs=001166  Size=000012  Align=00001  Fill=0000
 HUD.s.o:
-    CODE              Offs=002506  Size=0005F9  Align=00001  Fill=0000
-    RODATA            Offs=001180  Size=000087  Align=00001  Fill=0000
+    CODE              Offs=002699  Size=0005F9  Align=00001  Fill=0000
+    RODATA            Offs=001178  Size=000087  Align=00001  Fill=0000
 Effects.s.o:
-    CODE              Offs=002AFF  Size=0001F4  Align=00001  Fill=0000
-    RODATA            Offs=001207  Size=000037  Align=00001  Fill=0000
+    CODE              Offs=002C92  Size=0001F4  Align=00001  Fill=0000
+    RODATA            Offs=0011FF  Size=000037  Align=00001  Fill=0000
     BSS               Offs=000002  Size=000028  Align=00001  Fill=0000
 EnemyAI.s.o:
-    CODE              Offs=002CF3  Size=000583  Align=00001  Fill=0000
-    RODATA            Offs=00123E  Size=000008  Align=00001  Fill=0000
+    CODE              Offs=002E86  Size=000583  Align=00001  Fill=0000
+    RODATA            Offs=001236  Size=000008  Align=00001  Fill=0000
     BSS               Offs=00002A  Size=00001B  Align=00001  Fill=0000
 EnemyBullets.s.o:
-    CODE              Offs=003276  Size=0003C2  Align=00001  Fill=0000
-    RODATA            Offs=001246  Size=000004  Align=00001  Fill=0000
+    CODE              Offs=003409  Size=0003C2  Align=00001  Fill=0000
+    RODATA            Offs=00123E  Size=000004  Align=00001  Fill=0000
 ShooterCrab.s.o:
-    CODE              Offs=003638  Size=00027D  Align=00001  Fill=0000
+    CODE              Offs=0037CB  Size=00027D  Align=00001  Fill=0000
 StomperCrab.s.o:
-    CODE              Offs=0038B5  Size=000363  Align=00001  Fill=0000
+    CODE              Offs=003A48  Size=000363  Align=00001  Fill=0000
     BSS               Offs=000045  Size=000001  Align=00001  Fill=0000
 SpecialItems.s.o:
-    CODE              Offs=003C18  Size=00024E  Align=00001  Fill=0000
-    RODATA            Offs=00124A  Size=000021  Align=00001  Fill=0000
+    CODE              Offs=003DAB  Size=00024E  Align=00001  Fill=0000
+    RODATA            Offs=001242  Size=000021  Align=00001  Fill=0000
 FlyingCrab.s.o:
-    CODE              Offs=003E66  Size=0001CC  Align=00001  Fill=0000
+    CODE              Offs=003FF9  Size=0001CC  Align=00001  Fill=0000
 MiniCrabSwarm.s.o:
-    CODE              Offs=004032  Size=000129  Align=00001  Fill=0000
+    CODE              Offs=0041C5  Size=00013F  Align=00001  Fill=0000
     BSS               Offs=000046  Size=000044  Align=00001  Fill=0000
 MediumCrab.s.o:
-    CODE              Offs=00415B  Size=00042F  Align=00001  Fill=0000
-    RODATA            Offs=00126B  Size=00000C  Align=00001  Fill=0000
+    CODE              Offs=004304  Size=00025D  Align=00001  Fill=0000
+    RODATA            Offs=001263  Size=00000C  Align=00001  Fill=0000
     BSS               Offs=00008A  Size=000021  Align=00001  Fill=0000
 PPU.s.o:
-    CODE              Offs=00458A  Size=000072  Align=00001  Fill=0000
+    CODE              Offs=004561  Size=000072  Align=00001  Fill=0000
 Main.s.o:
-    CODE              Offs=0045FC  Size=000171  Align=00001  Fill=0000
+    CODE              Offs=0045D3  Size=000171  Align=00001  Fill=0000
     BSS               Offs=0000AB  Size=0001B2  Align=00001  Fill=0000
 spc-ca65.s.o:
-    CODE              Offs=00476D  Size=00031C  Align=00001  Fill=0000
+    CODE              Offs=004744  Size=00031C  Align=00001  Fill=0000
     BSS               Offs=00025D  Size=000039  Align=00001  Fill=0000
     ZEROPAGE          Offs=000000  Size=00000F  Align=00001  Fill=0000
 Audio.s.o:
-    RODATA            Offs=001277  Size=000146  Align=00001  Fill=0000
+    RODATA            Offs=00126F  Size=000146  Align=00001  Fill=0000
     BSS               Offs=000296  Size=000004  Align=00001  Fill=0000
 
 
@@ -91,8 +91,8 @@ Name                   Start     End    Size  Align
 ----------------------------------------------------
 ZEROPAGE              0000E0  0000EE  00000F  00001
 BSS                   000640  0008D9  00029A  00001
-CODE                  008000  00CA88  004A89  00001
-RODATA                00CA89  00DE45  0013BD  00001
+CODE                  008000  00CA5F  004A60  00001
+RODATA                00CA60  00DE14  0013B5  00001
 HEADER                00FFC0  00FFDF  000020  00001
 VECTOR                00FFE4  00FFFF  00001C  00001
 SPRITEDATA            018000  01F1D1  0071D2  00001
@@ -101,89 +101,88 @@ AUDIODATA             038000  03D7E8  0057E9  00001
 
 Exports list by name:
 ---------------------
-ApplyEffectsHDMA          00AAFF RLA    BigHero                   0006EB RLA    
+ApplyEffectsHDMA          00AC92 RLA    BigHero                   0006EB RLA    
 BritneySnes_CHR           01E032 RLA    BritneySnes_PAL           01F032 RLA    
 Britney_VRAM_Loaded       00089C RLA    BuildTestBackgrounds      008000 RLA    
 Bullet                    000842 RLA    Bullet2                   000848 RLA    
-Bullet_Pool               00CFAD RLA    Camera_Lock_X             000883 RLA    
-Camera_X                  000881 RLA    CheckMediumCrabsCollisions 00C3B8 RLA    
-ClampEnemyY               009767 RLA    ClearBG3Tilemap           00A540 RLA    
-ClearCGRAM                00813E RLA    ClearOAMRAM               008167 RLA    
-ClearProjectilePool       00901C RLA    ClearRegisters            0080A1 RLA    
+Bullet_Pool               00CF84 RLA    Camera_Lock_X             000883 RLA    
+Camera_X                  000881 RLA    ClampEnemyY               009749 RLA    
+ClearBG3Tilemap           00A6D3 RLA    ClearCGRAM                00813E RLA    
+ClearMiniCrabSwarm        00C2EF RLA    ClearOAMRAM               008167 RLA    
+ClearProjectilePool       00901D RLA    ClearRegisters            0080A1 RLA    
 ClearVRAM                 00810F RLA    Collectibles_Count        00088C RLA    
 Collectibles_Mask         00088A RLA    ColorData                 01C000 RLA    
 Current_Stage             000880 RLA    DengueCrab                000772 RLA    
-DrawAllActorsSorted       00AEBF RLA    DrawAllBullets            009578 RLA    
-DrawAllEnemyBullets       00B449 RLA    DrawAllGroundWeapons      009539 RLA    
-DrawAllSpecialItems       00BD8A RLA    DrawBigHero               0087C5 RLA    
-DrawDroppedWeapon         009294 RLA    DrawHUDCollectibles       00A506 RLA    
-DrawHUDPortraits          00A561 RLA    DrawMeleeCrab             009ABF RLA    
-DrawMiniCrabSwarm         00C0DE RLA    DrawRaveBritney           008639 RLA    
-DrawSingleMediumCrab      00C2C8 RLA    EnemyBullet1              00084E RLA    
-EnemyBullet2              00085B RLA    EnemyBullet_Pool          00DCCF RLA    
-Enemy_AI_Pool             00DCC7 RLA    ExecuteSuperScreenDamage  00A3FA RLA    
-ForceAllEnemiesResting    00B23B RLA    FrameCounter              00087E RLA    
+DrawAllActorsSorted       00B052 RLA    DrawAllBullets            009579 RLA    
+DrawAllEnemyBullets       00B5DC RLA    DrawAllGroundWeapons      00953A RLA    
+DrawAllSpecialItems       00BF1D RLA    DrawBigHero               0087C5 RLA    
+DrawDroppedWeapon         009295 RLA    DrawHUDCollectibles       00A699 RLA    
+DrawHUDPortraits          00A6F4 RLA    DrawMeleeCrab             009AB9 RLA    
+DrawMiniCrabSwarm         00C271 RLA    DrawRaveBritney           008639 RLA    
+DrawSingleMediumCrab      00C471 RLA    EnemyBullet1              00084E RLA    
+EnemyBullet2              00085B RLA    EnemyBullet_Pool          00DC9E RLA    
+Enemy_AI_Pool             00DC96 RLA    ExecuteSuperScreenDamage  00A3F4 RLA    
+ForceAllEnemiesResting    00B3CE RLA    FrameCounter              00087E RLA    
 GameOver_Shown            000891 RLA    Game_State                00087F RLA    
 Go_Quote_Mode             00088F RLA    Go_Sign_Dirty             00088E RLA    
 Go_Sign_Timer             00088D RLA    HUDBG3_CHR                01C022 RLA    
 HUDBG3_PAL                01E022 RLA    HUD_Dirty_Flag            000889 RLA    
-HUD_Last_Enemy_Ptr        000887 RLA    InitAllMediumCrabs        00C15B RLA    
-InitAudio                 00DD08 RLA    InitDemo                  0081D6 RLA    
-InitMenuScreen            00A61B RLA    InitRNG                   0081B9 RLA    
-IsHeroVulnerable          00A33C RLA    LoadActiveWeaponToY       00947A RLA    
-LoadVRAM                  00C58A RLA    MediumCrabA               0006CA RLA    
-MediumCrabB               0006D1 RLA    MediumCrabC               0006D8 RLA    
-MediumCrabD               0006DF RLA    MediumCrab_Pool           00DCF4 RLA    
-MiniCrab_Active           00068A RLA    MiniCrab_X_Off            00069A RLA    
-MiniCrab_Y                0006AA RLA    Mosaic_Level              000893 RLA    
-Mosaic_Timer              000892 RLA    MoveBigHero               0089B3 RLA    
-MoveMeleeCrab             009611 RLA    MoveShooterCrab           00B638 RLA    
-MoveStomperCrab           00B8B5 RLA    NMIHandler                00C70F RLA    
-PennyCrab                 000708 RLA    PlaySFX                   00DD8D RLA    
-ProcessFireAttack         00949E RLA    ProcessMeleeAttack        009500 RLA    
-ProcessWeaponAttack       00907A RLA    RapaNuiCrab               0007A7 RLA    
-Rave_Color_Idx            000896 RLA    Rave_Mode_Active          000894 RLA    
-Rave_Timer                000895 RLA    ReadJoypad1               008195 RLA    
-Reserve_Weapon_Ptr        000840 RLA    ResetEnemyBullets         00B276 RLA    
-ResetHandler              00C5FC RLA    ResetSpecialItems         00BC18 RLA    
-SNESMOD_SPC               03C37E RLA    SNESMOD_SPC_END           03D7E9 RLA    
-SOUNDBANK_DATA            038000 RLA    Screen_Shake_Timer        000685 RLA    
-SetupPreSpawnMeleeStats   008546 RLA    SetupWeaponStats          008588 RLA    
-SlowMo_Counter            000890 RLA    SpawnEnemyBalloon         00B27F RLA    
-SpawnMediumCrab           00C187 RLA    SpawnSpecialItem          00BC38 RLA    
-SpecialItem1              000868 RLA    SpecialItem2              000873 RLA    
-SpecialItem_Pool          00DCD3 RLA    SpriteData                018000 RLA    
-Stage2_Sky_Color          00DBF5 RLA    Stage_Script_Ptr          000885 RLA    
-Stage_Scripts_Table       00DBF1 RLA    StartHeroDeath            00A355 RLA    
+HUD_Last_Enemy_Ptr        000887 RLA    InitAllMediumCrabs        00C304 RLA    
+InitAudio                 00DCD7 RLA    InitDemo                  0081D6 RLA    
+InitMenuScreen            00A7AE RLA    InitRNG                   0081B9 RLA    
+LoadActiveWeaponToY       00947B RLA    LoadVRAM                  00C561 RLA    
+MediumCrabA               0006CA RLA    MediumCrabB               0006D1 RLA    
+MediumCrabC               0006D8 RLA    MediumCrabD               0006DF RLA    
+MediumCrab_Pool           00DCC3 RLA    MiniCrab_Active           00068A RLA    
+MiniCrab_X_Off            00069A RLA    MiniCrab_Y                0006AA RLA    
+Mosaic_Level              000893 RLA    Mosaic_Timer              000892 RLA    
+MoveBigHero               0089B3 RLA    MoveMeleeCrab             009612 RLA    
+MoveShooterCrab           00B7CB RLA    MoveStomperCrab           00BA48 RLA    
+NMIHandler                00C6E6 RLA    PennyCrab                 000708 RLA    
+PlaySFX                   00DD5C RLA    ProcessFireAttack         00949F RLA    
+ProcessMeleeAttack        009501 RLA    ProcessWeaponAttack       00907B RLA    
+RapaNuiCrab               0007A7 RLA    Rave_Color_Idx            000896 RLA    
+Rave_Mode_Active          000894 RLA    Rave_Timer                000895 RLA    
+ReadJoypad1               008195 RLA    Reserve_Weapon_Ptr        000840 RLA    
+ResetEnemyBullets         00B409 RLA    ResetHandler              00C5D3 RLA    
+ResetSpecialItems         00BDAB RLA    SNESMOD_SPC               03C37E RLA    
+SNESMOD_SPC_END           03D7E9 RLA    SOUNDBANK_DATA            038000 RLA    
+Screen_Shake_Timer        000685 RLA    SetupPreSpawnMeleeStats   008546 RLA    
+SetupWeaponStats          008588 RLA    SlowMo_Counter            000890 RLA    
+SpawnEnemyBalloon         00B412 RLA    SpawnMediumCrab           00C330 RLA    
+SpawnSpecialItem          00BDCB RLA    SpecialItem1              000868 RLA    
+SpecialItem2              000873 RLA    SpecialItem_Pool          00DCA2 RLA    
+SpriteData                018000 RLA    Stage2_Sky_Color          00DBC4 RLA    
+Stage_Script_Ptr          000885 RLA    Stage_Scripts_Table       00DBC0 RLA    
 Super_Flash_Timer         000897 RLA    Super_Intro_Timer         000898 RLA    
 Super_Rave_Timer          000899 RLA    Swarm_Base_X              000688 RLA    
 Swarm_Prep_Timer          000686 RLA    Techno_Big_Tiles          01F052 RLA    
-Techno_Text_Drawn         00089B RLA    Test_BG_Palettes          00CA89 RLA    
-Test_BG_Tiles             00CAC9 RLA    TriggerMiniCrabSwarm      00C032 RLA    
-UpdateAllBullets          009558 RLA    UpdateAllCollisions       009E0C RLA    
-UpdateAllEnemies          00B015 RLA    UpdateAllEnemyBullets     00B307 RLA    
-UpdateAllMediumCrabs      00C1FE RLA    UpdateAllSpecialItems     00BCFE RLA    
-UpdateAllWeapons          009510 RLA    UpdateAudio               00DE2B RLA    
-UpdateBG3HUD              00A77A RLA    UpdateDyingState          0097CB RLA    
-UpdateEnemyHurtAndKnockback 0096A9 RLA    UpdateFloorHDMA           00AB47 RLA    
-UpdateGameOverMosaic      00ABFA RLA    UpdateGoSignAnim          00A912 RLA    
-UpdateHitMosaic           00AC24 RLA    UpdateMeleeCrabGeometry   00981F RLA    
-UpdateMenu                00A6E8 RLA    UpdateMiniCrabSwarm       00C091 RLA    
-UpdateOAMRAM              00C5D8 RLA    UpdatePreSpawnState       009706 RLA    
-UpdateRaveBritneyVRAM     0085A5 RLA    UpdateRaveColorMath       00AC3F RLA    
-UpdateSpawningState       009781 RLA    UpdateStageDirector       009C6E RLA    
-UpdateSuperSequence       00ACA4 RLA    UpdateTechnoText          00AA69 RLA    
-UpdateWalkAnimation       009806 RLA    VaderCrab                 00073D RLA    
+Techno_Text_Drawn         00089B RLA    Test_BG_Palettes          00CA60 RLA    
+Test_BG_Tiles             00CAA0 RLA    TriggerMiniCrabSwarm      00C1C5 RLA    
+UpdateAllBullets          009559 RLA    UpdateAllCollisions       009E06 RLA    
+UpdateAllEnemies          00B1A8 RLA    UpdateAllEnemyBullets     00B49A RLA    
+UpdateAllMediumCrabs      00C3A7 RLA    UpdateAllSpecialItems     00BE91 RLA    
+UpdateAllWeapons          009511 RLA    UpdateAudio               00DDFA RLA    
+UpdateBG3HUD              00A90D RLA    UpdateDyingState          0097AD RLA    
+UpdateEnemyHurtAndKnockback 00968B RLA    UpdateFloorHDMA           00ACDA RLA    
+UpdateGameOverMosaic      00AD8D RLA    UpdateGoSignAnim          00AAA5 RLA    
+UpdateHitMosaic           00ADB7 RLA    UpdateMeleeCrabGeometry   009801 RLA    
+UpdateMenu                00A87B RLA    UpdateMiniCrabSwarm       00C224 RLA    
+UpdateOAMRAM              00C5AF RLA    UpdatePreSpawnState       0096E8 RLA    
+UpdateRaveBritneyVRAM     0085A5 RLA    UpdateRaveColorMath       00ADD2 RLA    
+UpdateSpawningState       009763 RLA    UpdateStageDirector       009C68 RLA    
+UpdateSuperSequence       00AE37 RLA    UpdateTechnoText          00ABFC RLA    
+UpdateWalkAnimation       0097E8 RLA    VaderCrab                 00073D RLA    
 VaderData                 01A000 RLA    WeaponA                   0007DC RLA    
 WeaponB                   0007F0 RLA    WeaponC                   000804 RLA    
 WeaponD                   000818 RLA    WeaponE                   00082C RLA    
-Weapon_Pool               00CDC9 RLA    rand                      0081C4 RLA    
-spcBoot                   00C76D RLA    spcEffect                 00CA62 RLA    
-spcFlush                  00C9B5 RLA    spcFxParams               00CA75 RLA    
-spcGlobalVolume           00CA4A RLA    spcLoad                   00C7E0 RLA    
-spcLoadEffect             00C931 RLA    spcPlay                   00CA0B RLA    
-spcProcess                00C9C9 RLA    spcSetBank                00C7DD RLA    
-spcSetModuleVolume        00CA51 RLA    spcStop                   00CA12 RLA    
+Weapon_Pool               00CDA0 RLA    rand                      0081C4 RLA    
+spcBoot                   00C744 RLA    spcEffect                 00CA39 RLA    
+spcFlush                  00C98C RLA    spcFxParams               00CA4C RLA    
+spcGlobalVolume           00CA21 RLA    spcLoad                   00C7B7 RLA    
+spcLoadEffect             00C908 RLA    spcPlay                   00C9E2 RLA    
+spcProcess                00C9A0 RLA    spcSetBank                00C7B4 RLA    
+spcSetModuleVolume        00CA28 RLA    spcStop                   00C9E9 RLA    
 
 
 
@@ -222,51 +221,50 @@ InitRNG                   0081B9 RLA    rand                      0081C4 RLA
 InitDemo                  0081D6 RLA    SetupPreSpawnMeleeStats   008546 RLA    
 SetupWeaponStats          008588 RLA    UpdateRaveBritneyVRAM     0085A5 RLA    
 DrawRaveBritney           008639 RLA    DrawBigHero               0087C5 RLA    
-MoveBigHero               0089B3 RLA    ClearProjectilePool       00901C RLA    
-ProcessWeaponAttack       00907A RLA    DrawDroppedWeapon         009294 RLA    
-LoadActiveWeaponToY       00947A RLA    ProcessFireAttack         00949E RLA    
-ProcessMeleeAttack        009500 RLA    UpdateAllWeapons          009510 RLA    
-DrawAllGroundWeapons      009539 RLA    UpdateAllBullets          009558 RLA    
-DrawAllBullets            009578 RLA    MoveMeleeCrab             009611 RLA    
-UpdateEnemyHurtAndKnockback 0096A9 RLA    UpdatePreSpawnState       009706 RLA    
-ClampEnemyY               009767 RLA    UpdateSpawningState       009781 RLA    
-UpdateDyingState          0097CB RLA    UpdateWalkAnimation       009806 RLA    
-UpdateMeleeCrabGeometry   00981F RLA    DrawMeleeCrab             009ABF RLA    
-UpdateStageDirector       009C6E RLA    UpdateAllCollisions       009E0C RLA    
-IsHeroVulnerable          00A33C RLA    StartHeroDeath            00A355 RLA    
-ExecuteSuperScreenDamage  00A3FA RLA    DrawHUDCollectibles       00A506 RLA    
-ClearBG3Tilemap           00A540 RLA    DrawHUDPortraits          00A561 RLA    
-InitMenuScreen            00A61B RLA    UpdateMenu                00A6E8 RLA    
-UpdateBG3HUD              00A77A RLA    UpdateGoSignAnim          00A912 RLA    
-UpdateTechnoText          00AA69 RLA    ApplyEffectsHDMA          00AAFF RLA    
-UpdateFloorHDMA           00AB47 RLA    UpdateGameOverMosaic      00ABFA RLA    
-UpdateHitMosaic           00AC24 RLA    UpdateRaveColorMath       00AC3F RLA    
-UpdateSuperSequence       00ACA4 RLA    DrawAllActorsSorted       00AEBF RLA    
-UpdateAllEnemies          00B015 RLA    ForceAllEnemiesResting    00B23B RLA    
-ResetEnemyBullets         00B276 RLA    SpawnEnemyBalloon         00B27F RLA    
-UpdateAllEnemyBullets     00B307 RLA    DrawAllEnemyBullets       00B449 RLA    
-MoveShooterCrab           00B638 RLA    MoveStomperCrab           00B8B5 RLA    
-ResetSpecialItems         00BC18 RLA    SpawnSpecialItem          00BC38 RLA    
-UpdateAllSpecialItems     00BCFE RLA    DrawAllSpecialItems       00BD8A RLA    
-TriggerMiniCrabSwarm      00C032 RLA    UpdateMiniCrabSwarm       00C091 RLA    
-DrawMiniCrabSwarm         00C0DE RLA    InitAllMediumCrabs        00C15B RLA    
-SpawnMediumCrab           00C187 RLA    UpdateAllMediumCrabs      00C1FE RLA    
-DrawSingleMediumCrab      00C2C8 RLA    CheckMediumCrabsCollisions 00C3B8 RLA    
-LoadVRAM                  00C58A RLA    UpdateOAMRAM              00C5D8 RLA    
-ResetHandler              00C5FC RLA    NMIHandler                00C70F RLA    
-spcBoot                   00C76D RLA    spcSetBank                00C7DD RLA    
-spcLoad                   00C7E0 RLA    spcLoadEffect             00C931 RLA    
-spcFlush                  00C9B5 RLA    spcProcess                00C9C9 RLA    
-spcPlay                   00CA0B RLA    spcStop                   00CA12 RLA    
-spcGlobalVolume           00CA4A RLA    spcSetModuleVolume        00CA51 RLA    
-spcEffect                 00CA62 RLA    spcFxParams               00CA75 RLA    
-Test_BG_Palettes          00CA89 RLA    Test_BG_Tiles             00CAC9 RLA    
-Weapon_Pool               00CDC9 RLA    Bullet_Pool               00CFAD RLA    
-Stage_Scripts_Table       00DBF1 RLA    Stage2_Sky_Color          00DBF5 RLA    
-Enemy_AI_Pool             00DCC7 RLA    EnemyBullet_Pool          00DCCF RLA    
-SpecialItem_Pool          00DCD3 RLA    MediumCrab_Pool           00DCF4 RLA    
-InitAudio                 00DD08 RLA    PlaySFX                   00DD8D RLA    
-UpdateAudio               00DE2B RLA    SpriteData                018000 RLA    
+MoveBigHero               0089B3 RLA    ClearProjectilePool       00901D RLA    
+ProcessWeaponAttack       00907B RLA    DrawDroppedWeapon         009295 RLA    
+LoadActiveWeaponToY       00947B RLA    ProcessFireAttack         00949F RLA    
+ProcessMeleeAttack        009501 RLA    UpdateAllWeapons          009511 RLA    
+DrawAllGroundWeapons      00953A RLA    UpdateAllBullets          009559 RLA    
+DrawAllBullets            009579 RLA    MoveMeleeCrab             009612 RLA    
+UpdateEnemyHurtAndKnockback 00968B RLA    UpdatePreSpawnState       0096E8 RLA    
+ClampEnemyY               009749 RLA    UpdateSpawningState       009763 RLA    
+UpdateDyingState          0097AD RLA    UpdateWalkAnimation       0097E8 RLA    
+UpdateMeleeCrabGeometry   009801 RLA    DrawMeleeCrab             009AB9 RLA    
+UpdateStageDirector       009C68 RLA    UpdateAllCollisions       009E06 RLA    
+ExecuteSuperScreenDamage  00A3F4 RLA    DrawHUDCollectibles       00A699 RLA    
+ClearBG3Tilemap           00A6D3 RLA    DrawHUDPortraits          00A6F4 RLA    
+InitMenuScreen            00A7AE RLA    UpdateMenu                00A87B RLA    
+UpdateBG3HUD              00A90D RLA    UpdateGoSignAnim          00AAA5 RLA    
+UpdateTechnoText          00ABFC RLA    ApplyEffectsHDMA          00AC92 RLA    
+UpdateFloorHDMA           00ACDA RLA    UpdateGameOverMosaic      00AD8D RLA    
+UpdateHitMosaic           00ADB7 RLA    UpdateRaveColorMath       00ADD2 RLA    
+UpdateSuperSequence       00AE37 RLA    DrawAllActorsSorted       00B052 RLA    
+UpdateAllEnemies          00B1A8 RLA    ForceAllEnemiesResting    00B3CE RLA    
+ResetEnemyBullets         00B409 RLA    SpawnEnemyBalloon         00B412 RLA    
+UpdateAllEnemyBullets     00B49A RLA    DrawAllEnemyBullets       00B5DC RLA    
+MoveShooterCrab           00B7CB RLA    MoveStomperCrab           00BA48 RLA    
+ResetSpecialItems         00BDAB RLA    SpawnSpecialItem          00BDCB RLA    
+UpdateAllSpecialItems     00BE91 RLA    DrawAllSpecialItems       00BF1D RLA    
+TriggerMiniCrabSwarm      00C1C5 RLA    UpdateMiniCrabSwarm       00C224 RLA    
+DrawMiniCrabSwarm         00C271 RLA    ClearMiniCrabSwarm        00C2EF RLA    
+InitAllMediumCrabs        00C304 RLA    SpawnMediumCrab           00C330 RLA    
+UpdateAllMediumCrabs      00C3A7 RLA    DrawSingleMediumCrab      00C471 RLA    
+LoadVRAM                  00C561 RLA    UpdateOAMRAM              00C5AF RLA    
+ResetHandler              00C5D3 RLA    NMIHandler                00C6E6 RLA    
+spcBoot                   00C744 RLA    spcSetBank                00C7B4 RLA    
+spcLoad                   00C7B7 RLA    spcLoadEffect             00C908 RLA    
+spcFlush                  00C98C RLA    spcProcess                00C9A0 RLA    
+spcPlay                   00C9E2 RLA    spcStop                   00C9E9 RLA    
+spcGlobalVolume           00CA21 RLA    spcSetModuleVolume        00CA28 RLA    
+spcEffect                 00CA39 RLA    spcFxParams               00CA4C RLA    
+Test_BG_Palettes          00CA60 RLA    Test_BG_Tiles             00CAA0 RLA    
+Weapon_Pool               00CDA0 RLA    Bullet_Pool               00CF84 RLA    
+Stage_Scripts_Table       00DBC0 RLA    Stage2_Sky_Color          00DBC4 RLA    
+Enemy_AI_Pool             00DC96 RLA    EnemyBullet_Pool          00DC9E RLA    
+SpecialItem_Pool          00DCA2 RLA    MediumCrab_Pool           00DCC3 RLA    
+InitAudio                 00DCD7 RLA    PlaySFX                   00DD5C RLA    
+UpdateAudio               00DDFA RLA    SpriteData                018000 RLA    
 VaderData                 01A000 RLA    ColorData                 01C000 RLA    
 HUDBG3_CHR                01C022 RLA    HUDBG3_PAL                01E022 RLA    
 BritneySnes_CHR           01E032 RLA    BritneySnes_PAL           01F032 RLA    
@@ -280,14 +278,13 @@ Imports list:
 ApplyEffectsHDMA (Effects.s.o):
     Main.s.o                  /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Effects.inc(7)
 BigHero (Main.s.o):
-    MediumCrab.s.o            /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/MediumCrab.s(23)
     StomperCrab.s.o           /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/StomperCrab.s(38)
     ShooterCrab.s.o           /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/ShooterCrab.s(27)
     EnemyBullets.s.o          /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/EnemyBullets.s(26)
     EnemyAI.s.o               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/EnemyAI.s(22)
     HUD.s.o                   /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/HUD.s(14)
     Collision.s.o             /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Collision.s(20)
-    MeleeCrab.s.o             /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/MeleeCrab.s(50)
+    MeleeCrab.s.o             /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/MeleeCrab.s(49)
     Weapon2.s.o               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Weapon2.s(25)
     BigHero.s.o               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/BigHero.s(17)
     Init.s.o                  /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Init.s(43)
@@ -306,7 +303,6 @@ Bullet2 (Main.s.o):
     Bullet.s.o                /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Bullet.s(17)
     Init.s.o                  /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Init.s(46)
 Bullet_Pool (Bullet.s.o):
-    MediumCrab.s.o            /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/MediumCrab.s(27)
     Collision.s.o             /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Collision.s(22)
     Weapon2.s.o               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Weapon2.s(27)
 Camera_Lock_X (Main.s.o):
@@ -316,8 +312,8 @@ Camera_Lock_X (Main.s.o):
     Init.s.o                  /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Init.s(66)
 Camera_X (Main.s.o):
     Audio.s.o                 /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Audio.s(22)
-    MediumCrab.s.o            /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/MediumCrab.s(24)
-    MiniCrabSwarm.s.o         /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/MiniCrabSwarm.s(21)
+    MediumCrab.s.o            /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/MediumCrab.s(23)
+    MiniCrabSwarm.s.o         /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/MiniCrabSwarm.s(18)
     FlyingCrab.s.o            /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/FlyingCrab.s(11)
     SpecialItems.s.o          /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/SpecialItems.s(22)
     StomperCrab.s.o           /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/StomperCrab.s(40)
@@ -327,13 +323,11 @@ Camera_X (Main.s.o):
     Effects.s.o               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Effects.s(17)
     Collision.s.o             /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Collision.s(24)
     Stage.s.o                 /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Stage.s(16)
-    MeleeCrab.s.o             /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/MeleeCrab.s(52)
+    MeleeCrab.s.o             /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/MeleeCrab.s(51)
     Bullet.s.o                /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Bullet.s(18)
     Weapon2.s.o               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Weapon2.s(28)
     BigHero.s.o               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/BigHero.s(24)
     Init.s.o                  /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Init.s(48)
-CheckMediumCrabsCollisions (MediumCrab.s.o):
-    Collision.s.o             /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/MediumCrab.inc(10)
 ClampEnemyY (MeleeCrab.s.o):
     StomperCrab.s.o           /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/MeleeCrab.inc(16)
     ShooterCrab.s.o           /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/ShooterCrab.s(38)
@@ -341,6 +335,8 @@ ClearBG3Tilemap (HUD.s.o):
     Init.s.o                  /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Init.s(55)
 ClearCGRAM (InitSNES.s.o):
     Main.s.o                  /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/common/InitSNES.inc(11)
+ClearMiniCrabSwarm (MiniCrabSwarm.s.o):
+    Collision.s.o             /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Collision.s(40)
 ClearOAMRAM (InitSNES.s.o):
     Main.s.o                  /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/common/InitSNES.inc(12)
 ClearProjectilePool (Weapon2.s.o):
@@ -404,13 +400,13 @@ ExecuteSuperScreenDamage (Collision.s.o):
 ForceAllEnemiesResting (EnemyAI.s.o):
     Effects.s.o               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Effects.s(16)
 FrameCounter (Main.s.o):
-    MediumCrab.s.o            /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/MediumCrab.s(25)
-    MiniCrabSwarm.s.o         /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/MiniCrabSwarm.s(22)
+    MediumCrab.s.o            /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/MediumCrab.s(24)
+    MiniCrabSwarm.s.o         /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/MiniCrabSwarm.s(19)
     FlyingCrab.s.o            /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/FlyingCrab.s(12)
     SpecialItems.s.o          /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/SpecialItems.s(23)
     EnemyAI.s.o               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/FlyingCrab.s(12)
     HUD.s.o                   /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/HUD.s(25)
-    MeleeCrab.s.o             /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/MeleeCrab.s(51)
+    MeleeCrab.s.o             /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/MeleeCrab.s(50)
     BigHero.s.o               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/BigHero.s(18)
 GameOver_Shown (Main.s.o):
     HUD.s.o                   /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/HUD.s(21)
@@ -436,10 +432,9 @@ HUDBG3_CHR (Assets.s.o):
 HUDBG3_PAL (Assets.s.o):
     Init.s.o                  /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Init.s(74)
 HUD_Dirty_Flag (Main.s.o):
-    MediumCrab.s.o            /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/MediumCrab.s(28)
     HUD.s.o                   /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/HUD.s(19)
     Collision.s.o             /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Collision.s(26)
-    MeleeCrab.s.o             /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/MeleeCrab.s(53)
+    MeleeCrab.s.o             /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/MeleeCrab.s(52)
     BigHero.s.o               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/BigHero.s(31)
     Init.s.o                  /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Init.s(53)
 HUD_Last_Enemy_Ptr (Main.s.o):
@@ -457,8 +452,6 @@ InitMenuScreen (HUD.s.o):
     Main.s.o                  /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/HUD.inc(10)
 InitRNG (Util.s.o):
     Init.s.o                  /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Init.s(47)
-IsHeroVulnerable (Collision.s.o):
-    MediumCrab.s.o            /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/MediumCrab.s(30)
 LoadActiveWeaponToY (Weapon2.s.o):
     BigHero.s.o               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Weapon2.inc(15)
 LoadVRAM (PPU.s.o):
@@ -472,7 +465,7 @@ MediumCrabC (MediumCrab.s.o):
 MediumCrabD (MediumCrab.s.o):
     EnemyAI.s.o               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/MediumCrab.inc(4)
 MediumCrab_Pool (MediumCrab.s.o):
-    Collision.s.o             /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/MediumCrab.inc(5)
+    Collision.s.o             /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Collision.s(38)
 MiniCrab_Active (MiniCrabSwarm.s.o):
     Collision.s.o             /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Collision.s(33)
 MiniCrab_X_Off (MiniCrabSwarm.s.o):
@@ -480,7 +473,6 @@ MiniCrab_X_Off (MiniCrabSwarm.s.o):
 MiniCrab_Y (MiniCrabSwarm.s.o):
     Collision.s.o             /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Collision.s(33)
 Mosaic_Level (Main.s.o):
-    MediumCrab.s.o            /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/MediumCrab.s(29)
     Effects.s.o               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Effects.s(19)
     HUD.s.o                   /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/HUD.s(22)
     Collision.s.o             /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Collision.s(27)
@@ -501,7 +493,6 @@ PennyCrab (Main.s.o):
     EnemyAI.s.o               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/EnemyAI.s(23)
     Init.s.o                  /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Init.s(43)
 PlaySFX (Audio.s.o):
-    MediumCrab.s.o            /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Audio.inc(15)
     Collision.s.o             /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Audio.inc(15)
     Weapon2.s.o               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Audio.inc(15)
     BigHero.s.o               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Audio.inc(15)
@@ -575,8 +566,6 @@ Stage_Script_Ptr (Main.s.o):
     Init.s.o                  /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Init.s(52)
 Stage_Scripts_Table (Stage.s.o):
     Init.s.o                  /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Init.s(50)
-StartHeroDeath (Collision.s.o):
-    MediumCrab.s.o            /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/MediumCrab.s(31)
 Super_Flash_Timer (Main.s.o):
     HUD.s.o                   /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/HUD.s(27)
 Super_Intro_Timer (Main.s.o):
@@ -684,14 +673,13 @@ WeaponE (Main.s.o):
     Weapon2.s.o               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Weapon2.s(26)
     Init.s.o                  /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Init.s(43)
 Weapon_Pool (Weapon2.s.o):
-    MediumCrab.s.o            /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/MediumCrab.s(26)
     EnemyAI.s.o               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Weapon2.inc(17)
     Collision.s.o             /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Collision.s(23)
     Stage.s.o                 /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Weapon2.inc(17)
     BigHero.s.o               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Weapon2.inc(17)
     Init.s.o                  /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Weapon2.inc(17)
 rand (Util.s.o):
-    MiniCrabSwarm.s.o         /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/MiniCrabSwarm.s(23)
+    MiniCrabSwarm.s.o         /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/MiniCrabSwarm.s(20)
     BigHero.s.o               /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/BigHero.s(23)
 spcBoot (spc-ca65.s.o):
     Audio.s.o                 /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Audio.s(8)

@@ -110,8 +110,10 @@ Go_Quote_Line2:
 
 ; Linha central do banner Game Over (14 tiles: 2 pretos + "GAME OVER" + 3 pretos)
 GameOver_Banner_Row:
-        .byte $0F, $0F, $0D, $08, $0E, $04, $0F
-        .byte $06, $0A, $04, $05, $0F, $0F, $0F
+        .byte TILE_SOLID_BLK, TILE_SOLID_BLK
+        .byte CHR_G, CHR_A, CHR_M, CHR_E, TILE_SOLID_BLK
+        .byte CHR_O, CHR_V, CHR_E, CHR_R
+        .byte TILE_SOLID_BLK, TILE_SOLID_BLK, TILE_SOLID_BLK
 
 
 ; --- Constantes dos 9 Slots de Colecionáveis abaixo do Life do BOY ---
@@ -856,7 +858,7 @@ Techno_Quote_Line2:
         ; Linha superior da faixa preta (Linha 13, Colunas 9..22)
         ldx #$51A9
         stx VMADDL
-        lda #$0F
+        lda #TILE_SOLID_BLK
         ldy #14
         jsr WriteBG3RepeatTile
 
@@ -876,7 +878,7 @@ Techno_Quote_Line2:
         ; Linha inferior da faixa preta (Linha 15, Colunas 9..22)
         ldx #$51E9
         stx VMADDL
-        lda #$0F
+        lda #TILE_SOLID_BLK
         ldy #14
         jsr WriteBG3RepeatTile
 

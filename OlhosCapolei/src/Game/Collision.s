@@ -14,7 +14,7 @@
 .export     ExecuteSuperScreenDamage
 .export IsHeroVulnerable
 .export StartHeroDeath
-
+.export ApplyGenericHeroHit
 
 ;----- Imports -----------------------------------------------------------------
 .import     BigHero
@@ -35,8 +35,9 @@
 .import Super_Flash_Timer 
 .import Screen_Shake_Timer
 
+.import MediumCrab_Pool
 
-
+.import ClearMiniCrabSwarm
 
 ;----- Includes ----------------------------------------------------------------
 .include    "GameConstants.inc"
@@ -1245,12 +1246,7 @@ Collectible_Bit_Table:
         ; Limpa eventuais Mini Crabs do arrastão
         ldy #0
 @ClearSwarmLoop:
-        cpy #SWARM_COUNT
-        bcs @InitClearMediumCrabs
-        lda #0
-        sta MiniCrab_Active, y
-        iny
-        bra @ClearSwarmLoop
+        jsr ClearMiniCrabSwarm
 
 @InitClearMediumCrabs:
         ; Limpa eventuais MediumCrabs ativos na tela durante o Super
@@ -1412,5 +1408,292 @@ Collectible_Bit_Table:
         sta BigHero + BigHeroStruct::X_Pos
         sep #$20
         .a8
+        rts
+.endproc
+
+
+; =============================================================================
+;   CheckMediumCrabsCollisions
+;   1. Ataques do Heroi (Soco/Arma branca, Arma arremessada, Bala) -> 1-Hit Kill
+;   2. Contato do MediumCrab com BigHero -> 1 de dano no Heroi (crab continua!)
+; =============================================================================
+.proc CheckMediumCrabsCollisions
+        php
+        sep #$20
+        rep #$10
+        .a8
+        .i16
+
+        ldx #0
+@Loop:
+        cpx #(MEDIUM_CRAB_POOL_COUNT * 2)
+        bcs @DoneAll
+
+        phx
+        rep #$20
+        .a16
+        lda f:MediumCrab_Pool, x
+        tay                             ; Y = MediumCrabStruct atual
+        sep #$20
+        .a8
+
+        lda a:MediumCrabStruct::State, y
+        cmp #STATE_WALKING              ; Apenas quicando no chao (MEDIUM_STATE_BOUNCING)
+        bne @NextCrab
+
+        ; Calcula AABB do MediumCrab (32x28 incluindo a cabeca)
+        rep #$20
+        .a16
+        lda a:MediumCrabStruct::X_Pos, y
+        sta z:DP_TEMP_06_WORD           ; Crab_X1
+        clc
+        adc #32
+        sta z:DP_TEMP_07                ; Crab_X2
+        sep #$20
+        .a8
+
+        lda a:MediumCrabStruct::Y_Pos, y
+        sta z:DP_TEMP_01                ; Crab_Y2
+        sec
+        sbc #28
+        sta z:DP_TEMP_00                ; Crab_Y1
+
+        jsr @CheckWeaponsVsCrab
+        lda a:MediumCrabStruct::State, y
+        cmp #STATE_WALKING
+        bne @NextCrab
+
+        jsr @CheckBulletsVsCrab
+        lda a:MediumCrabStruct::State, y
+        cmp #STATE_WALKING
+        bne @NextCrab
+
+        jsr @CheckCrabVsHero
+
+@NextCrab:
+        plx
+        inx
+        inx
+        bra @Loop
+
+@DoneAll:
+        plp
+        rts
+
+@KillMediumCrab:
+        lda #STATE_DYING
+        sta a:MediumCrabStruct::State, y
+        lda #0
+        sta a:MediumCrabStruct::Dying_Timer, y
+        rts
+@CheckWeaponsVsCrab:
+        ldx #0
+@WpnLoop:
+        cpx #(WEAPON_POOL_COUNT * 2)
+        bcc @ContinueWpn
+        rts
+@ContinueWpn:
+        phx
+        rep #$20
+        .a16
+        lda a:Weapon_Pool, x
+        tax
+        sep #$20
+        .a8
+
+        lda a:WeaponStruct::Hitbox_Active, x
+        beq @CheckThrownWeapon
+
+        rep #$20
+        .a16
+        lda a:WeaponStruct::Hitbox_X2, x
+        cmp z:DP_TEMP_06_WORD
+        bcc @CheckThrown16
+        beq @CheckThrown16
+        lda a:WeaponStruct::Hitbox_X1, x
+        cmp z:DP_TEMP_07
+        bcs @CheckThrown16
+        sep #$20
+        .a8
+
+        lda a:WeaponStruct::Hitbox_Y2, x
+        cmp z:DP_TEMP_00
+        bcc @CheckThrownWeapon
+        beq @CheckThrownWeapon
+        lda a:WeaponStruct::Hitbox_Y1, x
+        cmp z:DP_TEMP_01
+        bcs @CheckThrownWeapon
+
+        lda #0
+        sta a:WeaponStruct::Hitbox_Active, x
+        lda #SFX_IRON_HIT
+        jsr PlaySFX
+        jsr @KillMediumCrab
+        plx
+        rts
+
+@CheckThrown16:
+        sep #$20
+        .a8
+@CheckThrownWeapon:
+        lda a:WeaponStruct::Active, x
+        cmp #WEAPON_STATE_THROWN
+        bne @NextWpn
+
+        rep #$20
+        .a16
+        lda a:WeaponStruct::X_Pos, x
+        clc
+        adc #16
+        cmp z:DP_TEMP_06_WORD
+        bcc @NextWpn16
+        beq @NextWpn16
+        lda a:WeaponStruct::X_Pos, x
+        cmp z:DP_TEMP_07
+        bcs @NextWpn16
+        sep #$20
+        .a8
+
+        lda a:WeaponStruct::Y_Pos, x
+        clc
+        adc #16
+        cmp z:DP_TEMP_00
+        bcc @NextWpn
+        beq @NextWpn
+        lda a:WeaponStruct::Y_Pos, x
+        cmp z:DP_TEMP_01
+        bcs @NextWpn
+
+        lda a:WeaponStruct::Speed_X, x
+        eor #$FF
+        inc a
+        sta a:WeaponStruct::Speed_X, x
+        lda #$FC
+        sta a:WeaponStruct::Speed_Y, x
+
+        lda #SFX_STONE_HIT
+        jsr PlaySFX
+        jsr @KillMediumCrab
+        plx
+        rts
+
+@NextWpn16:
+        sep #$20
+        .a8
+@NextWpn:
+        plx
+        inx
+        inx
+        jmp @WpnLoop
+
+@CheckBulletsVsCrab:
+        ldx #0
+@BltLoop:
+        cpx #(BULLET_POOL_COUNT * 2)
+        bcc @ContinueBlt
+        rts
+@ContinueBlt:
+        phx
+        rep #$20
+        .a16
+        lda a:Bullet_Pool, x
+        tax
+        sep #$20
+        .a8
+
+        lda a:BulletStruct::Active, x
+        cmp #BULLET_STATE_ACTIVE
+        bne @NextBlt
+
+        rep #$20
+        .a16
+        lda a:BulletStruct::X_Pos, x
+        clc
+        adc #16
+        cmp z:DP_TEMP_06_WORD
+        bcc @NextBlt16
+        beq @NextBlt16
+        lda a:BulletStruct::X_Pos, x
+        cmp z:DP_TEMP_07
+        bcs @NextBlt16
+        sep #$20
+        .a8
+
+        lda a:BulletStruct::Y_Pos, x
+        clc
+        adc #16
+        cmp z:DP_TEMP_00
+        bcc @NextBlt
+        beq @NextBlt
+        lda a:BulletStruct::Y_Pos, x
+        cmp z:DP_TEMP_01
+        bcs @NextBlt
+
+        lda #BULLET_STATE_INACTIVE
+        sta a:BulletStruct::Active, x
+        lda #SFX_WOOD_HIT
+        jsr PlaySFX
+        jsr @KillMediumCrab
+        plx
+        rts
+
+@NextBlt16:
+        sep #$20
+        .a8
+@NextBlt:
+        plx
+        inx
+        inx
+        bra @BltLoop
+
+@CheckCrabVsHero:
+        jsr IsHeroVulnerable
+        bcs @HeroSafe
+
+        lda BigHero + BigHeroStruct::State
+        cmp #STATE_DODGING
+        beq @HeroSafe
+
+        lda BigHero + BigHeroStruct::Y_Pos
+        clc
+        adc #48
+        sec
+        sbc a:MediumCrabStruct::Base_Ground_Y, y
+        bpl @AbsDepth
+        eor #$FF
+        inc a
+@AbsDepth:
+        cmp #14
+        bcs @HeroSafe
+
+        rep #$20
+        .a16
+        lda z:DP_TEMP_07
+        cmp BigHero + BigHeroStruct::Hurtbox_X1
+        bcc @HeroSafe16
+        beq @HeroSafe16
+
+        lda z:DP_TEMP_06_WORD
+        cmp BigHero + BigHeroStruct::Hurtbox_X2
+        bcs @HeroSafe16
+        sep #$20
+        .a8
+
+        lda z:DP_TEMP_01
+        cmp BigHero + BigHeroStruct::Hurtbox_Y1
+        bcc @HeroSafe
+        beq @HeroSafe
+
+        lda z:DP_TEMP_00
+        cmp BigHero + BigHeroStruct::Hurtbox_Y2
+        bcs @HeroSafe
+
+        lda #1                          ; Empurra o herói para a esquerda
+        jmp ApplyGenericHeroHit
+
+@HeroSafe16:
+        sep #$20
+        .a8
+@HeroSafe:
         rts
 .endproc
