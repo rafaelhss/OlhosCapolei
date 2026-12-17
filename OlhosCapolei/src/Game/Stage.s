@@ -19,8 +19,9 @@
 .import  Camera_X, Stage_Script_Ptr, Stage_Script_Idx
 .import  Enemy_AI_Pool
 .import  SetupWeaponStats
-.import  Camera_Lock_X, Go_Sign_Timer, Go_Sign_Dirty
 .import  TriggerMiniCrabSwarm
+.import  Camera_Lock_X, Go_Sign_Timer, Go_Sign_Dirty, Go_Quote_Mode
+
 
 
 .segment "RODATA"
@@ -30,6 +31,10 @@ Tutorial_Script:
     ; --- BLOCO 1 (Cam_X = 0): Armas iniciais + VaderCrab (dropa Power-Up) ---
     .word 0, 110
     .byte 145, (SPAWN_KIND_WEAPON | WEAPON_ID_ROCK), $6D, $01
+
+     ; No BLOCO 1 (Cam_X = 0): Ensina andar, atacar e pegar armas
+    .word ($1000 | 0), 240
+    .byte QUOTE_TUT_MOVE_ATK, 0, 0, 0
 
     .word 0, 160
     .byte 155, (SPAWN_KIND_WEAPON | WEAPON_ID_WOOD), $00, $04
@@ -46,6 +51,10 @@ Tutorial_Script:
 
     .word ($2000 | 200), 16
     .byte 175, 0, 0, 0
+
+    ; ensina a defender
+    .word ($1000 | 200), 240
+    .byte QUOTE_TUT_DEFEND, 0, 0, 0
 
     ; --- BLOCO 3 (Cam_X = 400): Pistola + Arrastão de Mini Crabs (pequenos) ---
     .word 400, 540
@@ -350,6 +359,8 @@ Stage_Sky_Colors_Table:
         sep #$20
         .a8
 
+        stz Go_Quote_Mode               ; <-- Garante que o GO! fale "GIMME, GIMME MORE!" (ID 0)
+        
         lda #180
         sta Go_Sign_Timer
         lda #1
@@ -407,7 +418,7 @@ Stage_Sky_Colors_Table:
 
 @CheckMediumCrabEvent:
         bit #$2000                      ; Bit 13 ligado = Spawn de MediumCrab!
-        beq @CheckCam
+        beq @CheckBritneyQuoteEvent
 
         and #$1FFF                      ; Isola o Trigger_Cam_X (0..8191)
         cmp Camera_X                    ; Camera_X >= Trigger_Cam_X?
@@ -426,6 +437,29 @@ Stage_Sky_Colors_Table:
         phy
         jsr SpawnMediumCrab
         ply
+        jmp @AdvanceScript
+
+@CheckBritneyQuoteEvent:
+        rep #$20
+        .a16
+        bit #$1000                      ; Bit 12 ligado = Fala da Britney!
+        beq @CheckCam
+
+        and #$0FFF                      ; Isola Trigger_Cam_X (0..4095)
+        cmp Camera_X
+        beq @ActivateBritneyQuote
+        bcc @ActivateBritneyQuote
+        jmp @Done16
+
+@ActivateBritneyQuote:
+        sep #$20
+        .a8
+        lda a:2, y                      ; Byte 2 = Duração em frames (ex: 240 = 4s)
+        sta Go_Sign_Timer
+        lda a:4, y                      ; Byte 4 = Quote_ID (QUOTE_TUT_*)
+        sta Go_Quote_Mode
+        lda #1
+        sta Go_Sign_Dirty
         jmp @AdvanceScript
 
 @CheckCam:

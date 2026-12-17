@@ -160,6 +160,14 @@ COLLECTIBLE_ALL_MASK  = $01FF
 HERO_SUPER_MAX    = 11
 HERO_SUPER_DAMAGE = 10
 
+; --- IDs de Legendas da Britney (Go_Quote_Mode / Comando $1000 do Diretor) ---
+QUOTE_GIMME_MORE     = 0
+QUOTE_TECHNO_PARTY   = 1
+QUOTE_TUT_MOVE_ATK   = 2
+QUOTE_TUT_DEFEND     = 3
+QUOTE_TUT_DODGE      = 4
+QUOTE_TUT_CONTAINER  = 5
+QUOTE_TUT_SUPER      = 6
 
 
 

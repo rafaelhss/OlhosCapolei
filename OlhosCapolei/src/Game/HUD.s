@@ -86,9 +86,76 @@ CHR_2         = $1E             ; '2'
 CHR_COMMA     = $1F             ; ','
 CHR_QUOTE     = $2B             ; '"'
 
+
+
 TILE_BAR_EMPTY  = $28           ; Barra vazia
 TILE_BAR_FULL   = $29           ; Barra cheia
 TILE_SOLID_BLK  = $2A           ; Bloco sólido (faixa Game Over)
+
+
+
+; Letras A-Z (ASCII $41..$5A -> CHR_A..CHR_Z)
+; =============================================================================
+;   MAPEAMENTO ASCII -> TILES DA FONTE BG3 (ca65 .charmap)
+; =============================================================================
+.charmap ' ', CHR_SPACE
+.charmap '!', CHR_EXCL
+.charmap '~', CHR_QUOTE
+.charmap $27, CHR_QUOTE
+.charmap ',', CHR_COMMA
+.charmap '?', CHR_QUEST
+
+.charmap 'A', CHR_A
+.charmap 'B', CHR_B
+.charmap 'C', CHR_C
+.charmap 'D', CHR_D
+.charmap 'E', CHR_E
+.charmap 'F', CHR_F
+.charmap 'G', CHR_G
+.charmap 'H', CHR_H
+.charmap 'I', CHR_I
+.charmap 'J', CHR_J
+.charmap 'K', CHR_K
+.charmap 'L', CHR_L
+.charmap 'M', CHR_M
+.charmap 'N', CHR_N
+.charmap 'O', CHR_O
+.charmap 'P', CHR_P
+.charmap 'Q', CHR_Q
+.charmap 'R', CHR_R
+.charmap 'S', CHR_S
+.charmap 'T', CHR_T
+.charmap 'U', CHR_U
+.charmap 'V', CHR_V
+.charmap 'W', CHR_W
+.charmap 'X', CHR_X
+.charmap 'Y', CHR_Y
+.charmap 'Z', CHR_Z
+
+.charmap '0', $1E
+.charmap '1', $1F
+.charmap '2', $20
+.charmap '3', $21
+.charmap '4', $22
+.charmap '5', $23
+.charmap '6', $24
+.charmap '7', $25
+.charmap '8', $26
+.charmap '9', $27
+
+
+
+.MACRO BritneyQuote labelName, line1, line2
+    .if .strlen(line1) <> 13
+        .error .sprintf("BritneyQuote (%s): Linha 1 deve ter exatamente 13 caracteres!", .string(labelName))
+    .endif
+    .if .strlen(line2) <> 13
+        .error .sprintf("BritneyQuote (%s): Linha 2 deve ter exatamente 13 caracteres!", .string(labelName))
+    .endif
+
+    .ident(.concat(.string(labelName), "_L1")): .byte line1
+    .ident(.concat(.string(labelName), "_L2")): .byte line2
+.endmacro
 
 
 GO_BG3_ATTR     = $28           ; Prioridade 1 + Sub-paleta 2 do BG3
@@ -98,14 +165,28 @@ GO_TEXT_COL1    = GO_BG3_COL - 4        ; 13 caracteres
 GO_TEXT_ROW2    = GO_BG3_ROW + 9        ; Segunda linha do texto
 GO_TEXT_COL2    = GO_BG3_COL + 1        ; 6 caracteres
 
-; Linha 1: '"GIMME, GIMME' (13 tiles)
-Go_Quote_Line1:
-        .byte CHR_QUOTE, CHR_G, CHR_I, CHR_M, CHR_M, CHR_E, CHR_COMMA, CHR_SPACE
-        .byte CHR_G, CHR_I, CHR_M, CHR_M, CHR_E
+; =============================================================================
+;   TABELA DE LEGENDAS DA BRITNEY (2 linhas x 13 tiles por frase)
+;   Cada entrada ocupa 4 bytes: .word Line1_Ptr, Line2_Ptr
+; =============================================================================
+Britney_Quotes_Table:
+        .word .loword(Quote0_L1), .loword(Quote0_L2)    ; 0: GIMME MORE
+        .word .loword(Quote1_L1), .loword(Quote1_L2)    ; 1: TECHNO PARTY
+        .word .loword(Quote2_L1), .loword(Quote2_L2)    ; 2: ANDAR E ATACAR
+        .word .loword(Quote3_L1), .loword(Quote3_L2)    ; 3: DEFESA (BOTÃO L)
+        .word .loword(Quote4_L1), .loword(Quote4_L2)    ; 4: ESTRELA (BOTÃO B)
+        .word .loword(Quote5_L1), .loword(Quote5_L2)    ; 5: CONTÊINER (R)
+        .word .loword(Quote6_L1), .loword(Quote6_L2)    ; 6: SUPER TECHNO
 
-; Linha 2: 'MORE!"' (6 tiles)
-Go_Quote_Line2:
-        .byte CHR_M, CHR_O, CHR_R, CHR_E, CHR_EXCL, CHR_QUOTE
+
+BritneyQuote Quote0, "'GIMME, GIMME", "   MORE!'    "
+BritneyQuote Quote1, "'LET'S HAVE A", "TECHNO PARTY!"
+
+BritneyQuote Quote2, "DPAD TO WALK ", "Y TO ATTACK! "
+BritneyQuote Quote3, "HOLD L BUTTON", "TO BLOCK HIT!"
+BritneyQuote Quote4, "PRESS B TO   ", "DODGE ENEMY! "
+BritneyQuote Quote5, "X TO GRAB    ", "R TO STORE!  "
+BritneyQuote Quote6, "FULL METER?  ", "PRESS A!     "
 
 
 ; Linha central do banner Game Over (14 tiles: 2 pretos + "GAME OVER" + 3 pretos)
@@ -164,17 +245,6 @@ Techno_Top_Tiles:
         .byte $E0, $E1, $E4, $E5, $E8, $E9, $EC, $ED, $F0, $F1, $F4, $F5
 Techno_Bot_Tiles:
         .byte $E2, $E3, $E6, $E7, $EA, $EB, $EE, $EF, $F2, $F3, $F6, $F7
-
-
-; Linha 1B: '"LET"S HAVE A ' (13 tiles)
-Techno_Quote_Line1:
-        .byte CHR_QUOTE, CHR_L, CHR_E, CHR_T, CHR_QUOTE, CHR_S, CHR_SPACE
-        .byte CHR_H, CHR_A, CHR_V, CHR_E, CHR_SPACE, CHR_A
-
-; Linha 2B: 'TECHNO PARTY!' (13 tiles)
-Techno_Quote_Line2:
-        .byte CHR_T, CHR_E, CHR_C, CHR_H, CHR_N, CHR_O, CHR_SPACE
-        .byte CHR_P, CHR_A, CHR_R, CHR_T, CHR_Y, CHR_EXCL
 
 
 .segment "CODE"
@@ -1069,15 +1139,27 @@ Techno_Quote_Line2:
         jmp @ClearQuoteText
 
 @CheckWhichQuote:
+        ; Busca ponteiros das 2 linhas na Britney_Quotes_Table (Go_Quote_Mode * 4)
+        rep #$20
+        .a16
         lda Go_Quote_Mode
-        bne @DrawTechnoPartyQuote
+        and #$00FF
+        asl
+        asl
+        tax
+        lda a:Britney_Quotes_Table, x
+        sta z:DP_TEMP_06_WORD           ; Ponteiro Linha 1
+        lda a:Britney_Quotes_Table + 2, x
+        pha                             ; Salva Ponteiro Linha 2 na pilha
+        sep #$20
+        .a8
 
-        ; --- MODO 0: '"GIMME, GIMME' / 'MORE!"' ---
+        ; --- Escreve Linha 1 (13 tiles) ---
         ldx #($5000 + (GO_TEXT_ROW1 * 32) + GO_TEXT_COL1)
         stx VMADDL
         ldy #0
 @WriteQuote1Loop:
-        lda a:Go_Quote_Line1, y
+        lda (DP_TEMP_06_WORD), y
         sta VMDATAL
         lda #$2C
         sta VMDATAH
@@ -1085,46 +1167,26 @@ Techno_Quote_Line2:
         cpy #13
         bcc @WriteQuote1Loop
 
-        ldx #($5000 + (GO_TEXT_ROW2 * 32) + GO_TEXT_COL2)
-        stx VMADDL
-        ldy #0
-@WriteQuote2Loop:
-        lda a:Go_Quote_Line2, y
-        sta VMDATAL
-        lda #$2C
-        sta VMDATAH
-        iny
-        cpy #6
-        bcc @WriteQuote2Loop
-        bra @Exit
-
-@DrawTechnoPartyQuote:
-        ; --- MODO 1: '"LET'S HAVE A ' / 'TECHNO PARTY!' ---
-        ldx #($5000 + (GO_TEXT_ROW1 * 32) + GO_TEXT_COL1)
-        stx VMADDL
-        ldy #0
-@WriteTechno1Loop:
-        lda a:Techno_Quote_Line1, y
-        sta VMDATAL
-        lda #$2C
-        sta VMDATAH
-        iny
-        cpy #13
-        bcc @WriteTechno1Loop
+        ; --- Escreve Linha 2 (13 tiles) ---
+        rep #$20
+        .a16
+        pla
+        sta z:DP_TEMP_06_WORD
+        sep #$20
+        .a8
 
         ldx #($5000 + (GO_TEXT_ROW2 * 32) + GO_TEXT_COL1)
         stx VMADDL
         ldy #0
-@WriteTechno2Loop:
-        lda a:Techno_Quote_Line2, y
+@WriteQuote2Loop:
+        lda (DP_TEMP_06_WORD), y
         sta VMDATAL
         lda #$2C
         sta VMDATAH
         iny
         cpy #13
-        bcc @WriteTechno2Loop
+        bcc @WriteQuote2Loop
         bra @Exit
-
 @ClearQuoteText:
         ; --- Apaga Linha 1 (13 tiles) ---
         ldx #($5000 + (GO_TEXT_ROW1 * 32) + GO_TEXT_COL1)
