@@ -176,6 +176,12 @@ BigHero_Layout_Dodge3:
     .byte <(-16), 40,$64,$30, 0, 40,$66,$30
 
 
+; FRAME: Defesa (Segurando L - tiles 80,82, A0,A2, A4,A6, C4,C6)
+BigHero_Layout_Defend:
+    .byte 0, 0,$80,$30, 16, 0,$82,$30
+    .byte 0,16,$A0,$30, 16,16,$A2,$30
+    .byte 0,32,$A4,$30, 16,32,$A6,$30
+    .byte 0,48,$C4,$30, 16,48,$C6,$30
 
 
 .segment "CODE"
@@ -249,7 +255,7 @@ BigHero_Layout_Dodge3:
         ; 1.5 Estado de Estrela / Evasão (4 fases de 4 frames)
         lda BigHero + BigHeroStruct::State
         cmp #STATE_DODGING
-        bne @CheckAttackState
+        bne @CheckDefendState
 
         lda BigHero + BigHeroStruct::Dodge_Timer
         cmp #13
@@ -281,6 +287,17 @@ BigHero_Layout_Dodge3:
         sep #$20
         .a8
         ldy #.loword(BigHero_Layout_Dodge2)
+        sty z:DP_HERO_LAYOUT_PTR
+        jmp @StartDraw
+
+@CheckDefendState:
+        sep #$20
+        .a8
+        lda BigHero + BigHeroStruct::State
+        cmp #STATE_DEFENDING
+        bne @CheckAttackState
+
+        ldy #.loword(BigHero_Layout_Defend)
         sty z:DP_HERO_LAYOUT_PTR
         jmp @StartDraw
 
@@ -612,6 +629,59 @@ SkipHeroDraw:
         sep #$20
         .a8
         stz z:DP_TEMP_02               ; Rascunho na DP ($02): 0 = Parado, 1 = Em movimento
+
+
+        ; =====================================================================
+        ; DEFESA (SEGURAR BOTÃO L): Bloqueia dano, movimento e ataques
+        ; =====================================================================
+        lda BigHero + BigHeroStruct::HurtTimer
+        bne @CheckReleaseDefend         ; Em hitstun não entra em defesa
+
+        rep #$20
+        .a16
+        lda JOYHELD1
+        and #L_BUTTON
+        sep #$20
+        .a8
+        beq @CheckReleaseDefend
+
+        ; Não interrompe o meio de um golpe armado em andamento
+        lda BigHero + BigHeroStruct::Current_Weapon_ID
+        cmp #WEAPON_ID_UNARMED
+        beq @EnterDefendState
+
+        phx
+        phy
+        jsr LoadActiveWeaponToY
+        cpy #0
+        beq @PopEnterDefend
+        lda a:WeaponStruct::Melee_Timer, y
+        beq @PopEnterDefend
+        ply
+        plx
+        bra @CheckReleaseDefend
+
+@PopEnterDefend:
+        ply
+        plx
+
+@EnterDefendState:
+        lda #STATE_DEFENDING
+        sta BigHero + BigHeroStruct::State
+        stz BigHero + BigHeroStruct::Anim_Frame
+        jmp ProcessarArrastePipeline    ; Mantém arma sincronizada e pula D-Pad/ataques
+
+@CheckReleaseDefend:
+        lda BigHero + BigHeroStruct::State
+        cmp #STATE_DEFENDING
+        beq @ContinueBTrigger
+        jmp @CheckDodgeTrigger          
+
+@ContinueBTrigger:    
+        lda #STATE_WALKING
+        sta BigHero + BigHeroStruct::State
+
+@CheckDodgeTrigger:                    
 
         ; =====================================================================
         ; GATILHO DO BOTÃO B (ESTRELA / EVASÃO) + DODGE CANCEL NO RECOVERY

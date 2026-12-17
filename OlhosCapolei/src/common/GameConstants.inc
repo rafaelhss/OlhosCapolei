@@ -26,6 +26,7 @@ STATE_DEAD      = 5
 STATE_SPAWNING  = 6
 STATE_PRE_SPAWN = 7
 STATE_DODGING   = 8    ; Estrela / Evasão acrobática do hero
+STATE_DEFENDING = 9    ; Defesa com botão L
 
 BULLET_STATE_INACTIVE = 0
 BULLET_STATE_ACTIVE   = 1
@@ -77,6 +78,8 @@ B_BUTTON        = $8000
 X_BUTTON        = $0040 ; Centralizado para coleta e ações de herói
 START_BUTTON    = $1000
 R_BUTTON        = $0010 ; Botão R (Contêiner de Arma Reserva)
+L_BUTTON        = $0020 ; Botão L (Defesa / Guarda)
+
 
 MEDIUM_CRAB_POOL_COUNT = 4
 

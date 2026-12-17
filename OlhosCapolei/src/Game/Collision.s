@@ -29,6 +29,7 @@
 .import EnemyBullet_Pool
 .import Collectibles_Mask, Collectibles_Count
 
+
 .import Swarm_Prep_Timer, Swarm_Base_X
 .import MiniCrab_Active, MiniCrab_X_Off, MiniCrab_Y
 
@@ -697,6 +698,8 @@ Collectible_Bit_Table:
         jmp ApplyGenericHeroHit
 .endproc
 
+
+
 ; =============================================================================
 ;   ApplyEdgeCollisions
 ;   Mantém o BigHero dentro dos limites horizontais do mundo e verticais da rua
@@ -1331,6 +1334,16 @@ Collectible_Bit_Table:
 .proc ApplyGenericHeroHit
         sta z:DP_TEMP_02                ; Salva direção do empurrão (0 = Dir, 1 = Esq)
 
+        ; --- DEFESA ATIVA (BOTÃO L): Sem dano, sem hitstun e sem Super Knockback ---
+        lda BigHero + BigHeroStruct::State
+        cmp #STATE_DEFENDING
+        bne @ApplyRealDamage
+
+        lda #SFX_IRON_HIT               ; Som metálico de defesa
+        jsr PlaySFX
+        jmp @NormalPush                 ; Aplica apenas o knockback normal (10px)
+
+@ApplyRealDamage:
         lda #SFX_TOING
         jsr PlaySFX
 
