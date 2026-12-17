@@ -18,17 +18,17 @@
 .export     ProcessMeleeAttack
 .export     ProcessFireAttack
 .export     Weapon_Pool
+.export     UpdateAllWeapons
+.export     DrawAllGroundWeapons
 
 ;----- Imports -----------------------------------------------------------------
 .import     BigHero
-.import     WeaponA
-.import     WeaponB
-.import     WeaponC
-.import     WeaponD
-.import     WeaponE
+.import     WeaponA, WeaponB, WeaponC, WeaponD, WeaponE
 .import     Bullet_Pool
 .import     Camera_X
-.import Reserve_Weapon_Ptr
+.import     Reserve_Weapon_Ptr
+.import     Rave_Mode_Active
+
 
 ;----- Includes ----------------------------------------------------------------
 .include "GameConstants.inc"
@@ -1252,5 +1252,73 @@ Finish:
 
 
 @Exit:
+        rts
+.endproc
+
+
+;-------------------------------------------------------------------------------
+;   UpdateAllWeapons
+;   Itera por todo o Weapon_Pool atualizando física, contêiner e melee
+;-------------------------------------------------------------------------------
+.proc UpdateAllWeapons
+        ldx #0
+@Loop:
+        cpx #(WEAPON_POOL_COUNT * 2)
+        bcs @Done
+        phx
+        rep #$20
+        .a16
+        lda a:Weapon_Pool, x
+        tay
+        sep #$20
+        .a8
+        jsr UpdateProjectiles
+        plx
+        inx
+        inx
+        bra @Loop
+@Done:
+        rts
+.endproc
+
+;-------------------------------------------------------------------------------
+;   DrawUnequippedWeapon (Helper interno)
+;-------------------------------------------------------------------------------
+.proc DrawUnequippedWeapon
+        lda a:WeaponStruct::Active, y
+        cmp #WEAPON_STATE_EQUIPPED
+        beq @Skip
+        cmp #WEAPON_STATE_INACTIVE
+        beq @Skip
+        jsr DrawDroppedWeapon
+@Skip:
+        rts
+.endproc
+
+;-------------------------------------------------------------------------------
+;   DrawAllGroundWeapons
+;   Desenha todas as armas no chão, arremessadas ou no contêiner (exceto na Rave)
+;-------------------------------------------------------------------------------
+.proc DrawAllGroundWeapons
+        lda Rave_Mode_Active
+        bne @Done
+
+        ldy #0
+@Loop:
+        cpy #(WEAPON_POOL_COUNT * 2)
+        bcs @Done
+        phy
+        rep #$20
+        .a16
+        lda a:Weapon_Pool, y
+        tay
+        sep #$20
+        .a8
+        jsr DrawUnequippedWeapon
+        ply
+        iny
+        iny
+        bra @Loop
+@Done:
         rts
 .endproc

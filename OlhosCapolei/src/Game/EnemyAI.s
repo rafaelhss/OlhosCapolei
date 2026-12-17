@@ -13,6 +13,8 @@
 .export     UpdateAllEnemies
 .export     DrawAllActorsSorted        
 .export     Enemy_AI_Pool
+.export     ForceAllEnemiesResting
+
 
 
 ;----- Imports -----------------------------------------------------------------
@@ -409,8 +411,8 @@ Sort_Actor_Y:       .res 9              ; 9 valores Y_Pos (8-bit)
         cmp #ENEMY_TYPE_PENNY
         beq @SkipRoleAssign
         cmp #ENEMY_TYPE_RAPA
-        bne @AssignMeleeRole
-        CMP #ENEMY_TYPE_DENGUE_FLYING
+        beq @SkipRoleAssign
+        cmp #ENEMY_TYPE_DENGUE_FLYING
         bne @AssignMeleeRole
 @SkipRoleAssign:
         rts
@@ -701,5 +703,54 @@ Sort_Actor_Y:       .res 9              ; 9 valores Y_Pos (8-bit)
 @CamOk:
         tya
         ply
+        rts
+.endproc
+
+; =============================================================================
+;   ForceAllEnemiesResting
+;   Coloca todos os inimigos vivos do Enemy_AI_Pool em STATE_RESTING (durante Super)
+; =============================================================================
+.proc ForceAllEnemiesResting
+        php
+        sep #$20
+        rep #$10
+        .a8
+        .i16
+
+        ldy #0
+@Loop:
+        cpy #(ENEMY_AI_POOL_COUNT * 2)
+        bcs @Done
+
+        rep #$20
+        .a16
+        lda a:Enemy_AI_Pool, y
+        tax                             ; X = ponteiro 16-bit para MeleeCrabStruct
+        sep #$20
+        .a8
+
+        lda a:MeleeCrabStruct::State, x
+        beq @Next                       ; STATE_INACTIVE (0)
+        cmp #STATE_DEAD
+        beq @Next
+        cmp #STATE_DYING
+        beq @Next
+        cmp #STATE_PRE_SPAWN
+        beq @Next
+        cmp #STATE_SPAWNING
+        beq @Next
+
+        lda #STATE_RESTING
+        sta a:MeleeCrabStruct::State, x
+        stz a:MeleeCrabStruct::Anim_Timer, x
+        stz a:MeleeCrabStruct::Anim_Frame, x
+
+@Next:
+        iny
+        iny
+        bra @Loop
+
+@Done:
+        plp
         rts
 .endproc

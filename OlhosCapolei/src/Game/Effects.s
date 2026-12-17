@@ -7,13 +7,13 @@
 .export     UpdateGameOverMosaic
 .export     UpdateHitMosaic
 .export     ApplyEffectsHDMA
-.export UpdateRaveColorMath 
-
+.export     UpdateRaveColorMath
+.export     UpdateSuperSequence
 
 ;----- Imports -----------------------------------------------------------------
-.import Rave_Mode_Active, Rave_Timer, Rave_Color_Idx
-
-
+.import     Rave_Mode_Active, Rave_Timer, Rave_Color_Idx
+.import     Super_Intro_Timer, Super_Rave_Timer, Go_Quote_Mode
+.import     ExecuteSuperScreenDamage, ForceAllEnemiesResting
 .import     Camera_X
 .import     Mosaic_Timer
 .import     Mosaic_Level
@@ -89,9 +89,6 @@ HDMA_Gradient_Table:
         .i16
 
         stz HDMAEN                      ; Desliga HDMA antes de reconfigurar
-
-
-              stz HDMAEN                      ; Desliga HDMA antes de reconfigurar
 
         lda Rave_Mode_Active
         bne @SkipGradientHDMA
@@ -372,3 +369,66 @@ HDMA_Gradient_Table:
 
 .endproc
 
+; =============================================================================
+;   UpdateSuperSequence
+;   Controla a máquina de estados do Super: Intro -> Rave -> Impacto
+; =============================================================================
+.proc UpdateSuperSequence
+        php
+        sep #$20
+        rep #$10
+        .a8
+        .i16
+
+        ; Fase A: Intro com Britney 64x64 + "LET'S HAVE A TECHNO PARTY!"
+        lda Super_Intro_Timer
+        beq @CheckRavePhase
+
+        dec Super_Intro_Timer
+        beq @StartRavePhase             ; Terminou a intro -> inicia Rave!
+
+        jsr ForceAllEnemiesResting      ; Mantém inimigos em resting durante o aviso
+        bra @Done
+
+@StartRavePhase:
+        stz Go_Quote_Mode               ; Reseta modo da frase para o GO! normal
+        lda #1
+        sta Rave_Mode_Active
+        stz Rave_Timer
+        stz Rave_Color_Idx
+
+        rep #$20
+        .a16
+        lda #180                        ; 180 frames = 3 segundos de Rave
+        sta Super_Rave_Timer
+        sep #$20
+        .a8
+        jsr ForceAllEnemiesResting
+        bra @Done
+
+        ; Fase B: Rave ativa
+@CheckRavePhase:
+        rep #$20
+        .a16
+        lda Super_Rave_Timer
+        beq @Done
+
+        dec a
+        sta Super_Rave_Timer
+        beq @TriggerSuperImpact         ; Chegou a 0 -> dispara terremoto e dano!
+
+        sep #$20
+        .a8
+        jsr ForceAllEnemiesResting
+        bra @Done
+
+@TriggerSuperImpact:
+        sep #$20
+        .a8
+        stz Rave_Mode_Active            ; Desliga luzes de boate
+        jsr ExecuteSuperScreenDamage    ; Treme a tela e aplica dano!
+
+@Done:
+        plp
+        rts
+.endproc

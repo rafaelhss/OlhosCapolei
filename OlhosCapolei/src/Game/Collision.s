@@ -689,135 +689,12 @@ Collectible_Bit_Table:
 
 ; Entrada: Y = ponteiro para MeleeCrabStruct | .a8
 .proc ExecuteHeroHit
-        ; Toca som quando o BigHero leva dano
-        lda #SFX_TOING
-        jsr PlaySFX
-
-        stz BigHero + BigHeroStruct::Hurtbox_Active
         lda #0
         sta a:MeleeCrabStruct::Hitbox_Active, y
-
-        ; Subtração saturada de HP
-        lda BigHero + BigHeroStruct::HP
-        sec
-        sbc #1
-        bcs @SaveHP
-        lda #0
-
-@SaveHP:
-        sta BigHero + BigHeroStruct::HP
-
-        lda #1
-        sta HUD_Dirty_Flag
-
-        lda BigHero + BigHeroStruct::HP
-        beq @StartHeroDeath
-
-        ; Sobreviveu: hitstun + tremida + knockback
-        lda #30
-        sta BigHero + BigHeroStruct::HurtTimer
-
-        lda #3
-        sta Mosaic_Level
-
-        phy
-        jsr TriggerHeroDamageEffect
-        ply
-        rts
-
-@StartHeroDeath:
-        jmp StartHeroDeath
-
-.endproc
-
-
-; =============================================================================
-;   TriggerHeroDamageEffect
-;   Entrada: Y = ponteiro para MeleeCrabStruct
-; =============================================================================
-.proc TriggerHeroDamageEffect
-        ;HURT_TIME       = 30
-        HURT_TIME = 40                  ; Cobre os 32 frames no ar + 8 frames levantando no caso de super knockback
-
-        KNOCKBACK_FORCE = 8
-
-        lda #HURT_TIME
-        sta BigHero + BigHeroStruct::HurtTimer
-
-        ; --- CONTROLE DE 3 HITS SEGUIDOS ---
-        inc BigHero + BigHeroStruct::Consecutive_Hits
-        lda BigHero + BigHeroStruct::Consecutive_Hits
-        cmp #3
-        bcc @NormalKnockback
-
-        ; --- ATIVA SUPER KNOCKBACK (80px = 16 frames * 5px) ---
-        stz BigHero + BigHeroStruct::Consecutive_Hits
-        lda #32
-        STA BigHero + BigHeroStruct::SuperKnock_Timer
-        
-        LDA a:MeleeCrabStruct::Facing, y
-        bne @SuperPushRight
-        lda #1
-        sta BigHero + BigHeroStruct::SuperKnock_Dir     ; 1 = Esquerda
-        rts
-
-@SuperPushRight:
-        stz BigHero + BigHeroStruct::SuperKnock_Dir     ; 0 = Direita
-        rts
-
-@NormalKnockback:
         lda a:MeleeCrabStruct::Facing, y
-        bne @PushToRight
-
-@PushToLeft:
-        rep #$20
-        .a16
-        lda Camera_X
-        clc
-        adc #SCREEN_LEFT
-        sta z:DP_TEMP_00
-
-        lda BigHero + BigHeroStruct::X_Pos
-        sec
-        sbc #KNOCKBACK_FORCE
-        bcc @ClampLeft
-
-        cmp z:DP_TEMP_00
-        bcs @SaveAndFinish
-
-@ClampLeft:
-        lda z:DP_TEMP_00
-
-@SaveAndFinish:
-        sta BigHero + BigHeroStruct::X_Pos
-        sep #$20
-        .a8
-        rts
-
-@PushToRight:
-        rep #$20
-        .a16
-        lda Camera_X
-        clc
-        adc #(SCREEN_RIGHT - 32)
-        sta z:DP_TEMP_00
-
-        lda BigHero + BigHeroStruct::X_Pos
-        clc
-        adc #KNOCKBACK_FORCE
-
-        cmp z:DP_TEMP_00
-        bcc @SaveRight
-
-        lda z:DP_TEMP_00
-
-@SaveRight:
-        sta BigHero + BigHeroStruct::X_Pos
-        sep #$20
-        .a8
-        rts
+        eor #$01                        ; Facing 0 (Dir) -> empurra Esq (1); Facing 1 -> Dir (0)
+        jmp ApplyGenericHeroHit
 .endproc
-
 
 ; =============================================================================
 ;   ApplyEdgeCollisions
@@ -1145,99 +1022,18 @@ Collectible_Bit_Table:
         jmp @Miss16
 
 @HitConfirmed:
-        ; --- IMPACTO CONFIRMADO! ---
         sep #$20
         .a8
         lda #ENEMY_BULLET_INACTIVE
         sta a:EnemyBulletStruct::Active, x
 
-        lda #SFX_TOING
-        jsr PlaySFX
-
-        stz BigHero + BigHeroStruct::Hurtbox_Active
-
-        lda BigHero + BigHeroStruct::HP
-        sec
-        sbc #1
-        bcs @SaveHP
-        lda #0
-@SaveHP:
-        sta BigHero + BigHeroStruct::HP
-        lda #1
-        sta HUD_Dirty_Flag
-
-        lda BigHero + BigHeroStruct::HP
-        beq @HeroDied
-
-        lda #30
-        sta BigHero + BigHeroStruct::HurtTimer
-        lda #3
-        sta Mosaic_Level
-
-        ; --- CONTROLE DE 3 HITS SEGUIDOS (BALÃO) ---
-        inc BigHero + BigHeroStruct::Consecutive_Hits
-        lda BigHero + BigHeroStruct::Consecutive_Hits
-        cmp #3
-        bcc @NormalBalloonKnockback
-
-        stz BigHero + BigHeroStruct::Consecutive_Hits
-        lda #32
-        sta BigHero + BigHeroStruct::SuperKnock_Timer
-
         lda a:EnemyBulletStruct::Speed_X, x
-        bmi @SuperBalloonLeft
-        stz BigHero + BigHeroStruct::SuperKnock_Dir     ; 0 = Direita
-        rts
-@SuperBalloonLeft:
-        lda #1
-        sta BigHero + BigHeroStruct::SuperKnock_Dir     ; 1 = Esquerda
-        rts
-
-@NormalBalloonKnockback:
-        ; Knockback direcional baseado no Speed_X do balão
-        lda a:EnemyBulletStruct::Speed_X, x
-        bmi @KnockHeroLeft
-
-@KnockHeroRight:
-        rep #$20
-        .a16
-        lda Camera_X
-        clc
-        adc #(SCREEN_RIGHT - 32)
-        sta z:DP_TEMP_00
-        lda BigHero + BigHeroStruct::X_Pos
-        clc
-        adc #10
-        cmp z:DP_TEMP_00
-        bcc @SaveHeroX
-        lda z:DP_TEMP_00
-        bra @SaveHeroX
-
-@KnockHeroLeft:
-        rep #$20
-        .a16
-        lda Camera_X
-        clc
-        adc #SCREEN_LEFT
-        sta z:DP_TEMP_00
-        lda BigHero + BigHeroStruct::X_Pos
-        sec
-        sbc #10
-        bcc @ClampHeroLeft
-        cmp z:DP_TEMP_00
-        bcs @SaveHeroX
-@ClampHeroLeft:
-        lda z:DP_TEMP_00
-
-@SaveHeroX:
-        sta BigHero + BigHeroStruct::X_Pos
-        sep #$20
-        .a8
-        rts
-
-@HeroDied:
-        jmp StartHeroDeath
-
+        bmi @BalloonLeft
+        lda #0                          ; Balão indo p/ direita -> empurra herói p/ direita
+        jmp ApplyGenericHeroHit
+@BalloonLeft:
+        lda #1                          ; Balão indo p/ esquerda -> empurra herói p/ esquerda
+        jmp ApplyGenericHeroHit
 
 @Miss16:
         sep #$20
@@ -1450,14 +1246,15 @@ Collectible_Bit_Table:
         ldy #0
 @ClearSwarmLoop:
         cpy #SWARM_COUNT
-        bcs @DamageMainEnemies
+        bcs @InitClearMediumCrabs
         lda #0
         sta MiniCrab_Active, y
         iny
         bra @ClearSwarmLoop
 
-; Limpa eventuais MediumCrabs ativos na tela durante o Super
-ldy #0
+@InitClearMediumCrabs:
+        ; Limpa eventuais MediumCrabs ativos na tela durante o Super
+        ldy #0
 @ClearMediumCrabsLoop:
         cpy #(MEDIUM_CRAB_POOL_COUNT * 2)
         bcs @DamageMainEnemies
@@ -1526,5 +1323,94 @@ ldy #0
 
 @DoneSuper:
         plp
+        rts
+.endproc
+
+
+; =============================================================================
+;   ApplyGenericHeroHit
+;   Aplica 1 de dano, SFX, HUD, Mosaico e Knockback (normal ou 3-hit Super)
+;   Entrada: A = Direção do empurrão (0 = Direita, 1 = Esquerda) | .a8
+; =============================================================================
+.proc ApplyGenericHeroHit
+        sta z:DP_TEMP_02                ; Salva direção do empurrão (0 = Dir, 1 = Esq)
+
+        lda #SFX_TOING
+        jsr PlaySFX
+
+        stz BigHero + BigHeroStruct::Hurtbox_Active
+
+        lda BigHero + BigHeroStruct::HP
+        sec
+        sbc #1
+        bcs @SaveHP
+        lda #0
+@SaveHP:
+        sta BigHero + BigHeroStruct::HP
+        lda #1
+        sta HUD_Dirty_Flag
+
+        lda BigHero + BigHeroStruct::HP
+        bne @Survived
+        jmp StartHeroDeath
+
+@Survived:
+        lda #40
+        sta BigHero + BigHeroStruct::HurtTimer
+        lda #3
+        sta Mosaic_Level
+
+        ; --- Controle de 3 hits seguidos -> Super Knockback ---
+        inc BigHero + BigHeroStruct::Consecutive_Hits
+        lda BigHero + BigHeroStruct::Consecutive_Hits
+        cmp #3
+        bcc @NormalPush
+
+        stz BigHero + BigHeroStruct::Consecutive_Hits
+        lda #32
+        sta BigHero + BigHeroStruct::SuperKnock_Timer
+        lda z:DP_TEMP_02
+        sta BigHero + BigHeroStruct::SuperKnock_Dir
+        rts
+
+@NormalPush:
+        lda z:DP_TEMP_02
+        bne @PushLeft
+
+@PushRight:
+        rep #$20
+        .a16
+        lda Camera_X
+        clc
+        adc #(SCREEN_RIGHT - 32)
+        sta z:DP_TEMP_00
+        lda BigHero + BigHeroStruct::X_Pos
+        clc
+        adc #10
+        cmp z:DP_TEMP_00
+        bcc @SaveX
+        lda z:DP_TEMP_00
+        bra @SaveX
+
+@PushLeft:
+        rep #$20
+        .a16
+        lda Camera_X
+        clc
+        adc #SCREEN_LEFT
+        sta z:DP_TEMP_00
+        lda BigHero + BigHeroStruct::X_Pos
+        sec
+        sbc #10
+        bcc @ClampLeft
+        cmp z:DP_TEMP_00
+        bcs @SaveX
+@ClampLeft:
+        lda z:DP_TEMP_00
+
+@SaveX:
+        sta BigHero + BigHeroStruct::X_Pos
+        sep #$20
+        .a8
         rts
 .endproc

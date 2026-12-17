@@ -43,10 +43,12 @@
 .import DrawAllEnemyBullets
 .import UpdateGoSignAnim
 .import UpdateRaveColorMath
-.import ExecuteSuperScreenDamage
 .import UpdateTechnoText
 .import UpdateRaveBritneyVRAM
 .import DrawRaveBritney
+.import UpdateSuperSequence
+.import UpdateAllWeapons
+.import DrawAllGroundWeapons
 
 
 
@@ -109,36 +111,21 @@ _ResetAlign:
 ;-------------------------------------------------------------------------------
 
 
-; -----------------------------------------------------------------------------
-;   DrawUnequippedWeapon
-;   Entrada: Y = Ponteiro 16-bit para WeaponStruct
-;   Desenha a arma apenas se NÃO estiver equipada (chão ou arremessada)
-; -----------------------------------------------------------------------------
-.proc DrawUnequippedWeapon
-        lda a:WeaponStruct::Active, y
-        cmp #WEAPON_STATE_EQUIPPED
-        beq @SkipEquipped
-        cmp #WEAPON_STATE_INACTIVE
-        beq @SkipEquipped
-        jsr DrawDroppedWeapon
-@SkipEquipped:
-        rts
-.endproc
 
+
+; -------------------------------------------------------------------------------
+;   ENGINE GAME LOOP (Pipeline Limpo de Alta Performance)
+; -------------------------------------------------------------------------------
 ; -------------------------------------------------------------------------------
 ;   ENGINE GAME LOOP (Pipeline Limpo de Alta Performance)
 ; -------------------------------------------------------------------------------
 .proc   GameLoop
         wai                     
-
-        ; === INCREMENTA O CONTADOR GLOBAL DE FRAMES ===
         inc FrameCounter
 
-        ; 1. INPUT PIPELINE
-        JSR ReadJoypad1 
-        
-        JSR UpdateAudio                 ; ◄ Despacha fila SNESMOD para o SPC700 (1x/frame)
-
+        ; 1. INPUT & ÁUDIO
+        jsr ReadJoypad1 
+        jsr UpdateAudio
 
         lda Game_State
         cmp #GAME_STATE_MENU
@@ -147,265 +134,117 @@ _ResetAlign:
         jmp GameLoop
 
 @RunGameplay:
-
-        ;Atualiza o chao com parlax
         jsr UpdateFloorHDMA
 
-        ; =====================================================================
-        ; A. SE O HERÓI MORREU (STATE_DEAD): CONGELA A TELA E MOSTRA GAME OVER
-        ; =====================================================================
+        ; 2. VERIFICAÇÃO DE ESTADOS DO HERÓI (MORTE / CÂMERA LENTA)
         lda BigHero + BigHeroStruct::State
         cmp #STATE_DEAD
-        bne @CheckHeroDyingSlowMo
-
-        ; Pede ao NMI para escrever "GAME OVER" no BG3 apenas uma vez
-        lda GameOver_Shown
-        bne @WaitStartOnGameOver
-        lda #1
-        sta GameOver_Shown
-        sta HUD_Dirty_Flag
-
-@WaitStartOnGameOver:
-        jsr UpdateGameOverMosaic
-        
-        rep #$20
-        .a16
-        lda JOYTRIGGER1
-        bit #START_BUTTON               ; Se apertar START no Game Over, volta ao menu
-        sep #$20
-        .a8
-        beq @FreezeScreen
-        stz Game_State                  ; Volta para GAME_STATE_MENU
-        jsr InitMenuScreen
-        jmp GameLoop
-
-@FreezeScreen:
-        jmp GameLoop                    ; Congela a ação (o wai no topo espera o NMI)
-
-        ; =====================================================================
-        ; B. SE O HERÓI ESTÁ MORRENDO (STATE_DYING): CÂMERA LENTA (1/4 VELOCIDADE)
-        ; =====================================================================
-@CheckHeroDyingSlowMo:
+        beq @DoGameOver
         cmp #STATE_DYING
-        bne @NormalGameSpeed
+        beq @DoSlowMo
 
-        inc SlowMo_Counter
-        lda SlowMo_Counter
-        and #%00000011                  ; Só executa a lógica a cada 4 frames
-        beq @NormalGameSpeed
-        jmp GameLoop
-
-        ; =====================================================================
-        ; C. FLUXO NORMAL DO JOGO (Todas as suas rotinas originais intocadas)
-        ; =====================================================================
 @NormalGameSpeed:
-        ; 1.5 DIRETOR DE FASE (Spawna rachaduras conforme Camera_X avança)
-        JSR UpdateStageDirector
-
-        ; 2. SESSÃO DE FÍSICA E MOVIMENTAÇÃO
-        JSR MoveBigHero
+        ; 3. DIRETOR, FÍSICA E ENTIDADES
+        jsr UpdateStageDirector
+        jsr MoveBigHero
+        jsr UpdateHeroCenterCoords
         jsr UpdateHitMosaic
-
-        ; Atualiza a posição central do herói (X em 16-bit, Y em 8-bit)
-        rep #$20
-        .a16
-        lda BigHero + BigHeroStruct::X_Pos
-        CLC
-        adc #16
-        sta z:DP_HERO_CENTER_X          ; DP_TEMP_06_WORD (2 bytes) = Screen_X do herói!
-        sep #$20
-        .a8
-
-        LDA BigHero + BigHeroStruct::Y_Pos
-        clc
-        adc #32
-        STA z:DP_HERO_CENTER_Y
-
-
-
-        ; ---------------------------------------------------------
-        ; 2.5 CONTROLE DA CENA DO SUPER (INTRO -> RAVE -> IMPACTO)
-        ; ---------------------------------------------------------
-        ; Fase A: Intro com Britney 64x64 + "LET'S HAVE A TECHNO PARTY!"
-        lda Super_Intro_Timer
-        beq @CheckRavePhase
-
-        dec Super_Intro_Timer
-        beq @StartRavePhase             ; Terminou a intro -> inicia os 5s de Rave!
-
-        jsr ForceAllEnemiesResting      ; Mantém inimigos em resting durante o aviso
-        bra @DoneSuperRaveCheck
-
-@StartRavePhase:
-        stz Go_Quote_Mode               ; Reseta modo da frase para o GO! normal
-        lda #1
-        sta Rave_Mode_Active
-        stz Rave_Timer
-        stz Rave_Color_Idx
-
-        rep #$20
-        .a16
-        lda #180                        ; 300 frames = 5 segundos de Rave
-        sta Super_Rave_Timer
-        sep #$20
-        .a8
-        jsr ForceAllEnemiesResting
-        bra @DoneSuperRaveCheck
-
-        ; Fase B: Rave (5 segundos)
-@CheckRavePhase:
-        rep #$20
-        .a16
-        lda Super_Rave_Timer
-        beq @DoneSuperRaveCheck
-
-        dec a
-        sta Super_Rave_Timer
-        beq @TriggerSuperImpact         ; Chegou a 0 -> dispara terremoto e dano!
-
-        sep #$20
-        .a8
-        jsr ForceAllEnemiesResting
-        bra @DoneSuperRaveCheck
-
-@TriggerSuperImpact:
-        sep #$20
-        .a8
-        stz Rave_Mode_Active            ; Desliga luzes de boate
-        jsr ExecuteSuperScreenDamage    ; Treme a tela e aplica os 10 de dano!
-
-@DoneSuperRaveCheck:
-        sep #$20
-        .a8
-        ; ---------------------------------------------------------
-        ; 3. IA E MOVIMENTAÇÃO DOS INIMIGOS (ESTILO TMNT)
-        ; ---------------------------------------------------------
+        jsr UpdateSuperSequence
         jsr UpdateAllEnemies
-
-
-
-        LDX #0
-@UpdateWeaponsLoop:
-        cpx #(WEAPON_POOL_COUNT * 2)
-        bcs @DoneUpdateWeapons
-        phx
-        rep #$20
-        .a16
-        lda a:Weapon_Pool, x
-        tay
-        sep #$20
-        .a8
-        jsr UpdateProjectiles
-        plx
-        inx
-        inx
-        bra @UpdateWeaponsLoop
-@DoneUpdateWeapons:
-
-        JSR UpdateAllBullets
-        JSR UpdateAllEnemyBullets
+        jsr UpdateAllWeapons
+        jsr UpdateAllBullets
+        jsr UpdateAllEnemyBullets
         jsr UpdateAllSpecialItems
-
-        ; 3. FILTRO DE COLISÕES & REGRAS DE GAMEPLAY
-        JSR UpdateAllCollisions
-        
+        jsr UpdateAllCollisions
         jsr UpdateMiniCrabSwarm
-
         jsr UpdateAllMediumCrabs        
 
-
-        
-        ; 4. SISTEMA DE RENDERIZAÇÃO FINAL
-         ldx #$0000     
-
+        ; 4. RENDERIZAÇÃO FINAL (OAMMIRROR)
+        ldx #$0000     
         jsr DrawAllBullets
-
-        JSR DrawAllEnemyBullets
-        
-        
-        
-        ; Ordena e desenha Herói (+ arma equipada) + Inimigos por profundidade Y (Y-Sorting 2.5D)
-        JSR DrawAllActorsSorted
-        
+        jsr DrawAllEnemyBullets
+        jsr DrawAllActorsSorted
         jsr DrawRaveBritney
-
         jsr DrawMiniCrabSwarm
-        
         jsr DrawAllSpecialItems
-
-
-        LDA Rave_Mode_Active
-        bne @DoneDrawGroundWeapons
-
-        ; Desenha apenas as armas no chão ou arremessadas (pula a arma equipada pelo herói)
-        LDY #0
-@DrawGroundWeaponsLoop:
-        cpy #(WEAPON_POOL_COUNT * 2)
-        bcs @DoneDrawGroundWeapons
-        phy
-        rep #$20
-        .a16
-        lda a:Weapon_Pool, y
-        tay
-        sep #$20
-        .a8
-        jsr DrawUnequippedWeapon
-        ply
-        iny
-        iny
-        bra @DrawGroundWeaponsLoop
-@DoneDrawGroundWeapons:
-
-
-        JSR DrawHUDPortraits            ; Mostra os retratos lá em cima na OAM
+        jsr DrawAllGroundWeapons
+        jsr DrawHUDPortraits
         jsr DrawHUDCollectibles
+        jsr HideUnusedOAMSlots
+        jmp GameLoop
 
+@DoGameOver:
+        jsr UpdateGameOverState
+        jmp GameLoop
 
-@LimpezaFantasmas:
-        cpx #512                        ; Chegou no fim da tabela de 128 sprites?
-        bcs @TerminouLimpeza
-        
-        inx                             ; Pula o X (Byte 0)
-        lda #$E0                        ; Coordenada Y inválida (Esconde o sprite fora da tela)
-        sta OAMMIRROR, x
-        inx                             ; Pula o Y (Byte 1)
-        inx                             ; Pula o Tile ID (Byte 2)
-        inx                             ; Pula os Atributos (Byte 3)
-        bra @LimpezaFantasmas
-
-@TerminouLimpeza:
+@DoSlowMo:
+        inc SlowMo_Counter
+        lda SlowMo_Counter
+        and #%00000011
+        beq @NormalGameSpeed
         jmp GameLoop
 .endproc
 
 ;-------------------------------------------------------------------------------
-;   ForceAllEnemiesResting
-;   Mantém todos os inimigos vivos em STATE_RESTING durante os 5s de Rave
+;   UpdateGameOverState
 ;-------------------------------------------------------------------------------
-.proc ForceAllEnemiesResting
+.proc UpdateGameOverState
+        lda GameOver_Shown
+        bne @WaitStart
+        lda #1
+        sta GameOver_Shown
+        sta HUD_Dirty_Flag
+
+@WaitStart:
+        jsr UpdateGameOverMosaic
+        rep #$20
+        .a16
+        lda JOYTRIGGER1
+        bit #START_BUTTON
+        sep #$20
+        .a8
+        beq @Done
+        stz Game_State
+        jsr InitMenuScreen
+@Done:
+        rts
+.endproc
+
+;-------------------------------------------------------------------------------
+;   UpdateHeroCenterCoords
+;-------------------------------------------------------------------------------
+.proc UpdateHeroCenterCoords
+        rep #$20
+        .a16
+        lda BigHero + BigHeroStruct::X_Pos
+        clc
+        adc #16
+        sta z:DP_HERO_CENTER_X
         sep #$20
         .a8
 
-        ldx #.loword(VaderCrab)
-        jsr @SetResting
-        ldx #.loword(DengueCrab)
-        jsr @SetResting
-        ldx #.loword(RapaNuiCrab)
-        jsr @SetResting
-        ldx #.loword(PennyCrab)
-        jsr @SetResting
+        lda BigHero + BigHeroStruct::Y_Pos
+        clc
+        adc #32
+        sta z:DP_HERO_CENTER_Y
         rts
+.endproc
 
-@SetResting:
-        lda a:MeleeCrabStruct::State, x
-        cmp #STATE_DYING
-        bcs @SkipEnemy                  ; Ignora mortos, morrendo ou ainda não spawnados
-
-        lda #STATE_RESTING
-        sta a:MeleeCrabStruct::State, x
-        lda #10                         ; Mantém Resting_Timer > 0 para não sair do estado
-        sta a:MeleeCrabStruct::Resting_Timer, x
-        stz a:MeleeCrabStruct::Hitbox_Active, x
-@SkipEnemy:
+;-------------------------------------------------------------------------------
+;   HideUnusedOAMSlots (Esconde sprites restantes fora da tela)
+;-------------------------------------------------------------------------------
+.proc HideUnusedOAMSlots
+@Loop:
+        cpx #512
+        bcs @Done
+        inx
+        lda #$E0
+        sta OAMMIRROR, x
+        inx
+        inx
+        inx
+        bra @Loop
+@Done:
         rts
 .endproc
 
@@ -500,125 +339,76 @@ _ResetAlign:
 
 
 ;-------------------------------------------------------------------------------
-;   ALOCAcÃO DE VARIÁVEIS NA WRAM 
+;   ALOCAÇÃO DE VARIÁVEIS NA WRAM (Organizada por Domínio)
 ;-------------------------------------------------------------------------------
 .segment "BSS"
-.export BigHero 
-.export PennyCrab
-.export VaderCrab
-.export DengueCrab
-.export RapaNuiCrab
-.export WeaponA
-.export WeaponB
-.export WeaponC
-.export WeaponD
-.export WeaponE
-.export Bullet
-.export Bullet2
 
+; --- Entidades & Projéteis ---
+.export BigHero, PennyCrab, VaderCrab, DengueCrab, RapaNuiCrab
+.export WeaponA, WeaponB, WeaponC, WeaponD, WeaponE
+.export Bullet, Bullet2, EnemyBullet1, EnemyBullet2, SpecialItem1, SpecialItem2
 
 BigHero:         .tag BigHeroStruct
 PennyCrab:       .tag MeleeCrabStruct
 VaderCrab:       .tag MeleeCrabStruct
-DengueCrab:       .tag MeleeCrabStruct
-RapaNuiCrab:       .tag MeleeCrabStruct
-
+DengueCrab:      .tag MeleeCrabStruct
+RapaNuiCrab:     .tag MeleeCrabStruct
 
 WeaponA:         .tag WeaponStruct
 WeaponB:         .tag WeaponStruct
 WeaponC:         .tag WeaponStruct
 WeaponD:         .tag WeaponStruct
 WeaponE:         .tag WeaponStruct
+Reserve_Weapon_Ptr: .res 2
+.export Reserve_Weapon_Ptr
+
 Bullet:          .tag BulletStruct
-Bullet2:          .tag BulletStruct
-
-
-FrameCounter:    .res 1    ; Contador global de frames (0 a 255)
-.export FrameCounter
-
-Camera_X: .res 2        ; Posição horizontal da câmera (16-bit: 0 a 65535)
-.export Camera_X
-
-Stage_Script_Ptr: .res 2  ;1. onde estamos no roteiro da fase
-.export Stage_Script_Ptr
-
-
-Game_State:      .res 1                 ; 0 = Menu, 1 = Jogando
-.export Game_State
-
-Current_Stage:   .res 1                 ; 0 = Fase 1, 1 = Fase 2
-.export Current_Stage
-
-
-HUD_Last_Enemy_Ptr: .res 2              ; Ponteiro ($FFFF = nenhum inimigo atingido ainda)
-.export HUD_Last_Enemy_Ptr
-HUD_Dirty_Flag:     .res 1              ; 1 = NMI precisa redesenhar barras de HP no BG3
-.export HUD_Dirty_Flag
-
-
-SlowMo_Counter:     .res 1          ; Contador de frames para câmera lenta na morte
-.export SlowMo_Counter
-GameOver_Shown:     .res 1          ; 1 = Texto GAME OVER já foi escrito no BG3
-.export GameOver_Shown
-
-
-
-
-Mosaic_Timer: .res 1                    ; Divisor de velocidade (frames entre cada passo)
-.export Mosaic_Timer
-Mosaic_Level: .res 1                    ; Nível atual do mosaico (0 a 15)
-.export Mosaic_Level
-
+Bullet2:         .tag BulletStruct
 EnemyBullet1:    .tag EnemyBulletStruct
 EnemyBullet2:    .tag EnemyBulletStruct
-.export EnemyBullet1
-.export EnemyBullet2
-
 SpecialItem1:    .tag SpecialItemStruct
 SpecialItem2:    .tag SpecialItemStruct
-.export SpecialItem1
-.export SpecialItem2
 
-Collectibles_Mask:  .res 2          ; Bitmask 16-bit dos 9 colecionáveis (Bits 0..8)
-Collectibles_Count: .res 1          ; Quantidade total coletada (0..9)
+; --- Sistema, Câmera & Fase ---
+.export FrameCounter, Game_State, Current_Stage
+.export Camera_X, Camera_Lock_X, Stage_Script_Ptr
+
+FrameCounter:     .res 1
+Game_State:       .res 1
+Current_Stage:    .res 1
+Camera_X:         .res 2
+Camera_Lock_X:    .res 2
+Stage_Script_Ptr: .res 2
+
+; --- HUD, Colecionáveis & Game Over ---
+.export HUD_Last_Enemy_Ptr, HUD_Dirty_Flag
 .export Collectibles_Mask, Collectibles_Count
+.export Go_Sign_Timer, Go_Sign_Dirty, Go_Quote_Mode
+.export SlowMo_Counter, GameOver_Shown
 
-Camera_Lock_X:   .res 2          ; $FFFF = Livre | Outro valor = X máximo da câmera
-.export Camera_Lock_X
+HUD_Last_Enemy_Ptr: .res 2
+HUD_Dirty_Flag:     .res 1
+Collectibles_Mask:  .res 2
+Collectibles_Count: .res 1
+Go_Sign_Timer:      .res 1
+Go_Sign_Dirty:      .res 1
+Go_Quote_Mode:      .res 1
+SlowMo_Counter:     .res 1
+GameOver_Shown:     .res 1
 
-Go_Sign_Timer:   .res 1          ; > 0 = Aviso "GO!" ativo na tela
-.export Go_Sign_Timer
+; --- Efeitos Visuais & Sequência do Super ---
+.export Mosaic_Timer, Mosaic_Level
+.export Rave_Mode_Active, Rave_Timer, Rave_Color_Idx
+.export Super_Flash_Timer, Super_Intro_Timer, Super_Rave_Timer
+.export Techno_Text_Drawn, Britney_VRAM_Loaded
 
-Go_Sign_Dirty:   .res 1          ; 1 = Precisa apagar o "GO!" no NMI
-.export Go_Sign_Dirty
-
-
-Rave_Mode_Active: .res 1        ; 0 = Desligado, 1 = Luzes de rave ativas
-.export Rave_Mode_Active
-Rave_Timer:       .res 1
-Rave_Color_Idx:   .res 1
-.export Rave_Timer, Rave_Color_Idx
-
-
-Super_Flash_Timer: .res 1       ; Timer de clarão/efeito visual na tela ao ativar
-.export  Super_Flash_Timer
-
-Super_Rave_Timer: .res 2        ; 300 frames = 5 segundos de Rave antes do impacto
-.export Super_Rave_Timer
-
-
-Techno_Text_Drawn: .res 1       ; 1 = Palavra "TECHNO" está desenhada no BG3
-.export Techno_Text_Drawn
-
-
-Britney_VRAM_Loaded: .res 1     ; 0 = Vader na VRAM $1000 | 1 = Britney 64x128 na VRAM $1000
-.export Britney_VRAM_Loaded
-
-
-Super_Intro_Timer: .res 1       ; 150 frames (2.5s) de aviso "LET'S HAVE A TECHNO PARTY!"
-.export Super_Intro_Timer
-Go_Quote_Mode:     .res 1       ; 0 = "GIMME, GIMME MORE!" | 1 = "LET'S HAVE A TECHNO PARTY!"
-.export Go_Quote_Mode
-
-Reserve_Weapon_Ptr: .res 2      ; Ponteiro ($FFFF = contêiner vazio)
-.export Reserve_Weapon_Ptr
+Mosaic_Timer:        .res 1
+Mosaic_Level:        .res 1
+Rave_Mode_Active:    .res 1
+Rave_Timer:          .res 1
+Rave_Color_Idx:      .res 1
+Super_Flash_Timer:   .res 1
+Super_Intro_Timer:   .res 1
+Super_Rave_Timer:    .res 2
+Techno_Text_Drawn:   .res 1
+Britney_VRAM_Loaded: .res 1

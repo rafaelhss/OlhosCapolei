@@ -5,7 +5,8 @@
 .export     DrawHUDPortraits
 .export     ClearBG3Tilemap
 .export     DrawHUDCollectibles
-.export UpdateTechnoText
+.export     UpdateTechnoText
+.export     UpdateGoSignAnim
 
 
 
@@ -106,6 +107,11 @@ Go_Quote_Line1:
 Go_Quote_Line2:
         .byte CHR_M, CHR_O, CHR_R, CHR_E, CHR_EXCL, CHR_QUOTE
 
+
+; Linha central do banner Game Over (14 tiles: 2 pretos + "GAME OVER" + 3 pretos)
+GameOver_Banner_Row:
+        .byte $0F, $0F, $0D, $08, $0E, $04, $0F
+        .byte $06, $0A, $04, $05, $0F, $0F, $0F
 
 
 ; --- Constantes dos 9 Slots de Colecionáveis abaixo do Life do BOY ---
@@ -850,106 +856,54 @@ Techno_Quote_Line2:
         ; Linha superior da faixa preta (Linha 13, Colunas 9..22)
         ldx #$51A9
         stx VMADDL
-        ldy #0
-@TopBlackRow:
-        lda #$0F                        ; Bloco preto sólido
-        sta VMDATAL
-        lda #$2C
-        sta VMDATAH
-        iny
-        cpy #14
-        bcc @TopBlackRow
+        lda #$0F
+        ldy #14
+        jsr WriteBG3RepeatTile
 
         ; Linha central com "GAME OVER" (Linha 14, Colunas 9..22)
         ldx #$51C9
         stx VMADDL
-
-        ; 2 blocos pretos à esquerda
-        lda #$0F
-        sta VMDATAL
-        lda #$2C
-        sta VMDATAH
-        lda #$0F
-        sta VMDATAL
-        lda #$2C
-        sta VMDATAH
-
-        ; "GAME"
-        lda #$0D                        ; 'G'
-        sta VMDATAL
-        lda #$2C
-        sta VMDATAH
-        lda #$08                        ; 'A'
-        sta VMDATAL
-        lda #$2C
-        sta VMDATAH
-        lda #$0E                        ; 'M'
-        sta VMDATAL
-        lda #$2C
-        sta VMDATAH
-        lda #$04                        ; 'E'
-        sta VMDATAL
-        lda #$2C
-        sta VMDATAH
-
-        ; Espaço preto no meio
-        lda #$0F
-        sta VMDATAL
-        lda #$2C
-        sta VMDATAH
-
-        ; "OVER"
-        lda #$06                        ; 'O'
-        sta VMDATAL
-        lda #$2C
-        sta VMDATAH
-        lda #$0A                        ; 'V'
-        sta VMDATAL
-        lda #$2C
-        sta VMDATAH
-        lda #$04                        ; 'E'
-        sta VMDATAL
-        lda #$2C
-        sta VMDATAH
-        lda #$05                        ; 'R'
-        sta VMDATAL
-        lda #$2C
-        sta VMDATAH
-
-        ; 3 blocos pretos à direita
         ldy #0
-@RightBlackPad:
-        lda #$0F
-        sta VMDATAL
-        lda #$2C
-        sta VMDATAH
-        iny
-        cpy #3
-        bcc @RightBlackPad
-
-        ; Linha inferior da faixa preta (Linha 15, Colunas 9..22)
-        ldx #$51E9
-        stx VMADDL
-        ldy #0
-@BottomBlackRow:
-        lda #$0F
+@CenterGameOverRow:
+        lda a:GameOver_Banner_Row, y
         sta VMDATAL
         lda #$2C
         sta VMDATAH
         iny
         cpy #14
-        bcc @BottomBlackRow
+        bcc @CenterGameOverRow
+
+        ; Linha inferior da faixa preta (Linha 15, Colunas 9..22)
+        ldx #$51E9
+        stx VMADDL
+        lda #$0F
+        ldy #14
+        jsr WriteBG3RepeatTile
 
 @EndUpdateHUD:
         plp
         rts
 .endproc
 
+; Helper interno: escreve o tile em A repetido Y vezes com atributo $2C
+.proc WriteBG3RepeatTile
+        sta z:DP_TEMP_00
+@Loop:
+        lda z:DP_TEMP_00
+        sta VMDATAL
+        lda #$2C
+        sta VMDATAH
+        dey
+        bne @Loop
+        rts
+.endproc
+
+
 ; =============================================================================
 ;   UpdateGoSignAnim
 ;   Alterna entre Frame 1 (00) e Frame 2 (08) da Britney (64x64) no BG3
 ; =============================================================================
-.export UpdateGoSignAnim
+
 .proc UpdateGoSignAnim
         php
         sep #$20

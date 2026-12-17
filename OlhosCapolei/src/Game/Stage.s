@@ -11,22 +11,18 @@
 .include "MediumCrab.inc"
 
 
+.export UpdateStageDirector
 
 .import  Camera_X, Stage_Script_Ptr, Stage_Script_Idx
-.import  VaderCrab, DengueCrab, RapaNuiCrab, PennyCrab
+.import  Enemy_AI_Pool
 .import  SetupWeaponStats
-.import Camera_Lock_X, Go_Sign_Timer, Go_Sign_Dirty
-.import TriggerMiniCrabSwarm
-
+.import  Camera_Lock_X, Go_Sign_Timer, Go_Sign_Dirty
+.import  TriggerMiniCrabSwarm
 
 
 .segment "RODATA"
 STAGE_ENEMY_POOL_COUNT = 4
-Stage_Enemy_Pool:
-        .word .loword(VaderCrab)
-        .word .loword(DengueCrab)
-        .word .loword(RapaNuiCrab)
-        .word .loword(PennyCrab)
+
 
 
 ; Formato de cada evento (8 bytes):
@@ -184,11 +180,10 @@ Stage2_Sky_Color:
 .segment "CODE"
 
 
-.export UpdateStageDirector
 
 .proc UpdateStageDirector
         ; =====================================================================
-        ; 0. SE A CAMERA ESTA TRAVADA, VERIFICA SE OS 4 INIMIGOS MORRERAM
+        ; 0. SE A CAMERA ESTA TRAVADA, VERIFICA SE OS INIMIGOS MORRERAM
         ; =====================================================================
         rep #$20
         .a16
@@ -196,24 +191,25 @@ Stage2_Sky_Color:
         cmp #$FFFF
         beq @ReadScript                 ; Camera livre -> le o script normalmente
 
+        ldx #0
+@CheckWaveDeadLoop:
+        cpx #(STAGE_ENEMY_POOL_COUNT * 2)
+        bcs @WaveCleared
+
+        lda a:Enemy_AI_Pool, x
+        tay
         sep #$20
         .a8
-        lda VaderCrab + MeleeCrabStruct::State
+        lda a:MeleeCrabStruct::State, y
         cmp #STATE_DEAD
-        bne @StillLocked
-        lda DengueCrab + MeleeCrabStruct::State
-        cmp #STATE_DEAD
-        bne @StillLocked
-        lda RapaNuiCrab + MeleeCrabStruct::State
-        cmp #STATE_DEAD
-        bne @StillLocked
-        lda PennyCrab + MeleeCrabStruct::State
-        cmp #STATE_DEAD
-        bne @StillLocked
-
-        ; ONDA LIMPA! Destrava a camera e liga o "GO GO GO!" por 3 segundos (180 frames)
+        bne @StillLocked16
         rep #$20
         .a16
+        inx
+        inx
+        bra @CheckWaveDeadLoop
+
+@WaveCleared:
         lda #$FFFF
         sta Camera_Lock_X
         sep #$20
@@ -224,8 +220,11 @@ Stage2_Sky_Color:
         lda #1
         sta Go_Sign_Dirty
 
-@StillLocked:
+@StillLocked16:
+        sep #$20
+        .a8
         rts
+
 
         ; =====================================================================
         ; 1. LE O PROXIMO EVENTO DO ROTEIRO DA FASE
@@ -308,8 +307,10 @@ Stage2_Sky_Color:
         ; Verifica Bit 7 do Byte 5: 0 = Inimigo, 1 = Arma (SPAWN_KIND_WEAPON)
         lda a:5, y
         bit #SPAWN_KIND_WEAPON
-        bne @SpawnWeapon
+        beq @Continue2
+        jmp @SpawnWeapon
 
+@Continue2:
         ; --- CAMINHO A: SPAWN DE INIMIGO ---
         ldx #0
 @FindEnemySlotLoop:
@@ -320,7 +321,7 @@ Stage2_Sky_Color:
 @Continue:
         rep #$20
         .a16
-        lda a:Stage_Enemy_Pool, x
+        lda a:Enemy_AI_Pool, x
         sta z:DP_TEMP_00                ; Salva ponteiro do slot candidato
         sep #$20
         .a8
@@ -356,17 +357,28 @@ Stage2_Sky_Color:
         AND #<(~ENEMY_DROP_MASK)
         sta a:MeleeCrabStruct::Enemy_Type, x
 
-        lda a:6, y                      ; Attack_Sector
+        LDA a:6, y                      ; Attack_Sector
         sta a:MeleeCrabStruct::Attack_Sector, x
 
-        lda a:7, y                      ; Spawn_Delay
-        sta a:MeleeCrabStruct::Spawn_Delay, x
+        ; Verifica se o Byte 7 e Collectible_ID ou Spawn_Delay
+        lda a:5, y
+        and #ENEMY_DROP_MASK
+        cmp #ENEMY_DROP_COLLECTIBLE
+        beq @IsCollectibleDrop
 
+        lda a:7, y                      ; Spawn_Delay normal
+        sta a:MeleeCrabStruct::Spawn_Delay, x
+        bra @InitEnemyStats
+
+@IsCollectibleDrop:
+        stz a:MeleeCrabStruct::Spawn_Delay, x
+
+@InitEnemyStats:
         phy
         jsr SetupPreSpawnMeleeStats
         ply
 
-        ; Configura Drop_Type e Collectible_ID se o evento tiver flag de drop
+        ; Configura Drop_Type e Collectible_ID
         lda a:5, y
         and #ENEMY_DROP_MASK
         beq @AdvanceScript
@@ -377,10 +389,10 @@ Stage2_Sky_Color:
 
         lda #DROP_TYPE_COLLECTIBLE
         sta a:MeleeCrabStruct::Drop_Type, x
-        lda a:7, y                      ; Le o ID (0..8) do Byte 7
+        lda a:7, y                      ; ID do colecionavel (0..8)
         sta a:MeleeCrabStruct::Collectible_ID, x
-        stz a:MeleeCrabStruct::Spawn_Delay, x
         bra @AdvanceScript
+
 
 @SetDropPowerUp:
         lda #DROP_TYPE_POWERUP
