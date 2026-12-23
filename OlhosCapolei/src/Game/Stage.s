@@ -38,7 +38,7 @@ Tutorial_Script:
     .byte QUOTE_TUT_MOVE_ATK, 0, 0, 0
 
     .word 0, 160
-    .byte 155, (SPAWN_KIND_WEAPON | WEAPON_ID_WOOD), $00, $04
+    .byte 155, (SPAWN_KIND_WEAPON | WEAPON_ID_CHAIN), $00, $04
 
     .word 0, 210
     .byte 130, (ENEMY_TYPE_VADER | ENEMY_DROP_POWERUP), $00, 0
@@ -58,7 +58,7 @@ Tutorial_Script:
 
     ; --- BLOCO 2 (Cam_X = 200): Corrente + MediumCrab (inimigo médio) ---
     .word 200, 340
-    .byte 145, (SPAWN_KIND_WEAPON | WEAPON_ID_CHAIN), $00, $04
+    .byte 145, (SPAWN_KIND_WEAPON | WEAPON_ID_WOOD), $00, $04
 
     .word ($2000 | 200), 16
     .byte 175, 0, 0, 0
