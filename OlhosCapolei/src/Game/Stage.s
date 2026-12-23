@@ -1,4 +1,5 @@
 .p816
+.smart
 .a8
 .i16
 
@@ -335,20 +336,81 @@ Stage_Sky_Colors_Table:
 
 .segment "CODE"
 
-
-
+; =============================================================================
+;   UpdateStageDirector - Orquestrador enxuto do roteiro da fase
+; =============================================================================
 .proc UpdateStageDirector
-        ; =====================================================================
-        ; 0. SE A CAMERA ESTA TRAVADA, VERIFICA SE OS INIMIGOS MORRERAM
-        ; =====================================================================
+        ; 1. Se a câmera está travada em onda, verifica se acabou
         rep #$20
         .a16
         lda Camera_Lock_X
         cmp #$FFFF
-        beq @ReadScript                 ; Camera livre -> le o script normalmente
+        beq @ReadNextEvent
+        sep #$20
+        .a8
+        jsr CheckCameraLock
+        rts
 
-        LDX #0
-@CheckWaveDeadLoop:
+@ReadNextEvent:
+        rep #$20
+        .a16
+        ldy Stage_Script_Ptr
+        lda a:0, y
+        cmp #$FFFF                      ; Fim do script da fase?
+        beq @Exit16
+
+        ; 2. Verifica se é um evento especial (Bits 15..12 ligados)
+        bit #$F000
+        beq @NormalSpawnEvent
+
+        jsr ProcessSpecialEvent
+        bcs @AdvanceScript              ; Carry Set = executou evento -> avança 8 bytes
+        bra @Exit16
+
+        ; 3. Evento padrão (Spawn de Inimigo ou Arma)
+@NormalSpawnEvent:
+        cmp Camera_X                    ; Camera_X >= Trigger_Cam_X?
+        beq @DoSpawn
+        bcc @DoSpawn
+        bra @Exit16
+
+@DoSpawn:
+        sep #$20
+        .a8
+        lda a:5, y
+        bit #SPAWN_KIND_WEAPON
+        bne @TryWeapon
+        jsr SpawnEnemyFromScript
+        bra @CheckAdvance
+
+@TryWeapon:
+        jsr SpawnWeaponFromScript
+
+@CheckAdvance:
+        bcc @Exit8                      ; Sem slot livre -> tenta de novo no próximo frame
+
+@AdvanceScript:
+        rep #$20
+        .a16
+        lda Stage_Script_Ptr
+        clc
+        adc #8
+        sta Stage_Script_Ptr
+@Exit16:
+        sep #$20
+        .a8
+@Exit8:
+        rts
+.endproc
+
+; =============================================================================
+;   CheckCameraLock - Verifica se todos os inimigos da onda morreram
+; =============================================================================
+.proc CheckCameraLock
+        rep #$20
+        .a16
+        ldx #0
+@Loop:
         cpx #(STAGE_ENEMY_POOL_COUNT * 2)
         bcs @WaveCleared
 
@@ -358,158 +420,122 @@ Stage_Sky_Colors_Table:
         .a8
         lda a:MeleeCrabStruct::Enemy_Type, y
         cmp #ENEMY_TYPE_CRATE
-        beq @NextWaveSlot               ; Ignora caixas na trava de câmera!
+        beq @NextSlot                   ; Ignora pirâmide de caixas
 
         lda a:MeleeCrabStruct::State, y
         cmp #STATE_DEAD
-        bne @StillLocked16
+        bne @StillLocked
 
-@NextWaveSlot:
+@NextSlot:
         rep #$20
         .a16
         inx
         inx
-        bra @CheckWaveDeadLoop
+        bra @Loop
 
 @WaveCleared:
         lda #$FFFF
         sta Camera_Lock_X
         sep #$20
         .a8
-
-        stz Go_Quote_Mode               ; <-- Garante que o GO! fale "GIMME, GIMME MORE!" (ID 0)
-        
+        stz Go_Quote_Mode
         lda #180
         sta Go_Sign_Timer
         lda #1
         sta Go_Sign_Dirty
 
-@StillLocked16:
+@StillLocked:
         sep #$20
         .a8
         rts
+.endproc
 
-
-        ; =====================================================================
-        ; 1. LE O PROXIMO EVENTO DO ROTEIRO DA FASE
-        ; =====================================================================
-@ReadScript:
-        ldy Stage_Script_Ptr
-        
-        rep #$20
+; =============================================================================
+;   ProcessSpecialEvent - Valida Trigger_Cam_X e despacha bits 15..12
+;   Entrada: A (16-bit) = Word 0 do script, Y = Stage_Script_Ptr
+;   Saída:   Carry Set = disparou evento, Carry Clear = aguardando câmera
+; =============================================================================
+.proc ProcessSpecialEvent
         .a16
-        lda a:0, y
-        cmp #$FFFF                      ; Fim da tabela?
-        bne @CheckLockEvent
-        jmp @Done16
-
-@CheckLockEvent:
-        BIT #$8000                      ; Bit 15 ligado = Evento de trava de camera
-        beq @CheckSwarmEvent
-
-        and #$7FFF                      ; Isola o valor de Cam_X (0..32767)
-        cmp Camera_X                    ; Camera_X >= Cam_X da trava?
-        beq @ActivateLock
-        bcc @ActivateLock
-        jmp @Done16
-
-@ActivateLock:
-        sta Camera_Lock_X               ; Trava o avanco maximo da camera!
-        jmp @AdvanceScript
-
-@CheckSwarmEvent:
-        bit #$4000                      ; Bit 14 ligado = Evento de arrastao de Mini Crabs!
-        beq @CheckMediumCrabEvent
-
-        and #$3FFF                      ; Isola o Trigger_Cam_X (0..16383)
-        cmp Camera_X                    ; Camera_X >= Trigger_Cam_X?
-        beq @ActivateSwarm
-        bcc @ActivateSwarm
-        jmp @Done16
-
-@ActivateSwarm:
-        lda a:2, y                      ; Le Spawn_World_X (onde a faixa comeca no mundo)
-        phy
-        jsr TriggerMiniCrabSwarm
-        ply
-        jmp @AdvanceScript
-
-@CheckMediumCrabEvent:
-        bit #$2000                      ; Bit 13 ligado = Spawn de MediumCrab!
-        beq @CheckBritneyQuoteEvent
-
-        and #$1FFF                      ; Isola o Trigger_Cam_X (0..8191)
-        cmp Camera_X                    ; Camera_X >= Trigger_Cam_X?
-        beq @ActivateMediumCrab
-        bcc @ActivateMediumCrab
-        jmp @Done16
-
-@ActivateMediumCrab:
-        rep #$20
-        .a16
-        lda a:2, y                      ; Byte 2-3 = Offset X extra alem da borda direita (0, 32, 64...)
-        sta z:DP_TEMP_00
-        sep #$20
-        .a8
-        lda a:4, y                      ; Byte 4 = Base_Ground_Y (144..207)
-        phy
-        jsr SpawnMediumCrab
-        ply
-        jmp @AdvanceScript
-
-@CheckBritneyQuoteEvent:
-        rep #$20
-        .a16
-        bit #$1000                      ; Bit 12 ligado = Fala da Britney!
-        beq @CheckCam
-
+        sta z:DP_TEMP_00                ; Guarda word original com flags
         and #$0FFF                      ; Isola Trigger_Cam_X (0..4095)
         cmp Camera_X
-        beq @ActivateBritneyQuote
-        bcc @ActivateBritneyQuote
-        jmp @Done16
+        beq @Ready
+        bcc @Ready
+        clc
+        rts
 
-@ActivateBritneyQuote:
+@Ready:
+        lda z:DP_TEMP_00
+        bit #$8000
+        bne @EvLock
+        bit #$4000
+        bne @EvSwarm
+        bit #$2000
+        bne @EvMedium
+        ; Só sobrou bit $1000 (Britney Quote)
         sep #$20
         .a8
-        lda a:2, y                      ; Byte 2 = Duração em frames (ex: 240 = 4s)
+        lda a:2, y
         sta Go_Sign_Timer
-        lda a:4, y                      ; Byte 4 = Quote_ID (QUOTE_TUT_*)
+        lda a:4, y
         sta Go_Quote_Mode
         lda #1
         sta Go_Sign_Dirty
-        jmp @AdvanceScript
+        sec
+        rts
 
-@CheckCam:
-        cmp Camera_X                    ; Camera_X >= Trigger_Cam_X?
-        beq @TriggerEvent
-        bcc @TriggerEvent
-        jmp @Done16                     ; Ainda nao chegou no ponto X da camera
-
-
-@TriggerEvent:
-
+@EvLock:
+        rep #$20
+        .a16
+        and #$7FFF
+        sta Camera_Lock_X
         sep #$20
         .a8
-        ; Verifica Bit 7 do Byte 5: 0 = Inimigo, 1 = Arma (SPAWN_KIND_WEAPON)
-        lda a:5, y
-        bit #SPAWN_KIND_WEAPON
-        beq @Continue2
-        jmp @SpawnWeapon
+        sec
+        rts
 
-@Continue2:
-        ; --- CAMINHO A: SPAWN DE INIMIGO ---
+@EvSwarm:
+        lda a:2, y
+        phy
+        jsr TriggerMiniCrabSwarm
+        ply
+        sep #$20
+        .a8
+        sec
+        rts
+
+@EvMedium:
+        lda a:2, y
+        sta z:DP_TEMP_00
+        sep #$20
+        .a8
+        lda a:4, y
+        phy
+        jsr SpawnMediumCrab
+        ply
+        sec
+        rts
+.endproc
+
+; =============================================================================
+;   SpawnEnemyFromScript - Busca slot livre e inicializa inimigo ou caixa
+;   Entrada: Y = Stage_Script_Ptr | Saída: Carry Set = spawnou, Clear = cheio
+; =============================================================================
+.proc SpawnEnemyFromScript
+        .a8
         ldx #0
-@FindEnemySlotLoop:
+@FindLoop:
         cpx #(STAGE_ENEMY_POOL_COUNT * 2)
-        bcc @Continue
-        jmp @Done16                     ; Aguarda um slot morrer sem descartar o evento do script!
+        bcc @CheckSlot
+        clc
+        rts
 
-@Continue:
+@CheckSlot:
         rep #$20
         .a16
         lda a:Enemy_AI_Pool, x
-        sta z:DP_TEMP_00                ; Salva ponteiro do slot candidato
+        sta z:DP_TEMP_00
         sep #$20
         .a8
 
@@ -517,111 +543,106 @@ Stage_Sky_Colors_Table:
         ldx z:DP_TEMP_00
         lda a:MeleeCrabStruct::State, x
         cmp #STATE_DEAD
-        beq @EnemySlotReady
+        beq @SlotFound
         plx
-
         inx
         inx
-        bra @FindEnemySlotLoop
+        bra @FindLoop
 
-@EnemySlotReady:
-        plx                             ; Limpa indice do loop da pilha
-        ldx z:DP_TEMP_00                ; Restaura o ponteiro do slot livre em X
+@SlotFound:
+        plx
+        ldx z:DP_TEMP_00
 
-
-@EnemySlotFound:
         rep #$20
         .a16
-        lda a:2, y                      ; Spawn_World_X
+        lda a:2, y
         sta a:MeleeCrabStruct::X_Pos, x
         sep #$20
         .a8
 
-        lda a:4, y                      ; Spawn_World_Y
+        lda a:4, y
         sta a:MeleeCrabStruct::Y_Pos, x
 
-        LDA a:5, y                      ; Enemy_Type
-        AND #<(~ENEMY_DROP_MASK)
+        lda a:5, y
+        and #<(~ENEMY_DROP_MASK)
         sta a:MeleeCrabStruct::Enemy_Type, x
 
-        LDA a:6, y                      ; Attack_Sector
+        lda a:6, y
         sta a:MeleeCrabStruct::Attack_Sector, x
 
-        ; Verifica se o Byte 7 e Collectible_ID ou Spawn_Delay
+        ; Spawn_Delay (0 se for drop de colecionável)
         lda a:5, y
         and #ENEMY_DROP_MASK
         cmp #ENEMY_DROP_COLLECTIBLE
-        beq @IsCollectibleDrop
-
-        lda a:7, y                      ; Spawn_Delay normal
+        beq @ZeroDelay
+        lda a:7, y
         sta a:MeleeCrabStruct::Spawn_Delay, x
-        bra @InitEnemyStats
-
-@IsCollectibleDrop:
+        bra @InitStats
+@ZeroDelay:
         stz a:MeleeCrabStruct::Spawn_Delay, x
 
-@InitEnemyStats:
+@InitStats:
         phy
         jsr SetupPreSpawnMeleeStats
         ply
 
-
-        ; Se for ENEMY_TYPE_CRATE, nasce imediatamente em pé (sem PreSpawn) com 1 HP
+        ; Setup especial para Pirâmide de Caixas
         lda a:MeleeCrabStruct::Enemy_Type, x
         cmp #ENEMY_TYPE_CRATE
-        bne @CheckDropConfig
+        bne @ConfigDrops
         lda #STATE_WALKING
         sta a:MeleeCrabStruct::State, x
         lda #1
         sta a:MeleeCrabStruct::HP, x
         sta a:MeleeCrabStruct::Max_HP, x
         sta a:MeleeCrabStruct::Facing, x
-        lda #0
-        sta a:MeleeCrabStruct::Dying_Timer, x
-        sta a:MeleeCrabStruct::Dying_Anim_Frame, x
+        stz a:MeleeCrabStruct::Dying_Timer, x
+        stz a:MeleeCrabStruct::Dying_Anim_Frame, x
 
-@CheckDropConfig:
-        ; Configura Drop_Type e Collectible_ID
+@ConfigDrops:
         lda a:5, y
         and #ENEMY_DROP_MASK
-        beq @AdvanceScript
+        beq @Done
         cmp #ENEMY_DROP_POWERUP
-        beq @SetDropPowerUp
+        beq @DropHP
         cmp #ENEMY_DROP_SUPER
-        beq @SetDropSuper
+        beq @DropSuper
 
         lda #DROP_TYPE_COLLECTIBLE
         sta a:MeleeCrabStruct::Drop_Type, x
-        lda a:7, y                      ; ID do colecionavel (0..8)
+        lda a:7, y
         sta a:MeleeCrabStruct::Collectible_ID, x
-        bra @AdvanceScript
+        bra @Done
 
-
-@SetDropPowerUp:
+@DropHP:
         lda #DROP_TYPE_POWERUP
         sta a:MeleeCrabStruct::Drop_Type, x
-        bra @AdvanceScript
+        bra @Done
 
-@SetDropSuper:
+@DropSuper:
         lda #DROP_TYPE_SUPER
         sta a:MeleeCrabStruct::Drop_Type, x
-        bra @AdvanceScript
 
+@Done:
+        sec
+        rts
+.endproc
 
-
-        ; =====================================================================
-        ; CAMINHO B: SPAWN DE ARMA (WeaponA..WeaponD)
-        ; =====================================================================
-@SpawnWeapon:
+; =============================================================================
+;   SpawnWeaponFromScript - Busca slot livre e inicializa arma no chão
+;   Entrada: Y = Stage_Script_Ptr | Saída: Carry Set = spawnou (ou pool cheio)
+; =============================================================================
+.proc SpawnWeaponFromScript
+        .a8
         ldx #0
-@FindWeaponSlotLoop:
+@FindLoop:
         cpx #(WEAPON_POOL_COUNT * 2)
-        bcs @AdvanceScript              ; Todos os 5 slots ocupados
+        bcs @Done                       ; Pool cheio -> descarta e avança script
 
         rep #$20
         .a16
         lda a:Weapon_Pool, x
-        sta z:DP_TEMP_00                ; Salva ponteiro do slot candidato
+        sta z:DP_TEMP_00
         sep #$20
         .a8
 
@@ -629,56 +650,42 @@ Stage_Sky_Colors_Table:
         ldx z:DP_TEMP_00
         lda a:WeaponStruct::Active, x
         cmp #WEAPON_STATE_INACTIVE
-        beq @WeaponSlotReady
+        beq @SlotFound
         plx
-
         inx
         inx
-        bra @FindWeaponSlotLoop
+        bra @FindLoop
 
-@WeaponSlotReady:
-        plx                             ; Limpa indice do loop da pilha
-        LDX z:DP_TEMP_00                ; RESTAURA O PONTEIRO DA ARMA EM X!
-
-
-@WeaponSlotFound:
+@SlotFound:
+        plx
+        ldx z:DP_TEMP_00
 
         rep #$20
         .a16
-        lda a:2, y                      ; Spawn_World_X
+        lda a:2, y
         sta a:WeaponStruct::X_Pos, x
         sep #$20
         .a8
 
-        lda a:4, y                      ; Spawn_World_Y
+        lda a:4, y
         sta a:WeaponStruct::Y_Pos, x
 
-        lda a:5, y                      ; Extrai Weapon_ID removendo o Bit 7 (SPAWN_KIND_WEAPON)
+        lda a:5, y
         and #$7F
         sta a:WeaponStruct::Weapon_ID, x
 
-        lda a:6, y                      ; Byte 6 = Tile_ID
+        lda a:6, y
         sta a:WeaponStruct::Tile_ID, x
 
-        lda a:7, y                      ; Byte 7 = Tile_Size / WEAPON_LAYOUT_*
+        lda a:7, y
         sta a:WeaponStruct::Tile_Size, x
 
-        phy                             ; Salva ponteiro do Stage_Script
-        txy                             ; Y = Ponteiro do slot (WeaponA..WeaponD)
+        phy
+        txy
         jsr SetupWeaponStats
-        ply                             ; Restaura ponteiro do Stage_Script
+        ply
 
-
-@AdvanceScript:
-        ; Avanca Stage_Script_Ptr em 8 bytes para o proximo evento da fase
-        rep #$20
-        .a16
-        lda Stage_Script_Ptr
-        clc
-        adc #8
-        sta Stage_Script_Ptr
-@Done16:
-        sep #$20
-        .a8
+@Done:
+        sec
         rts
 .endproc
