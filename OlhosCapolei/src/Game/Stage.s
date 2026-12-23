@@ -313,8 +313,8 @@ Stage_Scripts_Table:
 ; Cores do céu (Índice $00 da CGRAM em RGB555) por fase:
 
 Stage_Sky_Colors_Table:
-    .word $651F                         ; 0: Tutorial - Rosa vibrante (R=31, G=8, B=25)
-    .word $F290                         ; 1: Fase 1   - Azul claro padrão
+    .word $651F                         ; 0: Tutorial - Rosa vibrante
+    .word $7E90                         ; 1: Fase 1   - Azul claro padrão
     .word $2406                         ; 2: Fase 2   - Azul-arroxeado escuro (Anoitecer)
 
 

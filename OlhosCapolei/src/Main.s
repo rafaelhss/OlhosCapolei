@@ -304,15 +304,24 @@ _ResetAlign:
         stz BG2VOFS
 
 
-        ; 5. Atualizações de VRAM (HUD, placa GO GO GO e texto TECHNO)
-        JSR UpdateBG3HUD
-        JSR UpdateGoSignAnim
-        JSR UpdateTechnoText
-        JSR UpdateRaveBritneyVRAM
+         ; 5. Atualizações de VRAM (HUD, placa GO GO GO e texto TECHNO)
+        lda Game_State
+        cmp #GAME_STATE_MENU
+        beq @SkipGameplayNMI
+
+        jsr UpdateBG3HUD
+        jsr UpdateGoSignAnim
+        jsr UpdateTechnoText
+        jsr UpdateRaveBritneyVRAM
 
         ; 6. Configura HDMA e Color Math para o frame que vai começar
         jsr ApplyEffectsHDMA
         jsr UpdateRaveColorMath
+
+@SkipGameplayNMI:
+        ; --- RESTAURA TODOS OS REGISTRADORES DO GAMELOOP ANTES DO RTI ---
+        rep #$30                ; Volta A, X e Y para 16-bit para restaurar os 16 bits completos!
+
 
         ; --- RESTAURA TODOS OS REGISTRADORES DO GAMELOOP ANTES DO RTI ---
         rep #$30                ; Volta A, X e Y para 16-bit para restaurar os 16 bits completos!

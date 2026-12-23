@@ -480,14 +480,22 @@ Britney_Layout_64x128:
         bcc @LoadPalLoop
 
         ; Pinta a Cor $00 (Céu) conforme Current_Stage (0=Tutorial Rosa, 1=Fase 1 Azul, 2=Fase 2 Noite)
+        ; Pinta a Cor $00 (Céu) conforme Current_Stage
+        rep #$20
+        .a16
         lda Current_Stage
-        asl                             ; Multiplica por 2 (2 bytes por cor RGB555)
+        and #$00FF                      ; Limpa o byte alto (B) antes de transferir para X!
+        asl                             ; Multiplica por 2
         tax
+        sep #$20
+        .a8
+
         stz CGADD
         lda f:Stage_Sky_Colors_Table, x
         sta CGDATA
         lda f:Stage_Sky_Colors_Table + 1, x
         sta CGDATA
+
 
 @SkipNightSky:
 
