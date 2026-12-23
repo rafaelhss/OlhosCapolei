@@ -39,7 +39,7 @@ ENEMY_ATTACK_Y_RANGE  = $08   ; Tolerância no eixo Y para alinhamento tridimens
 ENEMY_HURTBOX_WIDTH  = $10
 ENEMY_HURTBOX_HEIGHT = $20     
 
-DYING_DURATION_FRAMES = 45
+DYING_DURATION_FRAMES = 72
 DYING_ANIM_SPEED      = 15
 DYING_MAX_FRAMES      = 2
 
@@ -384,7 +384,7 @@ Done:
 .endproc
 
 .proc UpdateDyingState
-        ; --- APLICA O ARREMESSO DE 120PX DURANTE A MORTE (exceto caixas) ---
+        ; --- APLICA O ARREMESSO CURTO DURANTE A MORTE (exceto caixas) ---
         lda a:MeleeCrabStruct::Enemy_Type, y
         cmp #ENEMY_TYPE_CRATE
         beq @AnimacaoMorte
@@ -395,7 +395,7 @@ Done:
         inc a
         sta a:MeleeCrabStruct::Dying_Timer, y
         cmp #DYING_DURATION_FRAMES
-        bcc @CheckHalfWay
+        bcc @CheckStages
 
         ; Acabou o tempo de morte -> Transiciona para DEAD definitivo
         lda #STATE_DEAD
@@ -404,21 +404,35 @@ Done:
         sta HUD_Dirty_Flag
         rts
 
-@CheckHalfWay:
-        cmp #(DYING_DURATION_FRAMES / 2)
-        bcc @Frame0
-        lda #1
+@CheckStages:
+        ; Frames 0..15  -> Frame 0 (Explosão no ar)
+        ; Frames 16..31 -> Frame 1 (1º impacto no chão)
+        ; Frames 32..45 -> Frame 2 (2º quique / bounce menor)
+        ; Frames 46..71 -> Frame 3 (Repouso espalhado no chão)
+        cmp #16
+        bcc @SetFrame0
+        cmp #32
+        bcc @SetFrame1
+        cmp #46
+        bcc @SetFrame2
+
+        lda #3
         sta a:MeleeCrabStruct::Dying_Anim_Frame, y
-        sta a:MeleeCrabStruct::Anim_Frame, y
         rts
 
-@Frame0:
+@SetFrame0:
         lda #0
         sta a:MeleeCrabStruct::Dying_Anim_Frame, y
-        sta a:MeleeCrabStruct::Anim_Frame, y
+        rts
+@SetFrame1:
+        lda #1
+        sta a:MeleeCrabStruct::Dying_Anim_Frame, y
+        rts
+@SetFrame2:
+        lda #2
+        sta a:MeleeCrabStruct::Dying_Anim_Frame, y
         rts
 .endproc
-
 
 
 .proc UpdateWalkAnimation
@@ -959,12 +973,24 @@ Done:
         rts
 
 CheckHurtTimer:
-        ; --- LÓGICA DE PISCAR (FLICKER EM HIT STUN) ---
+        ; Pisca nos últimos 12 frames da morte (Dying_Timer >= 60) antes de sumir
+        lda a:MeleeCrabStruct::State, y
+        cmp #STATE_DYING
+        bne @CheckHitStunFlicker
+        lda a:MeleeCrabStruct::Dying_Timer, y
+        cmp #60
+        bcc @IniciaDesenho
+        and #%00000001
+        beq @AbortaDesenho
+        bra @IniciaDesenho
+
+@CheckHitStunFlicker:
         lda a:MeleeCrabStruct::HurtTimer, y
         beq @IniciaDesenho
 
         and #%00000001
         beq @AbortaDesenho
+
 
 @IniciaDesenho:
         ; 1. Calcula Screen_X = World_X - Camera_X em 16-bit
@@ -1049,22 +1075,22 @@ CheckHurtTimer:
         bne @CheckSpawning
         lda a:MeleeCrabStruct::Anim_Frame, y
         bne @PreSpawn1
-        lda #20                         ; RapaNuiCrab_Layout_PreSpawning0
+        lda #24                         ; Índice 12 (* 2 = 24): PreSpawn0
         rts
 @PreSpawn1:
-        lda #22                         ; RapaNuiCrab_Layout_PreSpawning1
+        lda #26                         ; Índice 13 (* 2 = 26): PreSpawn1
         rts
 
 @CheckSpawning:
         cmp #STATE_SPAWNING
-        bne @CheckDyingFrame            ; (renomeie o check atual do STATE_DYING para cá)
+        bne @CheckDyingFrame
         lda a:MeleeCrabStruct::Anim_Frame, y
         bne @Spawn1
-        lda #24                         ; RapaNuiCrab_Layout_Spawning0
+        lda #28                         ; Índice 14 (* 2 = 28): Spawning0
         rts
 @Spawn1:
-        lda #26                         ; RapaNuiCrab_Layout_Spawning1
-        RTS
+        lda #30                         ; Índice 15 (* 2 = 30): Spawning1
+        rts
         
 @CheckDyingFrame:
         lda a:MeleeCrabStruct::State, y
@@ -1072,13 +1098,24 @@ CheckHurtTimer:
         bne @CheckResting
 
         lda a:MeleeCrabStruct::Dying_Anim_Frame, y
-        bne @Dying1
+        beq @Dying0
+        cmp #1
+        beq @Dying1
+        cmp #2
+        beq @Dying2
+@Dying3:
+        lda #22                         ; Índice 11 (* 2 = 22): Dying3 (Repouso no chão)
+        rts
 @Dying0:
-        lda #16
+        lda #16                         ; Índice 8 (* 2 = 16): Dying0 (Explosão no ar)
         rts
 @Dying1:
-        lda #18
+        lda #18                         ; Índice 9 (* 2 = 18): Dying1 (1º impacto no chão)
         rts
+@Dying2:
+        lda #20                         ; Índice 10 (* 2 = 20): Dying2 (2º quique / bounce)
+        rts
+
 @CheckResting:
         lda a:MeleeCrabStruct::State, y
         cmp #STATE_RESTING              
@@ -1375,6 +1412,18 @@ VaderCrab_Layout_Dying1:
 .byte <(-18), 52,$60,$31,        12, 52,$42,$71,    36, 52,$42,$31,    64, 51,$60,$71
 .byte <(-6), 52,$62,$31,         22, 50,$64,$71,    28, 50,$64,$31,    52, 52,$62,$71
 
+VaderCrab_Layout_Dying2:
+.byte 0,  0,EMPTY_TILE,$31,       3, 39,$02,$31,    41, 40,$04,$31,    48,  0,EMPTY_TILE,$31
+.byte <(-17), 41,$40,$F1,        15, 42,$22,$B1,    34, 42,$24,$B1,    64, 40,$40,$B1
+.byte <(-21), 43,$60,$F1,        10, 43,$42,$31,    39, 43,$42,$71,    68, 42,$60,$B1
+.byte <(-8), 43,$62,$F1,         21, 41,$64,$31,    30, 41,$64,$71,    55, 43,$62,$B1
+
+VaderCrab_Layout_Dying3:
+.byte 0,  0,EMPTY_TILE,$31,       1, 51,$02,$B1,    44, 52,$04,$B1,    48,  0,EMPTY_TILE,$31
+.byte <(-20), 52,$40,$71,        14, 53,$22,$31,    36, 53,$24,$31,    67, 51,$40,$31
+.byte <(-24), 54,$60,$71,         8, 54,$42,$71,    42, 54,$42,$31,    71, 53,$60,$31
+.byte <(-10), 54,$62,$71,        20, 52,$64,$71,    32, 52,$64,$31,    58, 54,$62,$31
+
 
 ; =============================================================================
 ; BANCO DE MATRIZES DE ANIMAÇÃO DO DengueCRAB
@@ -1451,6 +1500,19 @@ DengueCrab_Layout_Dying1:
 .byte <(-14), 50,$40,$71,        16, 51,$26,$31,    32, 51,$28,$31,    60, 49,$40,$31
 .byte <(-18), 52,$60,$31,        12, 52,$42,$71,    36, 52,$42,$31,    64, 51,$60,$71
 .byte <(-6), 52,$62,$31,         22, 50,$64,$71,    28, 50,$64,$31,    52, 52,$62,$71
+
+DengueCrab_Layout_Dying2:
+.byte 45, 38,$EA,$B1,            62, 40,$EC,$B1,     3, 39,$06,$31,    41, 40,$08,$31
+.byte <(-17), 41,$40,$F1,        15, 42,$26,$B1,    34, 42,$28,$B1,    64, 40,$40,$B1
+.byte <(-21), 43,$60,$F1,        10, 43,$42,$31,    39, 43,$42,$71,    68, 42,$60,$B1
+.byte <(-8), 43,$62,$F1,         21, 41,$64,$31,    30, 41,$64,$71,    55, 43,$62,$B1
+
+DengueCrab_Layout_Dying3:
+.byte 48, 50,$EA,$71,            66, 52,$EC,$71,     1, 51,$06,$B1,    44, 52,$08,$B1
+.byte <(-20), 52,$40,$71,        14, 53,$26,$31,    36, 53,$28,$31,    67, 51,$40,$31
+.byte <(-24), 54,$60,$71,         8, 54,$42,$71,    42, 54,$42,$31,    71, 53,$60,$31
+.byte <(-10), 54,$62,$71,        20, 52,$64,$71,    32, 52,$64,$31,    58, 54,$62,$31
+
 
 
 ; =============================================================================
@@ -1546,6 +1608,18 @@ RapaNuiCrab_Layout_Dying1:
 .byte <(-18), 52,$60,$31,        12, 52,$42,$71,    36, 52,$42,$31,    64, 51,$60,$71
 .byte <(-6), 52,$62,$31,         22, 50,$64,$71,    28, 50,$64,$31,    52, 52,$62,$71
 
+RapaNuiCrab_Layout_Dying2:
+.byte 0,  0,EMPTY_TILE,$31,       3, 39,$E2,$31,    41, 40,$E4,$31,    48,  0,EMPTY_TILE,$31
+.byte <(-17), 41,$40,$F1,        15, 42,$E6,$B1,    34, 42,$E8,$B1,    64, 40,$40,$B1
+.byte <(-21), 43,$60,$F1,        10, 43,$42,$31,    39, 43,$42,$71,    68, 42,$60,$B1
+.byte <(-8), 43,$62,$F1,         21, 41,$64,$31,    30, 41,$64,$71,    55, 43,$62,$B1
+
+RapaNuiCrab_Layout_Dying3:
+.byte 0,  0,EMPTY_TILE,$31,       1, 51,$E2,$B1,    44, 52,$E4,$B1,    48,  0,EMPTY_TILE,$31
+.byte <(-20), 52,$40,$71,        14, 53,$E6,$31,    36, 53,$E8,$31,    67, 51,$40,$31
+.byte <(-24), 54,$60,$71,         8, 54,$42,$71,    42, 54,$42,$31,    71, 53,$60,$31
+.byte <(-10), 54,$62,$71,        20, 52,$64,$71,    32, 52,$64,$31,    58, 54,$62,$31
+
 ; =============================================================================
 ; BANCO DE MATRIZES EXCLUSIVAS DO PennyCRAB (CABEÇA $48/$4A/$68/$6A + BALÃO)
 ; =============================================================================
@@ -1605,6 +1679,19 @@ PennyCrab_Layout_Dying1:
 .byte <(-14), 50,$40,$71,        16, 51,$68,$31,    32, 51,$6A,$31,    60, 49,$40,$31
 .byte <(-18), 52,$60,$31,        12, 52,$42,$71,    36, 52,$42,$31,    64, 51,$60,$71
 .byte <(-6), 52,$62,$31,         22, 50,$64,$71,    28, 50,$64,$31,    52, 52,$62,$71
+
+PennyCrab_Layout_Dying2:
+.byte 0,  0,EMPTY_TILE,$31,       3, 39,$48,$31,    41, 40,$4A,$31,    48,  0,EMPTY_TILE,$31
+.byte <(-17), 41,$40,$F1,        15, 42,$68,$B1,    34, 42,$6A,$B1,    64, 40,$40,$B1
+.byte <(-21), 43,$60,$F1,        10, 43,$42,$31,    39, 43,$42,$71,    68, 42,$60,$B1
+.byte <(-8), 43,$62,$F1,         21, 41,$64,$31,    30, 41,$64,$71,    55, 43,$62,$B1
+
+PennyCrab_Layout_Dying3:
+.byte 0,  0,EMPTY_TILE,$31,       1, 51,$48,$B1,    44, 52,$4A,$B1,    48,  0,EMPTY_TILE,$31
+.byte <(-20), 52,$40,$71,        14, 53,$68,$31,    36, 53,$6A,$31,    67, 51,$40,$31
+.byte <(-24), 54,$60,$71,         8, 54,$42,$71,    42, 54,$42,$31,    71, 53,$60,$31
+.byte <(-10), 54,$62,$71,        20, 52,$64,$71,    32, 52,$64,$31,    58, 54,$62,$31
+
 ; =============================================================================
 ; BANCO DE MATRIZES DA PIRÂMIDE DE CAIXAS (4-3-2-1, 16x16 com overlap de 3px)
 ; Base Y = 48 (48 + 16 = 64px, encostada exata no chão do Y-Sorting!)
@@ -1633,6 +1720,19 @@ Crate_Layout_Dying1:
 .byte      0, 51,$80,$31,  39, 50,$80,$71,   0,  0,EMPTY_TILE,$31,   0,  0,EMPTY_TILE,$31
 .byte     22, 48,$80,$71,   0,  0,EMPTY_TILE,$31,   0,  0,EMPTY_TILE,$31,   0,  0,EMPTY_TILE,$31
 
+Crate_Layout_Dying2:
+.byte <(-19), 41,$80,$B1,  2, 39,$80,$F1,  38, 42,$80,$B1,  59, 40,$80,$F1
+.byte <(-13), 37,$80,$F1, 15, 38,$80,$B1,  48, 36,$80,$F1,   0,  0,EMPTY_TILE,$31
+.byte   <(-2), 40,$80,$B1, 41, 39,$80,$F1,   0,  0,EMPTY_TILE,$31,   0,  0,EMPTY_TILE,$31
+.byte     24, 37,$80,$F1,  0,  0,EMPTY_TILE,$31,   0,  0,EMPTY_TILE,$31,   0,  0,EMPTY_TILE,$31
+
+Crate_Layout_Dying3:
+.byte <(-22), 51,$80,$71,  0, 50,$80,$31,  41, 52,$80,$71,  63, 50,$80,$31
+.byte <(-15), 49,$80,$31, 14, 51,$80,$71,  51, 49,$80,$31,   0,  0,EMPTY_TILE,$31
+.byte   <(-4), 52,$80,$71, 44, 51,$80,$31,   0,  0,EMPTY_TILE,$31,   0,  0,EMPTY_TILE,$31
+.byte     26, 50,$80,$31,  0,  0,EMPTY_TILE,$31,   0,  0,EMPTY_TILE,$31,   0,  0,EMPTY_TILE,$31
+
+
 Crate_Animation_Table:
 .word .loword(Crate_Layout_Idle)        ; Walk0
 .word .loword(Crate_Layout_Idle)        ; Walk1
@@ -1644,6 +1744,8 @@ Crate_Animation_Table:
 .word .loword(Crate_Layout_Idle)        ; Atk1
 .word .loword(Crate_Layout_Dying0)      ; Dying0 (Peças LEGO voando!)
 .word .loword(Crate_Layout_Dying1)      ; Dying1 (Peças LEGO caindo no chão!)
+.word .loword(Crate_Layout_Dying2)   
+.word .loword(Crate_Layout_Dying3) 
 .word .loword(Crate_Layout_Idle)        ; PreSpawn0
 .word .loword(Crate_Layout_Idle)        ; PreSpawn1
 .word .loword(Crate_Layout_Idle)        ; Spawning0
@@ -1662,6 +1764,8 @@ Vader_Animation_Table:
 .word .loword(VaderCrab_Layout_FrameAttacking1)
 .word .loword(VaderCrab_Layout_Dying0)
 .word .loword(VaderCrab_Layout_Dying1)
+.word .loword(VaderCrab_Layout_Dying2)   
+.word .loword(VaderCrab_Layout_Dying3) 
 .word .loword(CommonCrab_Layout_PreSpawning0)
 .word .loword(CommonCrab_Layout_PreSpawning1)
 .word .loword(VaderCrab_Layout_Spawning0)
@@ -1678,6 +1782,8 @@ Dengue_Animation_Table:
 .word .loword(DengueCrab_Layout_FrameAttacking1)
 .word .loword(DengueCrab_Layout_Dying0)
 .word .loword(DengueCrab_Layout_Dying1)
+.word .loword(DengueCrab_Layout_Dying2)   
+.word .loword(DengueCrab_Layout_Dying3) 
 .word .loword(CommonCrab_Layout_PreSpawning0)
 .word .loword(CommonCrab_Layout_PreSpawning1)
 .word .loword(DengueCrab_Layout_Spawning0)
@@ -1694,6 +1800,8 @@ Rapa_Animation_Table:
 .word .loword(RapaNuiCrab_Layout_FrameAttacking1)
 .word .loword(RapaNuiCrab_Layout_Dying0)
 .word .loword(RapaNuiCrab_Layout_Dying1)
+.word .loword(RapaNuiCrab_Layout_Dying2)   
+.word .loword(RapaNuiCrab_Layout_Dying3) 
 .word .loword(CommonCrab_Layout_PreSpawning0)
 .word .loword(CommonCrab_Layout_PreSpawning1)
 .word .loword(RapaNuiCrab_Layout_Spawning0)
@@ -1710,6 +1818,8 @@ Penny_Animation_Table:
 .word .loword(PennyCrab_Layout_FrameAttacking0)
 .word .loword(PennyCrab_Layout_Dying0)
 .word .loword(PennyCrab_Layout_Dying1)
+.word .loword(PennyCrab_Layout_Dying2)   
+.word .loword(PennyCrab_Layout_Dying3) 
 .word .loword(CommonCrab_Layout_PreSpawning0)
 .word .loword(CommonCrab_Layout_PreSpawning1)
 .word .loword(PennyCrab_Layout)
@@ -1728,6 +1838,8 @@ DengueFlying_Animation_Table:
 .word .loword(DengueFlying_Layout_EmptyHand1)     ; Attacking1: 20 frames de MÃOS VAZIAS!
 .word .loword(DengueCrab_Layout_Dying0)
 .word .loword(DengueCrab_Layout_Dying1)
+.word .loword(DengueCrab_Layout_Dying2)   
+.word .loword(DengueCrab_Layout_Dying3) 
 .word .loword(CommonCrab_Layout_PreSpawning0)
 .word .loword(CommonCrab_Layout_PreSpawning1)
 .word .loword(DengueCrab_Layout_Spawning0)
