@@ -27,7 +27,7 @@
 .import Super_Flash_Timer
 .import Rave_Mode_Active
 .import Techno_Text_Drawn
-
+.import HideUnusedOAMSlots
 .import Go_Quote_Mode
 
 
@@ -598,7 +598,6 @@ Techno_Bot_Tiles:
         rts
 .endproc
 
-
 ; =============================================================================
 ;   UpdateMenu
 ;   Lê D-Pad (Up/Down) e Start para seleção de fase e desenha cursor na OAM
@@ -609,12 +608,15 @@ Techno_Bot_Tiles:
         rep #$10
         .a8
         .i16
+
         ; --- 1. ALTERNA ENTRE TUTORIAL (0), FASE 1 (1) E FASE 2 (2) ---
         rep #$20
         .a16
         lda JOYTRIGGER1
         bit #DOWN_BUTTON
         bne @MenuNextOption
+
+        lda JOYTRIGGER1
         bit #UP_BUTTON
         bne @MenuPrevOption
         bra @CheckStartMenu
@@ -666,15 +668,18 @@ Techno_Bot_Tiles:
 
         ; --- 2. DESENHA O CURSOR (CABEÇA DO BIGHERO) NA OAM ---
 @DrawMenuCursor:
+        rep #$20
+        .a16
+        lda Current_Stage
+        and #$00FF
+        tay
         sep #$20
         .a8
-        ldx #0                          ; Ponteiro OAM = 0
 
-        ldy #0
-        lda Current_Stage
-        tay
-        lda a:Menu_Cursor_Y_Table, y
+        lda a:Menu_Cursor_Y_Table, y    ; Leitura 24-bit segura (ignora DBR!)
         sta z:DP_TEMP_00
+
+        ldx #0                          ; Ponteiro OAM = 0
 
         ; Metade esquerda da cabeça do BigHero (Tile $00, X = 68)
         lda #68
@@ -705,18 +710,8 @@ Techno_Bot_Tiles:
         inx
 
         ; Esconde o restante dos 128 sprites da OAM
-@HideMenuUnusedOAM:
-        cpx #512
-        bcs @DoneMenu
-        inx
-        lda #$E0
-        sta OAMMIRROR, x
-        inx
-        inx
-        inx
-        bra @HideMenuUnusedOAM
+        jsr HideUnusedOAMSlots
 
-@DoneMenu:
         plp
         rts
 .endproc
