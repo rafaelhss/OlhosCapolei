@@ -27,7 +27,7 @@
 .import     MoveShooterCrab
 .import     MoveStomperCrab
 .import     Rave_Mode_Active
-
+.import MoveCrateEnemy
 ;----- Includes ----------------------------------------------------------------
 .include    "GameConstants.inc"
 .INCLUDE    "MemoryMapWRAM.inc"
@@ -319,7 +319,10 @@ Sort_Actor_Y:       .res 9              ; 9 valores Y_Pos (8-bit)
         cmp #ENEMY_TYPE_RAPA
         BEQ @CallStomper
         CMP #ENEMY_TYPE_DENGUE_FLYING
-        beq @CallFlying
+        BEQ @CallFlying
+        cmp #ENEMY_TYPE_CRATE
+        beq @CallCrate
+
         
         JSR MoveMeleeCrab
         bra @AfterMove
@@ -334,6 +337,10 @@ Sort_Actor_Y:       .res 9              ; 9 valores Y_Pos (8-bit)
 
 @CallFlying:
         JSR MoveFlyingCrab
+        bra @AfterMove
+
+@CallCrate:
+        JSR MoveCrateEnemy
         bra @AfterMove
 
 @AfterMove:
@@ -412,8 +419,11 @@ Sort_Actor_Y:       .res 9              ; 9 valores Y_Pos (8-bit)
         beq @SkipRoleAssign
         cmp #ENEMY_TYPE_RAPA
         beq @SkipRoleAssign
-        cmp #ENEMY_TYPE_DENGUE_FLYING
+        CMP #ENEMY_TYPE_DENGUE_FLYING
+        beq @SkipRoleAssign
+        cmp #ENEMY_TYPE_CRATE
         bne @AssignMeleeRole
+
 @SkipRoleAssign:
         rts
 @AssignMeleeRole:

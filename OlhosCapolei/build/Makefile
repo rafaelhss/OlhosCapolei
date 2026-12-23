@@ -177,6 +177,14 @@ src/Game/Collision.s.o:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/OlhosCapolei.dir/build.make CMakeFiles/OlhosCapolei.dir/src/Game/Collision.s.o
 .PHONY : src/Game/Collision.s.o
 
+src/Game/CrateEnemy.o: src/Game/CrateEnemy.s.o
+.PHONY : src/Game/CrateEnemy.o
+
+# target to build an object file
+src/Game/CrateEnemy.s.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/OlhosCapolei.dir/build.make CMakeFiles/OlhosCapolei.dir/src/Game/CrateEnemy.s.o
+.PHONY : src/Game/CrateEnemy.s.o
+
 src/Game/Effects.o: src/Game/Effects.s.o
 .PHONY : src/Game/Effects.o
 
@@ -368,6 +376,7 @@ help:
 	@echo "... src/Game/BigHero.o"
 	@echo "... src/Game/Bullet.o"
 	@echo "... src/Game/Collision.o"
+	@echo "... src/Game/CrateEnemy.o"
 	@echo "... src/Game/Effects.o"
 	@echo "... src/Game/EnemyAI.o"
 	@echo "... src/Game/EnemyBullets.o"

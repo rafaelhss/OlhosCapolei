@@ -42,6 +42,16 @@ Tutorial_Script:
     .word 0, 210
     .byte 130, (ENEMY_TYPE_VADER | ENEMY_DROP_POWERUP), $00, 0
 
+
+    ; Pirâmide de caixas em X = 230, Y = 140 que dropa Power-Up de HP ao quebrar:
+    .word 0, 230
+    .byte 140, (ENEMY_TYPE_CRATE | ENEMY_DROP_POWERUP), $00, 0
+
+    ; Pirâmide de caixas em X = 300, Y = 155 que dropa o Colecionável ID 2:
+    .word 250, 300
+    .byte 155, (ENEMY_TYPE_CRATE | ENEMY_DROP_COLLECTIBLE), $00, 0
+
+
     .word ($8000 | 60), 0
     .byte 0, 0, 0, 0
 
@@ -55,6 +65,8 @@ Tutorial_Script:
     ; ensina a defender
     .word ($1000 | 200), 240
     .byte QUOTE_TUT_DEFEND, 0, 0, 0
+
+
 
     ; --- BLOCO 3 (Cam_X = 400): Pistola + Arrastão de Mini Crabs (pequenos) ---
     .word 400, 540
@@ -335,7 +347,7 @@ Stage_Sky_Colors_Table:
         cmp #$FFFF
         beq @ReadScript                 ; Camera livre -> le o script normalmente
 
-        ldx #0
+        LDX #0
 @CheckWaveDeadLoop:
         cpx #(STAGE_ENEMY_POOL_COUNT * 2)
         bcs @WaveCleared
@@ -344,9 +356,15 @@ Stage_Sky_Colors_Table:
         tay
         sep #$20
         .a8
+        lda a:MeleeCrabStruct::Enemy_Type, y
+        cmp #ENEMY_TYPE_CRATE
+        beq @NextWaveSlot               ; Ignora caixas na trava de câmera!
+
         lda a:MeleeCrabStruct::State, y
         cmp #STATE_DEAD
         bne @StillLocked16
+
+@NextWaveSlot:
         rep #$20
         .a16
         inx
@@ -547,6 +565,22 @@ Stage_Sky_Colors_Table:
         jsr SetupPreSpawnMeleeStats
         ply
 
+
+        ; Se for ENEMY_TYPE_CRATE, nasce imediatamente em pé (sem PreSpawn) com 1 HP
+        lda a:MeleeCrabStruct::Enemy_Type, x
+        cmp #ENEMY_TYPE_CRATE
+        bne @CheckDropConfig
+        lda #STATE_WALKING
+        sta a:MeleeCrabStruct::State, x
+        lda #1
+        sta a:MeleeCrabStruct::HP, x
+        sta a:MeleeCrabStruct::Max_HP, x
+        sta a:MeleeCrabStruct::Facing, x
+        lda #0
+        sta a:MeleeCrabStruct::Dying_Timer, x
+        sta a:MeleeCrabStruct::Dying_Anim_Frame, x
+
+@CheckDropConfig:
         ; Configura Drop_Type e Collectible_ID
         lda a:5, y
         and #ENEMY_DROP_MASK

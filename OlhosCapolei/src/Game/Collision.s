@@ -757,10 +757,15 @@ Collectible_Bit_Table:
         stz BigHero + BigHeroStruct::Consecutive_Hits   ; Acertou o inimigo: reseta sequência!
 
         ldy z:DP_ENEMY_STRUCT_PTR       ; Y = Inimigo atingido
+        lda a:MeleeCrabStruct::Enemy_Type, y
+        cmp #ENEMY_TYPE_CRATE
+        beq @SkipHUDTargetUpdate        ; Caixa não mostra barra de vida de inimigo no HUD!
+
         sty HUD_Last_Enemy_Ptr          ; Atualiza alvo no HUD
         lda #1
-        sta HUD_Dirty_Flag
-
+        STA HUD_Dirty_Flag
+        
+@SkipHUDTargetUpdate:
         ; --- INTERRUPÇÃO DE ATAQUE (HITSTUN CANCELA PREPARO/GOLPE) ---
         lda #0
         sta a:MeleeCrabStruct::Hitbox_Active, y
