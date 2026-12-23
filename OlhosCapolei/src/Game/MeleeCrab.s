@@ -409,11 +409,11 @@ Done:
         ; Frames 16..31 -> Frame 1 (1º impacto no chão)
         ; Frames 32..45 -> Frame 2 (2º quique / bounce menor)
         ; Frames 46..71 -> Frame 3 (Repouso espalhado no chão)
-        cmp #16
+        cmp #20
         bcc @SetFrame0
-        cmp #32
+        cmp #24
         bcc @SetFrame1
-        cmp #46
+        cmp #28
         bcc @SetFrame2
 
         lda #3
