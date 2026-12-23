@@ -163,9 +163,11 @@ Done:
 ;            Z flag      = Set (beq) se HurtTimer acabou de zerar neste frame!
 ;-------------------------------------------------------------------------------
 .proc UpdateEnemyHurtAndKnockback
-        lda a:MeleeCrabStruct::HurtTimer, y
-        beq @NotHurt                    ; Carry Clear se veio do cmp/beq? Cuidado: garante clc abaixo!
+        lda a:MeleeCrabStruct::HurtTimer, y                   
+        BNE @IsHurt ; Carry Clear se veio do cmp/beq? Cuidado: garante clc abaixo!
+        jmp @NotHurt
 
+@IsHurt:
         ; Decrementa o timer de dano
         sec
         sbc #1
@@ -192,11 +194,29 @@ Done:
         adc a:MeleeCrabStruct::X_Pos, y
         sta z:DP_TEMP_00                ; Nova posição X desejada
 
+        sep #$20
+        .a8
+        lda a:MeleeCrabStruct::State, y
+        cmp #STATE_DYING
+        beq @ClampDeathRight            ; Se estiver morrendo, trava na borda visível da tela!
+
+        ; Vivo (super knockback intermediário): pode atravessar a borda da câmera até o fim do mundo
+        rep #$20
+        .a16
+        lda #(WORLD_RIGHT - 48)
+        cmp z:DP_TEMP_00
+        bcc @SaveSlideRight
+        lda z:DP_TEMP_00
+        bra @SaveSlideRight
+
+@ClampDeathRight:
+        rep #$20
+        .a16
         lda Camera_X
         clc
         adc #(SCREEN_RIGHT - 48)        ; Borda direita visível da tela
         cmp z:DP_TEMP_00
-        bcc @SaveSlideRight             ; Se passou da borda direita, usa o limite da câmera
+        bcc @SaveSlideRight
         lda z:DP_TEMP_00
 @SaveSlideRight:
         sta a:MeleeCrabStruct::X_Pos, y
@@ -213,13 +233,32 @@ Done:
         and #$00FF
         sta z:DP_TEMP_00
 
+        sep #$20
+        .a8
+        lda a:MeleeCrabStruct::State, y
+        cmp #STATE_DYING
+        beq @ClampDeathLeft             ; Se estiver morrendo, trava na borda visível da tela!
+
+        ; Vivo (super knockback intermediário): pode atravessar a borda da câmera até 0
+        rep #$20
+        .a16
         lda a:MeleeCrabStruct::X_Pos, y
         sec
         sbc z:DP_TEMP_00
-        bcc @ClampSlideLeft
+        bcs @SaveSlideLeft
+        lda #0
+        bra @SaveSlideLeft
+
+@ClampDeathLeft:
+        rep #$20
+        .a16
+        lda a:MeleeCrabStruct::X_Pos, y
+        sec
+        sbc z:DP_TEMP_00
+        bcc @UseCamLeft
         cmp Camera_X                    ; Borda esquerda visível da tela
         bcs @SaveSlideLeft
-@ClampSlideLeft:
+@UseCamLeft:
         lda Camera_X
 @SaveSlideLeft:
         sta a:MeleeCrabStruct::X_Pos, y
