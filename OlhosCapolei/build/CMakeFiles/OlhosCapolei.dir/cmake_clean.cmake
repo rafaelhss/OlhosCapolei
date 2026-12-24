@@ -3,6 +3,7 @@ file(REMOVE_RECURSE
   "CMakeFiles/OlhosCapolei.dir/assets/AudioData.s.o"
   "CMakeFiles/OlhosCapolei.dir/src/Audio.s.o"
   "CMakeFiles/OlhosCapolei.dir/src/Game/BigHero.s.o"
+  "CMakeFiles/OlhosCapolei.dir/src/Game/BossArena.s.o"
   "CMakeFiles/OlhosCapolei.dir/src/Game/Bullet.s.o"
   "CMakeFiles/OlhosCapolei.dir/src/Game/Collision.s.o"
   "CMakeFiles/OlhosCapolei.dir/src/Game/CrateEnemy.s.o"

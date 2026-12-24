@@ -8,6 +8,8 @@
 .export     LoadVRAM
 .export     LoadCGRAM
 .export     UpdateOAMRAM
+.export     DrawBG32x32Block
+.export     ClearBGRowSpan
 ;-------------------------------------------------------------------------------
 
 ;----- Assembler Directives ----------------------------------------------------
@@ -18,13 +20,10 @@
 
 ;----- Includes ----------------------------------------------------------------
 .include "Registers.inc"
+.include "GameConstants.inc"
 ;-------------------------------------------------------------------------------
 
 .segment "CODE"
-;-------------------------------------------------------------------------------
-;   Load sprite data into VRAM
-;   Parameters: NumBytes: .byte, SrcPointer: .addr, DestPointer: .addr
-;-------------------------------------------------------------------------------
 ;-------------------------------------------------------------------------------
 ;   Load sprite/tile data into VRAM via Hardware DMA (24-bit Safe)
 ;   Pilha esperada (do topo para a base após JSR):
@@ -140,6 +139,92 @@ CGRAMLoop:
         ; OAMRAM update is done, restore frame and stack pointer
         pld                     ; restore caller's frame pointer
         plx                     ; restore old stack pointer
+        rts
+.endproc
+;-------------------------------------------------------------------------------
+
+; -----------------------------------------------------------------------------
+;   DrawBG32x32Block: Desenha grade 4x4 de tiles a partir de A no endereço X
+;   Entrada:
+;     A (8-bit)  = Tile inicial
+;     X (16-bit) = Endereço VRAM do canto superior-esquerdo
+;     z:DP_TEMP_04 (8-bit) = Byte de atributo/paleta do tilemap
+; -----------------------------------------------------------------------------
+.proc   DrawBG32x32Block
+        .a8
+        .i16
+        sta z:DP_TEMP_00                ; Tile base da linha atual
+        stx z:DP_TEMP_02                ; Endereço VRAM atual
+        ldy #4                          ; 4 linhas (32px)
+@RowLoop:
+        ldx z:DP_TEMP_02
+        stx VMADDL
+
+        lda z:DP_TEMP_00
+        sta VMDATAL
+        lda z:DP_TEMP_04
+        sta VMDATAH
+
+        lda z:DP_TEMP_00
+        inc a
+        sta VMDATAL
+        lda z:DP_TEMP_04
+        sta VMDATAH
+
+        lda z:DP_TEMP_00
+        clc
+        adc #2
+        sta VMDATAL
+        lda z:DP_TEMP_04
+        sta VMDATAH
+
+        lda z:DP_TEMP_00
+        clc
+        adc #3
+        sta VMDATAL
+        lda z:DP_TEMP_04
+        sta VMDATAH
+
+        ; Próxima linha na folha (+$10) e próxima linha no tilemap (+32)
+        lda z:DP_TEMP_00
+        clc
+        adc #$10
+        sta z:DP_TEMP_00
+
+        rep #$20
+        .a16
+        lda z:DP_TEMP_02
+        clc
+        adc #32
+        sta z:DP_TEMP_02
+        sep #$20
+        .a8
+
+        dey
+        bne @RowLoop
+        rts
+.endproc
+;-------------------------------------------------------------------------------
+
+; -----------------------------------------------------------------------------
+;   ClearBGRowSpan: Preenche Y tiles consecutivos no tilemap a partir de X
+;   Entrada:
+;     X (16-bit) = Endereço VRAM inicial
+;     Y (16-bit) = Quantidade de tiles a preencher
+;     z:DP_TEMP_00 (8-bit) = Tile ID de preenchimento
+;     z:DP_TEMP_01 (8-bit) = Byte de atributo/paleta
+; -----------------------------------------------------------------------------
+.proc   ClearBGRowSpan
+        .a8
+        .i16
+        stx VMADDL
+@Loop:
+        lda z:DP_TEMP_00
+        sta VMDATAL
+        lda z:DP_TEMP_01
+        sta VMDATAH
+        dey
+        bne @Loop
         rts
 .endproc
 ;-------------------------------------------------------------------------------

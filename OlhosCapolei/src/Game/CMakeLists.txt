@@ -22,4 +22,5 @@ target_sources( ${PROJECT_NAME}
     PRIVATE FlyingCrab.s
     PRIVATE MiniCrabSwarm.s
     PRIVATE MediumCrab.s
-    PRIVATE CrateEnemy.s)
+    PRIVATE CrateEnemy.s
+    PRIVATE BossArena.s)

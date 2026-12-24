@@ -161,6 +161,14 @@ src/Game/BigHero.s.o:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/OlhosCapolei.dir/build.make CMakeFiles/OlhosCapolei.dir/src/Game/BigHero.s.o
 .PHONY : src/Game/BigHero.s.o
 
+src/Game/BossArena.o: src/Game/BossArena.s.o
+.PHONY : src/Game/BossArena.o
+
+# target to build an object file
+src/Game/BossArena.s.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/OlhosCapolei.dir/build.make CMakeFiles/OlhosCapolei.dir/src/Game/BossArena.s.o
+.PHONY : src/Game/BossArena.s.o
+
 src/Game/Bullet.o: src/Game/Bullet.s.o
 .PHONY : src/Game/Bullet.o
 
@@ -374,6 +382,7 @@ help:
 	@echo "... assets/AudioData.o"
 	@echo "... src/Audio.o"
 	@echo "... src/Game/BigHero.o"
+	@echo "... src/Game/BossArena.o"
 	@echo "... src/Game/Bullet.o"
 	@echo "... src/Game/Collision.o"
 	@echo "... src/Game/CrateEnemy.o"
