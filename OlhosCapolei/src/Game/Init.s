@@ -13,6 +13,8 @@
 
 .export UpdateRaveBritneyVRAM
 .export DrawRaveBritney
+.export InitAllMeleeCrabs, InitAllWeapons
+
 ;-------------------------------------------------------------------------------
 
 
@@ -75,6 +77,7 @@
 
 .import DrawWeaponContainerBG3
 .import Reserve_Weapon_Ptr
+.import Stage_Max_Camera_X,Boss_Arena_Active
 
 
 .segment "RODATA"
@@ -138,6 +141,8 @@ Britney_Layout_64x128:
         stz Camera_X
         stz Camera_X + 1
 
+
+
         stz GameOver_Shown
         stz SlowMo_Counter
         stz HUD_Dirty_Flag
@@ -154,10 +159,14 @@ Britney_Layout_64x128:
 
         stz Britney_VRAM_Loaded
 
-
+        stz Boss_Arena_Active    
 
         rep #$20
         .a16
+
+        LDA #(WORLD_RIGHT - 256)
+        STA Stage_Max_Camera_X
+        
         lda #$FFFF
         sta Camera_Lock_X
         sep #$20

@@ -16,17 +16,25 @@
 .export Tutorial_Script
 .export Stage_Scripts_Table
 .export Stage_Sky_Colors_Table
+.export Stage1_Boss_Script
 
 .import  Camera_X, Stage_Script_Ptr, Stage_Script_Idx
 .import  Enemy_AI_Pool
 .import  SetupWeaponStats
 .import  TriggerMiniCrabSwarm
 .import  Camera_Lock_X, Go_Sign_Timer, Go_Sign_Dirty, Go_Quote_Mode
-
+.import StartBossArenaTransition
 
 
 .segment "RODATA"
 STAGE_ENEMY_POOL_COUNT = 4
+
+Stage1_Boss_Script:
+    ; Placeholder de teste na arena (depois trocaremos pelos 2 Robôs Chemical Brothers):
+    .word 0, 170
+    .byte 145, (ENEMY_TYPE_CRATE | ENEMY_DROP_POWERUP), $00, 0
+
+    .word $FFFF
 
 Tutorial_Script:
     ; --- BLOCO 1 (Cam_X = 0): Armas iniciais + VaderCrab (dropa Power-Up) ---
@@ -210,68 +218,78 @@ Stage1_Script:
      .word 0, 600
     .byte 165, (SPAWN_KIND_WEAPON | WEAPON_ID_WOOD), $00, $04
 
-    ; Dispara o arrastao de Mini Crabs quando Cam_X = 100, caindo em X = 410!
-    .word ($4000 | 100), 410
-    .byte 0, 0, 0, 0
+;     ; Dispara o arrastao de Mini Crabs quando Cam_X = 100, caindo em X = 410!
+;     .word ($4000 | 100), 410
+;     .byte 0, 0, 0, 0
 
-    .word 0, 310
-    .byte 200, (SPAWN_KIND_WEAPON | WEAPON_ID_CHAIN), $00, $04
+;     .word 0, 310
+;     .byte 200, (SPAWN_KIND_WEAPON | WEAPON_ID_CHAIN), $00, $04
 
-    .word 0, 410
-    .byte 165, (SPAWN_KIND_WEAPON | WEAPON_ID_PISTOL), $00, $04
+;     .word 0, 410
+;     .byte 165, (SPAWN_KIND_WEAPON | WEAPON_ID_PISTOL), $00, $04
 
-    .word 0, 510
-    .byte 165, (SPAWN_KIND_WEAPON | WEAPON_ID_HAMMER), $00, $04
-
-
-    ; Dispara 2 MediumCrabs quicando quando Camera_X >= 150!
-    .word ($2000 | 150), 0
-    .byte 165, 0, 0, 0
-
-    .word ($2000 | 150), 48
-    .byte 195, 0, 0, 0
-
-    .word ($2000 | 150), 0
-    .byte 225, 0, 0, 0
-
-    .word ($2000 | 150), 48
-    .byte 235, 0, 0, 0
+;     .word 0, 510
+;     .byte 165, (SPAWN_KIND_WEAPON | WEAPON_ID_HAMMER), $00, $04
 
 
-    ; Trava a camera em Cam_X = 200 ate todos os inimigos da onda morrerem!
-    .word ($8000 | 200), 0
-    .byte 0, 0, 0, 0
+;     ; Dispara 2 MediumCrabs quicando quando Camera_X >= 150!
+;     .word ($2000 | 150), 0
+;     .byte 165, 0, 0, 0
+
+;     .word ($2000 | 150), 48
+;     .byte 195, 0, 0, 0
+
+;     .word ($2000 | 150), 0
+;     .byte 225, 0, 0, 0
+
+;     .word ($2000 | 150), 48
+;     .byte 235, 0, 0, 0
 
 
-    ; Quando o jogador andar ate Cam_X = 120, outra rachadura aparece la na frente em X = 140
-    .word 120, 140
-    .byte 110, (ENEMY_TYPE_VADER | ENEMY_DROP_COLLECTIBLE), $01, 0  ; Dropa Colecionavel 32x32!
+;     ; Trava a camera em Cam_X = 200 ate todos os inimigos da onda morrerem!
+;     .word ($8000 | 200), 0
+;     .byte 0, 0, 0, 0
 
 
-     ; Emboscada dupla em Cam_X = 300
-    .word 300, 320
-    .byte 140, ENEMY_TYPE_PENNY, $02, 0
-
-    .word 300, 360
-    .byte 105, ENEMY_TYPE_RAPA, $03, 90
-
-    ; Trava a camera em Cam_X = 300 ate todos os inimigos da onda morrerem!
-    .word ($8000 | 300), 0
-    .byte 0, 0, 0, 0
+;     ; Quando o jogador andar ate Cam_X = 120, outra rachadura aparece la na frente em X = 140
+;     .word 120, 140
+;     .byte 110, (ENEMY_TYPE_VADER | ENEMY_DROP_COLLECTIBLE), $01, 0  ; Dropa Colecionavel 32x32!
 
 
-    ; Quando o jogador andar ate Cam_X = 500, rachaduras aparecem
-    .word 500, 550
-    .byte 110, ENEMY_TYPE_VADER, $01, 0
+;      ; Emboscada dupla em Cam_X = 300
+;     .word 300, 320
+;     .byte 140, ENEMY_TYPE_PENNY, $02, 0
 
-    .word 500, 560
-    .byte 110, ENEMY_TYPE_VADER, $01, 0
+;     .word 300, 360
+;     .byte 105, ENEMY_TYPE_RAPA, $03, 90
 
-    .word 500, 570
-    .byte 110, ENEMY_TYPE_VADER, $01, 0
+;     ; Trava a camera em Cam_X = 300 ate todos os inimigos da onda morrerem!
+;     .word ($8000 | 300), 0
+;     .byte 0, 0, 0, 0
+
+
+;     ; Quando o jogador andar ate Cam_X = 500, rachaduras aparecem
+;     .word 500, 550
+;     .byte 110, ENEMY_TYPE_VADER, $01, 0
+
+;     .word 500, 560
+;     .byte 110, ENEMY_TYPE_VADER, $01, 0
+
+;     .word 500, 570
+;     .byte 110, ENEMY_TYPE_VADER, $01, 0
 
     .word 500, 580
     .byte 110, ENEMY_TYPE_VADER, $01, 0
+
+        ; Trava a última onda da rua em Cam_X = 500
+        .word ($8000 | 500), 0
+        .byte 0, 0, 0, 0
+
+        ; Assim que todos morrerem, inicia Fade-Out para a Arena 1.5 (Boate)!
+        .word ($0800 | 700), 0
+        .byte 0, 0, 0, 0
+
+
 
     ; Fim da fase
     .word $FFFF
@@ -360,7 +378,7 @@ Stage_Sky_Colors_Table:
         beq @Exit16
 
         ; 2. Verifica se é um evento especial (Bits 15..12 ligados)
-        bit #$F000
+        BIT #$F800
         beq @NormalSpawnEvent
 
         jsr ProcessSpecialEvent
@@ -458,7 +476,7 @@ Stage_Sky_Colors_Table:
 .proc ProcessSpecialEvent
         .a16
         sta z:DP_TEMP_00                ; Guarda word original com flags
-        and #$0FFF                      ; Isola Trigger_Cam_X (0..4095)
+        AND #$07FF                      ; Isola Trigger_Cam_X (0..2047, limpando bits $F800!)
         cmp Camera_X
         beq @Ready
         bcc @Ready
@@ -466,13 +484,23 @@ Stage_Sky_Colors_Table:
         rts
 
 @Ready:
-        lda z:DP_TEMP_00
-        bit #$8000
-        bne @EvLock
-        bit #$4000
-        bne @EvSwarm
-        bit #$2000
-        bne @EvMedium
+     LDA z:DP_TEMP_00
+     bit #$8000
+     bne @EvLock
+     bit #$4000
+     bne @EvSwarm
+     bit #$2000
+     bne @EvMedium
+     bit #$1000
+     bne @EvQuote
+     ; Bit $0800: Inicia Transição para Arena do Chefe (Fade-Out -> Boate -> Fade-In)
+     sep #$20
+     .a8
+     jsr StartBossArenaTransition
+     sec
+     rts
+
+@EvQuote:
         ; Só sobrou bit $1000 (Britney Quote)
         sep #$20
         .a8

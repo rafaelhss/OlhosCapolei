@@ -7,6 +7,7 @@
 .export     ResetHandler        
 .export     NMIHandler
 .export HideUnusedOAMSlots
+.export StartBossArenaTransition
 ;-------------------------------------------------------------------------------
 
 ;----- Assembler Directives ----------------------------------------------------
@@ -50,7 +51,8 @@
 .import UpdateSuperSequence
 .import UpdateAllWeapons
 .import DrawAllGroundWeapons
-
+.import LoadBoss1ClubArena, InitAllMeleeCrabs, InitAllWeapons, ResetEnemyBullets, ResetSpecialItems, Stage1_Boss_Script
+.import DrawClub32x32Block
 
 
 ;-------------------------------------------------------------------------------
@@ -130,8 +132,13 @@ _ResetAlign:
 
         lda Game_State
         cmp #GAME_STATE_MENU
-        bne @RunGameplay
+        bne @CheckTransition
         jsr UpdateMenu
+        JMP GameLoop
+@CheckTransition:
+        cmp #GAME_STATE_BOSS_TRANSITION
+        bne @RunGameplay
+        jsr UpdateBossTransition
         jmp GameLoop
 
 @RunGameplay:
@@ -310,6 +317,12 @@ _ResetAlign:
         cmp #GAME_STATE_MENU
         beq @SkipGameplayNMI
 
+        LDA Game_State
+        cmp #GAME_STATE_PLAYING
+        beq @RunGameplayNMI
+        JMP @SkipGameplayNMI
+     
+@RunGameplayNMI:
         jsr UpdateBG3HUD
         jsr UpdateGoSignAnim
         jsr UpdateTechnoText
@@ -317,7 +330,8 @@ _ResetAlign:
 
         ; 6. Configura HDMA e Color Math para o frame que vai começar
         jsr ApplyEffectsHDMA
-        jsr UpdateRaveColorMath
+        JSR UpdateRaveColorMath
+        jsr UpdateClubBGNMI
 
 @SkipGameplayNMI:
         ; --- RESTAURA TODOS OS REGISTRADORES DO GAMELOOP ANTES DO RTI ---
@@ -336,6 +350,212 @@ _ResetAlign:
 .endproc
 
 
+.proc StartBossArenaTransition
+sep #$20
+.a8
+stz Boss_Trans_Phase            ; Começa no Fade-Out
+lda #$0F
+sta Boss_Trans_Fade
+lda #GAME_STATE_BOSS_TRANSITION
+sta Game_State
+rts
+.endproc
+.proc UpdateBossTransition
+sep #$20
+rep #$10
+.a8
+.i16
+lda Boss_Trans_Phase
+beq @DoFadeOut
+cmp #1
+beq @DoLoadArena
+jmp @DoFadeIn
+@DoFadeOut:
+lda Boss_Trans_Fade
+beq @AdvanceToLoad
+dec a
+sta Boss_Trans_Fade
+sta INIDISP
+rts
+@AdvanceToLoad:
+lda #1
+sta Boss_Trans_Phase
+rts
+@DoLoadArena:
+lda #$80                        ; Forced Blank
+sta INIDISP
+stz NMITIMEN
+stz HDMAEN
+
+;Ligue a animação da Boate:
+LDA #1
+sta Boss_Arena_Active
+stz Club_Anim_Timer
+stz Club_Anim_Frame
+
+; Trava câmera em tela fixa (X = 0)
+stz Camera_X
+stz Camera_X + 1
+stz Camera_Lock_X
+stz Camera_Lock_X + 1
+stz Go_Sign_Timer
+stz Go_Sign_Dirty
+stz Stage_Max_Camera_X
+stz Stage_Max_Camera_X + 1
+; Limpa entidades da rua e posiciona BigHero na pista
+jsr InitAllMeleeCrabs
+jsr InitAllWeapons
+jsr ResetEnemyBullets
+jsr ResetSpecialItems
+rep #$20
+.a16
+lda #40
+sta BigHero + BigHeroStruct::X_Pos
+lda #.loword(Stage1_Boss_Script)
+sta Stage_Script_Ptr
+sep #$20
+.a8
+lda #145
+sta BigHero + BigHeroStruct::Y_Pos
+lda #1
+sta BigHero + BigHeroStruct::Facing
+lda #STATE_WALKING
+sta BigHero + BigHeroStruct::State
+; Carrega cenário da Boate (Céu Rosa + Pista Quadriculada)
+jsr LoadBoss1ClubArena
+; Esconde sprites antigos da OAMMIRROR
+ldx #0
+jsr HideUnusedOAMSlots
+lda #$00
+sta Boss_Trans_Fade
+sta INIDISP
+lda #2
+sta Boss_Trans_Phase
+lda #$81
+sta NMITIMEN
+rts
+@DoFadeIn:
+lda Boss_Trans_Fade
+cmp #$0F
+bcs @FinishTransition
+inc a
+sta Boss_Trans_Fade
+sta INIDISP
+rts
+@FinishTransition:
+lda #$0F
+sta INIDISP
+lda #GAME_STATE_PLAYING
+sta Game_State
+lda #1
+sta HUD_Dirty_Flag
+rts
+.endproc
+
+
+
+.proc UpdateClubBGNMI
+        .a8
+        .i16
+        lda Boss_Arena_Active
+        bne @Continue
+        jmp @Done
+
+@Continue:
+        inc Club_Anim_Timer
+        lda Club_Anim_Timer
+        cmp #14                         ; Velocidade da batida (~128 BPM)
+        bcs @Continue2
+        jmp @Done
+
+@Continue2:
+        stz Club_Anim_Timer
+        lda #$80
+        sta VMAINC
+
+        lda Club_Anim_Frame
+        eor #$01
+        sta Club_Anim_Frame
+        beq @Frame0
+
+        ; --- FRAME 1: Globo Brilho 2 ($C8) + Cabeças dos VaderCrabs 1 tile para BAIXO ---
+        lda #$C8
+        ldx #($4000 + (1 * 32) + 14)
+        jsr DrawClub32x32Block
+
+        ; Apaga linha superior das cabeças antigas (Row 10 para lados externos, Row 11 internos)
+        ldx #($4000 + (10 * 32) + 0)
+        jsr ClearClub4TilesRow
+        ldx #($4000 + (10 * 32) + 28)
+        jsr ClearClub4TilesRow
+        ldx #($4000 + (11 * 32) + 4)
+        jsr ClearClub4TilesRow
+        ldx #($4000 + (11 * 32) + 24)
+        jsr ClearClub4TilesRow
+
+        ; Desenha cabeças 1 tile mais baixas (bate-cabeça!)
+        lda #$00
+        ldx #($4000 + (11 * 32) + 0)
+        jsr DrawClub32x32Block
+        lda #$00
+        ldx #($4000 + (11 * 32) + 28)
+        jsr DrawClub32x32Block
+        lda #$00
+        ldx #($4000 + (12 * 32) + 4)
+        jsr DrawClub32x32Block
+        lda #$00
+        ldx #($4000 + (12 * 32) + 24)
+        jsr DrawClub32x32Block
+        rts
+
+@Frame0:
+        ; --- FRAME 0: Globo Brilho 1 ($88) + Cabeças dos VaderCrabs na posição NORMAL ---
+        lda #$88
+        ldx #($4000 + (1 * 32) + 14)
+        jsr DrawClub32x32Block
+
+        ; Apaga linha inferior das cabeças abaixadas (Row 14 externos, Row 15 internos)
+        ldx #($4000 + (14 * 32) + 0)
+        jsr ClearClub4TilesRow
+        ldx #($4000 + (14 * 32) + 28)
+        jsr ClearClub4TilesRow
+        ldx #($4000 + (15 * 32) + 4)
+        jsr ClearClub4TilesRow
+        ldx #($4000 + (15 * 32) + 24)
+        jsr ClearClub4TilesRow
+
+        ; Desenha cabeças na altura original
+        lda #$00
+        ldx #($4000 + (10 * 32) + 0)
+        jsr DrawClub32x32Block
+        lda #$00
+        ldx #($4000 + (10 * 32) + 28)
+        jsr DrawClub32x32Block
+        lda #$00
+        ldx #($4000 + (11 * 32) + 4)
+        jsr DrawClub32x32Block
+        lda #$00
+        ldx #($4000 + (11 * 32) + 24)
+        jsr DrawClub32x32Block
+
+@Done:
+        rts
+.endproc
+
+.proc ClearClub4TilesRow
+        .a8
+        .i16
+        stx VMADDL
+        ldy #4
+@Loop:
+        lda #$FF
+        sta VMDATAL
+        lda #$10
+        sta VMDATAH
+        dey
+        bne @Loop
+        rts
+.endproc
 
 ;-------------------------------------------------------------------------------
 ;   VETOR DE PROSPECcÃO DE HARDWARE
@@ -343,6 +563,7 @@ _ResetAlign:
 .proc   IRQHandler
         rti
 .endproc
+
 
 
 
@@ -422,3 +643,20 @@ Super_Intro_Timer:   .res 1
 Super_Rave_Timer:    .res 2
 Techno_Text_Drawn:   .res 1
 Britney_VRAM_Loaded: .res 1
+
+
+; -- transicao para o chefe
+.export Boss_Trans_Phase, Boss_Trans_Fade
+Boss_Trans_Phase: .res 1     ; 0 = Fade-Out, 1 = Load Arena, 2 = Fade-In
+Boss_Trans_Fade:  .res 1     ; Brilho atual ($0F..$00)
+
+
+.export Stage_Max_Camera_X
+Stage_Max_Camera_X: .res 2
+
+
+;-variáveis de controle da Boate do chefe
+.export Boss_Arena_Active, Club_Anim_Timer, Club_Anim_Frame
+Boss_Arena_Active: .res 1
+Club_Anim_Timer:   .res 1
+Club_Anim_Frame:   .res 1

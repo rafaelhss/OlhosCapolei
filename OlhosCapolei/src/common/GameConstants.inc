@@ -15,6 +15,7 @@ SCREEN_BOTTOM   = $df   ; Limite inferior da tela = 223
 ; --- Estados Globais do Jogo (Menu vs Gameplay) ---
 GAME_STATE_MENU    = 0
 GAME_STATE_PLAYING = 1
+GAME_STATE_BOSS_TRANSITION = 2
 
 ; --- Índices das Fases (Current_Stage) ---
 STAGE_TUTORIAL     = 0

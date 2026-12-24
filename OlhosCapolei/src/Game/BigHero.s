@@ -33,6 +33,8 @@
 .import Reserve_Weapon_Ptr
 .import Weapon_Pool
 
+.import Stage_Max_Camera_X
+
 
 
 .export DrawBigHero, MoveBigHero
@@ -1728,10 +1730,12 @@ MoveDone:
         lda Camera_Lock_X
 
 @CheckWorldMax:
+         rep #$20
+        .a16
         ; 2. Verifica limite máximo absoluto da fase (WORLD_RIGHT - 256)
-        cmp #(WORLD_RIGHT - 256)
+        cmp Stage_Max_Camera_X
         bcc @SaveCamX
-        lda #(WORLD_RIGHT - 256)
+        lda Stage_Max_Camera_X
         bra @SaveCamX
 
 @ScrollLeft:
