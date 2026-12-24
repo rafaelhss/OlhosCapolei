@@ -32,7 +32,7 @@
 
 .segment "BGDATA"
 BoateData: .INCBIN "club_bg2.chr"             ; Folha única 8 KB (256 tiles 4bpp)
-BoatePal: .incbin "club_bg2.pal", 0, 96      ; Primeiras 3 paletas de 16 cores (96 bytes)
+BoatePal: .INCBIN "SpritesBig8c.pal"
 
 .segment "SPRITEDATA"
 SpriteData: .incbin "SpritesBig11.vra"

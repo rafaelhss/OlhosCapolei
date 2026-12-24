@@ -3,7 +3,7 @@ Modules list:
 Assets.s.o:
     CODE              Offs=000000  Size=00009F  Align=00001  Fill=0000
     RODATA            Offs=000000  Size=0000A0  Align=00001  Fill=0000
-    BGDATA            Offs=000000  Size=007060  Align=00001  Fill=0000
+    BGDATA            Offs=000000  Size=007020  Align=00001  Fill=0000
     SPRITEDATA        Offs=000000  Size=007212  Align=00001  Fill=0000
 AudioData.s.o:
     AUDIODATA         Offs=000000  Size=0057E9  Align=00001  Fill=0000
@@ -37,57 +37,57 @@ MeleeCrab.s.o:
     RODATA            Offs=000548  Size=001040  Align=00001  Fill=0000
 Stage.s.o:
     CODE              Offs=001D39  Size=0001EB  Align=00001  Fill=0000
-    RODATA            Offs=001588  Size=000214  Align=00001  Fill=0000
+    RODATA            Offs=001588  Size=000222  Align=00001  Fill=0000
 Collision.s.o:
     CODE              Offs=001F24  Size=0008A9  Align=00001  Fill=0000
-    RODATA            Offs=00179C  Size=000012  Align=00001  Fill=0000
+    RODATA            Offs=0017AA  Size=000012  Align=00001  Fill=0000
 HUD.s.o:
-    CODE              Offs=0027CD  Size=000609  Align=00001  Fill=0000
-    RODATA            Offs=0017AE  Size=000137  Align=00001  Fill=0000
+    CODE              Offs=0027CD  Size=000623  Align=00001  Fill=0000
+    RODATA            Offs=0017BC  Size=000140  Align=00001  Fill=0000
 Effects.s.o:
-    CODE              Offs=002DD6  Size=0001F4  Align=00001  Fill=0000
-    RODATA            Offs=0018E5  Size=000037  Align=00001  Fill=0000
+    CODE              Offs=002DF0  Size=0001F4  Align=00001  Fill=0000
+    RODATA            Offs=0018FC  Size=000037  Align=00001  Fill=0000
     BSS               Offs=000002  Size=000028  Align=00001  Fill=0000
 EnemyAI.s.o:
-    CODE              Offs=002FCA  Size=000590  Align=00001  Fill=0000
-    RODATA            Offs=00191C  Size=000008  Align=00001  Fill=0000
+    CODE              Offs=002FE4  Size=000590  Align=00001  Fill=0000
+    RODATA            Offs=001933  Size=000008  Align=00001  Fill=0000
     BSS               Offs=00002A  Size=00001B  Align=00001  Fill=0000
 EnemyBullets.s.o:
-    CODE              Offs=00355A  Size=0003C2  Align=00001  Fill=0000
-    RODATA            Offs=001924  Size=000004  Align=00001  Fill=0000
+    CODE              Offs=003574  Size=0003C2  Align=00001  Fill=0000
+    RODATA            Offs=00193B  Size=000004  Align=00001  Fill=0000
 ShooterCrab.s.o:
-    CODE              Offs=00391C  Size=00027D  Align=00001  Fill=0000
+    CODE              Offs=003936  Size=00027D  Align=00001  Fill=0000
 StomperCrab.s.o:
-    CODE              Offs=003B99  Size=000363  Align=00001  Fill=0000
+    CODE              Offs=003BB3  Size=000363  Align=00001  Fill=0000
     BSS               Offs=000045  Size=000001  Align=00001  Fill=0000
 SpecialItems.s.o:
-    CODE              Offs=003EFC  Size=00024E  Align=00001  Fill=0000
-    RODATA            Offs=001928  Size=000021  Align=00001  Fill=0000
+    CODE              Offs=003F16  Size=00024E  Align=00001  Fill=0000
+    RODATA            Offs=00193F  Size=000021  Align=00001  Fill=0000
 FlyingCrab.s.o:
-    CODE              Offs=00414A  Size=0001CC  Align=00001  Fill=0000
+    CODE              Offs=004164  Size=0001CC  Align=00001  Fill=0000
 MiniCrabSwarm.s.o:
-    CODE              Offs=004316  Size=00013F  Align=00001  Fill=0000
+    CODE              Offs=004330  Size=00013F  Align=00001  Fill=0000
     BSS               Offs=000046  Size=000044  Align=00001  Fill=0000
 MediumCrab.s.o:
-    CODE              Offs=004455  Size=00025D  Align=00001  Fill=0000
-    RODATA            Offs=001949  Size=00000C  Align=00001  Fill=0000
+    CODE              Offs=00446F  Size=00025D  Align=00001  Fill=0000
+    RODATA            Offs=001960  Size=00000C  Align=00001  Fill=0000
     BSS               Offs=00008A  Size=000021  Align=00001  Fill=0000
 CrateEnemy.s.o:
-    CODE              Offs=0046B2  Size=000051  Align=00001  Fill=0000
+    CODE              Offs=0046CC  Size=000051  Align=00001  Fill=0000
 BossArena.s.o:
-    CODE              Offs=004703  Size=000398  Align=00001  Fill=0000
+    CODE              Offs=00471D  Size=00039F  Align=00001  Fill=0000
     BSS               Offs=0000AB  Size=000005  Align=00001  Fill=0000
 PPU.s.o:
-    CODE              Offs=004A9B  Size=0000D5  Align=00001  Fill=0000
+    CODE              Offs=004ABC  Size=0000D5  Align=00001  Fill=0000
 Main.s.o:
-    CODE              Offs=004B70  Size=00018F  Align=00001  Fill=0000
+    CODE              Offs=004B91  Size=00018F  Align=00001  Fill=0000
     BSS               Offs=0000B0  Size=0001B4  Align=00001  Fill=0000
 spc-ca65.s.o:
-    CODE              Offs=004CFF  Size=00031C  Align=00001  Fill=0000
+    CODE              Offs=004D20  Size=00031C  Align=00001  Fill=0000
     BSS               Offs=000264  Size=000039  Align=00001  Fill=0000
     ZEROPAGE          Offs=000000  Size=00000F  Align=00001  Fill=0000
 Audio.s.o:
-    RODATA            Offs=001955  Size=000146  Align=00001  Fill=0000
+    RODATA            Offs=00196C  Size=000146  Align=00001  Fill=0000
     BSS               Offs=00029D  Size=000004  Align=00001  Fill=0000
 
 
@@ -97,106 +97,106 @@ Name                   Start     End    Size  Align
 ----------------------------------------------------
 ZEROPAGE              0000E0  0000EE  00000F  00001
 BSS                   000640  0008E0  0002A1  00001
-CODE                  008000  00D01A  00501B  00001
-RODATA                00D01B  00EAB5  001A9B  00001
+CODE                  008000  00D03B  00503C  00001
+RODATA                00D03C  00EAED  001AB2  00001
 HEADER                00FFC0  00FFDF  000020  00001
 VECTOR                00FFE4  00FFFF  00001C  00001
 SPRITEDATA            018000  01F211  007212  00001
-BGDATA                028000  02F05F  007060  00001
+BGDATA                028000  02F01F  007020  00001
 AUDIODATA             038000  03D7E8  0057E9  00001
 
 
 Exports list by name:
 ---------------------
-ApplyEffectsHDMA          00ADD6 RLA    BigHero                   0006F0 RLA    
+ApplyEffectsHDMA          00ADF0 RLA    BigHero                   0006F0 RLA    
 BoateData                 028000 RLA    BoatePal                  02F000 RLA    
 Boss_Arena_Active         0006ED RLA    BritneySnes_CHR           01E032 RLA    
 BritneySnes_PAL           01F032 RLA    Britney_VRAM_Loaded       0008A1 RLA    
 BuildTestBackgrounds      008000 RLA    Bullet                    000847 RLA    
-Bullet2                   00084D RLA    Bullet_Pool               00D55F RLA    
+Bullet2                   00084D RLA    Bullet_Pool               00D580 RLA    
 Camera_Lock_X             000888 RLA    Camera_X                  000886 RLA    
 ClampEnemyY               0097E5 RLA    ClearBG3Tilemap           00A807 RLA    
-ClearBGRowSpan            00CB5F RLA    ClearCGRAM                00813E RLA    
-ClearMiniCrabSwarm        00C440 RLA    ClearOAMRAM               008167 RLA    
+ClearBGRowSpan            00CB80 RLA    ClearCGRAM                00813E RLA    
+ClearMiniCrabSwarm        00C45A RLA    ClearOAMRAM               008167 RLA    
 ClearProjectilePool       009078 RLA    ClearRegisters            0080A1 RLA    
 ClearVRAM                 00810F RLA    Collectibles_Count        000891 RLA    
 Collectibles_Mask         00088F RLA    ColorData                 01C000 RLA    
 Current_Stage             000885 RLA    DengueCrab                000777 RLA    
-DrawAllActorsSorted       00B196 RLA    DrawAllBullets            0095D4 RLA    
-DrawAllEnemyBullets       00B72D RLA    DrawAllGroundWeapons      009595 RLA    
-DrawAllSpecialItems       00C06E RLA    DrawBG32x32Block          00CB0D RLA    
+DrawAllActorsSorted       00B1B0 RLA    DrawAllBullets            0095D4 RLA    
+DrawAllEnemyBullets       00B747 RLA    DrawAllGroundWeapons      009595 RLA    
+DrawAllSpecialItems       00C088 RLA    DrawBG32x32Block          00CB2E RLA    
 DrawBigHero               0087C6 RLA    DrawDroppedWeapon         0092F0 RLA    
 DrawHUDCollectibles       00A7CD RLA    DrawHUDPortraits          00A828 RLA    
-DrawMeleeCrab             009B5E RLA    DrawMiniCrabSwarm         00C3C2 RLA    
-DrawRaveBritney           00863A RLA    DrawSingleMediumCrab      00C5C2 RLA    
+DrawMeleeCrab             009B5E RLA    DrawMiniCrabSwarm         00C3DC RLA    
+DrawRaveBritney           00863A RLA    DrawSingleMediumCrab      00C5DC RLA    
 EnemyBullet1              000853 RLA    EnemyBullet2              000860 RLA    
-EnemyBullet_Pool          00E93F RLA    Enemy_AI_Pool             00E937 RLA    
-ExecuteSuperScreenDamage  00A519 RLA    ForceAllEnemiesResting    00B51F RLA    
+EnemyBullet_Pool          00E977 RLA    Enemy_AI_Pool             00E96F RLA    
+ExecuteSuperScreenDamage  00A519 RLA    ForceAllEnemiesResting    00B539 RLA    
 FrameCounter              000883 RLA    GameOver_Shown            000896 RLA    
 Game_State                000884 RLA    Go_Quote_Mode             000894 RLA    
 Go_Sign_Dirty             000893 RLA    Go_Sign_Timer             000892 RLA    
 HUDBG3_CHR                01C022 RLA    HUDBG3_PAL                01E022 RLA    
 HUD_Dirty_Flag            00088E RLA    HUD_Last_Enemy_Ptr        00088C RLA    
-HideUnusedOAMSlots        00CC7C RLA    InitAllMediumCrabs        00C455 RLA    
+HideUnusedOAMSlots        00CC9D RLA    InitAllMediumCrabs        00C46F RLA    
 InitAllMeleeCrabs         0084EB RLA    InitAllWeapons            00855B RLA    
-InitAudio                 00E978 RLA    InitDemo                  0081D6 RLA    
+InitAudio                 00E9B0 RLA    InitDemo                  0081D6 RLA    
 InitMenuScreen            00A8E2 RLA    InitRNG                   0081B9 RLA    
-LoadActiveWeaponToY       0094D6 RLA    LoadVRAM                  00CA9B RLA    
+LoadActiveWeaponToY       0094D6 RLA    LoadVRAM                  00CABC RLA    
 MediumCrabA               0006CA RLA    MediumCrabB               0006D1 RLA    
 MediumCrabC               0006D8 RLA    MediumCrabD               0006DF RLA    
-MediumCrab_Pool           00E964 RLA    MiniCrab_Active           00068A RLA    
+MediumCrab_Pool           00E99C RLA    MiniCrab_Active           00068A RLA    
 MiniCrab_X_Off            00069A RLA    MiniCrab_Y                0006AA RLA    
 Mosaic_Level              000898 RLA    Mosaic_Timer              000897 RLA    
-MoveBigHero               0089C5 RLA    MoveCrateEnemy            00C6B2 RLA    
-MoveMeleeCrab             00966D RLA    MoveShooterCrab           00B91C RLA    
-MoveStomperCrab           00BB99 RLA    NMIHandler                00CC8D RLA    
-PennyCrab                 00070D RLA    PlaySFX                   00E9FD RLA    
+MoveBigHero               0089C5 RLA    MoveCrateEnemy            00C6CC RLA    
+MoveMeleeCrab             00966D RLA    MoveShooterCrab           00B936 RLA    
+MoveStomperCrab           00BBB3 RLA    NMIHandler                00CCAE RLA    
+PennyCrab                 00070D RLA    PlaySFX                   00EA35 RLA    
 ProcessFireAttack         0094FA RLA    ProcessMeleeAttack        00955C RLA    
 ProcessWeaponAttack       0090D6 RLA    RapaNuiCrab               0007AC RLA    
 Rave_Color_Idx            00089B RLA    Rave_Mode_Active          000899 RLA    
 Rave_Timer                00089A RLA    ReadJoypad1               008195 RLA    
-Reserve_Weapon_Ptr        000845 RLA    ResetEnemyBullets         00B55A RLA    
-ResetHandler              00CB70 RLA    ResetSpecialItems         00BEFC RLA    
+Reserve_Weapon_Ptr        000845 RLA    ResetEnemyBullets         00B574 RLA    
+ResetHandler              00CB91 RLA    ResetSpecialItems         00BF16 RLA    
 SNESMOD_SPC               03C37E RLA    SNESMOD_SPC_END           03D7E9 RLA    
 SOUNDBANK_DATA            038000 RLA    Screen_Shake_Timer        000685 RLA    
 SetupPreSpawnMeleeStats   008547 RLA    SetupWeaponStats          008589 RLA    
-SlowMo_Counter            000895 RLA    SpawnEnemyBalloon         00B563 RLA    
-SpawnMediumCrab           00C481 RLA    SpawnSpecialItem          00BF1C RLA    
+SlowMo_Counter            000895 RLA    SpawnEnemyBalloon         00B57D RLA    
+SpawnMediumCrab           00C49B RLA    SpawnSpecialItem          00BF36 RLA    
 SpecialItem1              00086D RLA    SpecialItem2              000878 RLA    
-SpecialItem_Pool          00E943 RLA    SpriteData                018000 RLA    
-Stage1_Boss_Script        00E5A3 RLA    Stage_Max_Camera_X        0008A2 RLA    
-Stage_Script_Ptr          00088A RLA    Stage_Scripts_Table       00E7AB RLA    
-Stage_Sky_Colors_Table    00E7B1 RLA    StartBossArenaTransition  00C703 RLA    
+SpecialItem_Pool          00E97B RLA    SpriteData                018000 RLA    
+Stage1_Boss_Script        00E5C4 RLA    Stage_Max_Camera_X        0008A2 RLA    
+Stage_Script_Ptr          00088A RLA    Stage_Scripts_Table       00E7D6 RLA    
+Stage_Sky_Colors_Table    00E7DE RLA    StartBossArenaTransition  00C71D RLA    
 Super_Flash_Timer         00089C RLA    Super_Intro_Timer         00089D RLA    
 Super_Rave_Timer          00089E RLA    Swarm_Base_X              000688 RLA    
 Swarm_Prep_Timer          000686 RLA    Techno_Big_Tiles          01F052 RLA    
-Techno_Text_Drawn         0008A0 RLA    Test_BG_Palettes          00D01B RLA    
-Test_BG_Tiles             00D05B RLA    TriggerMiniCrabSwarm      00C316 RLA    
+Techno_Text_Drawn         0008A0 RLA    Test_BG_Palettes          00D03C RLA    
+Test_BG_Tiles             00D07C RLA    TriggerMiniCrabSwarm      00C330 RLA    
 UpdateAllBullets          0095B4 RLA    UpdateAllCollisions       009F24 RLA    
-UpdateAllEnemies          00B2EC RLA    UpdateAllEnemyBullets     00B5EB RLA    
-UpdateAllMediumCrabs      00C4F8 RLA    UpdateAllSpecialItems     00BFE2 RLA    
-UpdateAllWeapons          00956C RLA    UpdateAudio               00EA9B RLA    
-UpdateBG3HUD              00AA71 RLA    UpdateBossTransition      00C713 RLA    
-UpdateClubBGNMI           00C976 RLA    UpdateDyingState          009849 RLA    
-UpdateEnemyHurtAndKnockback 0096E6 RLA    UpdateFloorHDMA           00AE1E RLA    
-UpdateGameOverMosaic      00AED1 RLA    UpdateGoSignAnim          00AC09 RLA    
-UpdateHitMosaic           00AEFB RLA    UpdateMeleeCrabGeometry   0098A6 RLA    
-UpdateMenu                00A9C9 RLA    UpdateMiniCrabSwarm       00C375 RLA    
-UpdateOAMRAM              00CAE9 RLA    UpdatePreSpawnState       009784 RLA    
-UpdateRaveBritneyVRAM     0085A6 RLA    UpdateRaveColorMath       00AF16 RLA    
+UpdateAllEnemies          00B306 RLA    UpdateAllEnemyBullets     00B605 RLA    
+UpdateAllMediumCrabs      00C512 RLA    UpdateAllSpecialItems     00BFFC RLA    
+UpdateAllWeapons          00956C RLA    UpdateAudio               00EAD3 RLA    
+UpdateBG3HUD              00AA8B RLA    UpdateBossTransition      00C72D RLA    
+UpdateClubBGNMI           00C990 RLA    UpdateDyingState          009849 RLA    
+UpdateEnemyHurtAndKnockback 0096E6 RLA    UpdateFloorHDMA           00AE38 RLA    
+UpdateGameOverMosaic      00AEEB RLA    UpdateGoSignAnim          00AC23 RLA    
+UpdateHitMosaic           00AF15 RLA    UpdateMeleeCrabGeometry   0098A6 RLA    
+UpdateMenu                00A9E3 RLA    UpdateMiniCrabSwarm       00C38F RLA    
+UpdateOAMRAM              00CB0A RLA    UpdatePreSpawnState       009784 RLA    
+UpdateRaveBritneyVRAM     0085A6 RLA    UpdateRaveColorMath       00AF30 RLA    
 UpdateSpawningState       0097FF RLA    UpdateStageDirector       009D39 RLA    
-UpdateSuperSequence       00AF7B RLA    UpdateTechnoText          00AD40 RLA    
+UpdateSuperSequence       00AF95 RLA    UpdateTechnoText          00AD5A RLA    
 UpdateWalkAnimation       00988D RLA    VaderCrab                 000742 RLA    
 VaderData                 01A000 RLA    WeaponA                   0007E1 RLA    
 WeaponB                   0007F5 RLA    WeaponC                   000809 RLA    
 WeaponD                   00081D RLA    WeaponE                   000831 RLA    
-Weapon_Pool               00D37B RLA    rand                      0081C4 RLA    
-spcBoot                   00CCFF RLA    spcEffect                 00CFF4 RLA    
-spcFlush                  00CF47 RLA    spcFxParams               00D007 RLA    
-spcGlobalVolume           00CFDC RLA    spcLoad                   00CD72 RLA    
-spcLoadEffect             00CEC3 RLA    spcPlay                   00CF9D RLA    
-spcProcess                00CF5B RLA    spcSetBank                00CD6F RLA    
-spcSetModuleVolume        00CFE3 RLA    spcStop                   00CFA4 RLA    
+Weapon_Pool               00D39C RLA    rand                      0081C4 RLA    
+spcBoot                   00CD20 RLA    spcEffect                 00D015 RLA    
+spcFlush                  00CF68 RLA    spcFxParams               00D028 RLA    
+spcGlobalVolume           00CFFD RLA    spcLoad                   00CD93 RLA    
+spcLoadEffect             00CEE4 RLA    spcPlay                   00CFBE RLA    
+spcProcess                00CF7C RLA    spcSetBank                00CD90 RLA    
+spcSetModuleVolume        00D004 RLA    spcStop                   00CFC5 RLA    
 
 
 
@@ -250,41 +250,41 @@ UpdateMeleeCrabGeometry   0098A6 RLA    DrawMeleeCrab             009B5E RLA
 UpdateStageDirector       009D39 RLA    UpdateAllCollisions       009F24 RLA    
 ExecuteSuperScreenDamage  00A519 RLA    DrawHUDCollectibles       00A7CD RLA    
 ClearBG3Tilemap           00A807 RLA    DrawHUDPortraits          00A828 RLA    
-InitMenuScreen            00A8E2 RLA    UpdateMenu                00A9C9 RLA    
-UpdateBG3HUD              00AA71 RLA    UpdateGoSignAnim          00AC09 RLA    
-UpdateTechnoText          00AD40 RLA    ApplyEffectsHDMA          00ADD6 RLA    
-UpdateFloorHDMA           00AE1E RLA    UpdateGameOverMosaic      00AED1 RLA    
-UpdateHitMosaic           00AEFB RLA    UpdateRaveColorMath       00AF16 RLA    
-UpdateSuperSequence       00AF7B RLA    DrawAllActorsSorted       00B196 RLA    
-UpdateAllEnemies          00B2EC RLA    ForceAllEnemiesResting    00B51F RLA    
-ResetEnemyBullets         00B55A RLA    SpawnEnemyBalloon         00B563 RLA    
-UpdateAllEnemyBullets     00B5EB RLA    DrawAllEnemyBullets       00B72D RLA    
-MoveShooterCrab           00B91C RLA    MoveStomperCrab           00BB99 RLA    
-ResetSpecialItems         00BEFC RLA    SpawnSpecialItem          00BF1C RLA    
-UpdateAllSpecialItems     00BFE2 RLA    DrawAllSpecialItems       00C06E RLA    
-TriggerMiniCrabSwarm      00C316 RLA    UpdateMiniCrabSwarm       00C375 RLA    
-DrawMiniCrabSwarm         00C3C2 RLA    ClearMiniCrabSwarm        00C440 RLA    
-InitAllMediumCrabs        00C455 RLA    SpawnMediumCrab           00C481 RLA    
-UpdateAllMediumCrabs      00C4F8 RLA    DrawSingleMediumCrab      00C5C2 RLA    
-MoveCrateEnemy            00C6B2 RLA    StartBossArenaTransition  00C703 RLA    
-UpdateBossTransition      00C713 RLA    UpdateClubBGNMI           00C976 RLA    
-LoadVRAM                  00CA9B RLA    UpdateOAMRAM              00CAE9 RLA    
-DrawBG32x32Block          00CB0D RLA    ClearBGRowSpan            00CB5F RLA    
-ResetHandler              00CB70 RLA    HideUnusedOAMSlots        00CC7C RLA    
-NMIHandler                00CC8D RLA    spcBoot                   00CCFF RLA    
-spcSetBank                00CD6F RLA    spcLoad                   00CD72 RLA    
-spcLoadEffect             00CEC3 RLA    spcFlush                  00CF47 RLA    
-spcProcess                00CF5B RLA    spcPlay                   00CF9D RLA    
-spcStop                   00CFA4 RLA    spcGlobalVolume           00CFDC RLA    
-spcSetModuleVolume        00CFE3 RLA    spcEffect                 00CFF4 RLA    
-spcFxParams               00D007 RLA    Test_BG_Palettes          00D01B RLA    
-Test_BG_Tiles             00D05B RLA    Weapon_Pool               00D37B RLA    
-Bullet_Pool               00D55F RLA    Stage1_Boss_Script        00E5A3 RLA    
-Stage_Scripts_Table       00E7AB RLA    Stage_Sky_Colors_Table    00E7B1 RLA    
-Enemy_AI_Pool             00E937 RLA    EnemyBullet_Pool          00E93F RLA    
-SpecialItem_Pool          00E943 RLA    MediumCrab_Pool           00E964 RLA    
-InitAudio                 00E978 RLA    PlaySFX                   00E9FD RLA    
-UpdateAudio               00EA9B RLA    SpriteData                018000 RLA    
+InitMenuScreen            00A8E2 RLA    UpdateMenu                00A9E3 RLA    
+UpdateBG3HUD              00AA8B RLA    UpdateGoSignAnim          00AC23 RLA    
+UpdateTechnoText          00AD5A RLA    ApplyEffectsHDMA          00ADF0 RLA    
+UpdateFloorHDMA           00AE38 RLA    UpdateGameOverMosaic      00AEEB RLA    
+UpdateHitMosaic           00AF15 RLA    UpdateRaveColorMath       00AF30 RLA    
+UpdateSuperSequence       00AF95 RLA    DrawAllActorsSorted       00B1B0 RLA    
+UpdateAllEnemies          00B306 RLA    ForceAllEnemiesResting    00B539 RLA    
+ResetEnemyBullets         00B574 RLA    SpawnEnemyBalloon         00B57D RLA    
+UpdateAllEnemyBullets     00B605 RLA    DrawAllEnemyBullets       00B747 RLA    
+MoveShooterCrab           00B936 RLA    MoveStomperCrab           00BBB3 RLA    
+ResetSpecialItems         00BF16 RLA    SpawnSpecialItem          00BF36 RLA    
+UpdateAllSpecialItems     00BFFC RLA    DrawAllSpecialItems       00C088 RLA    
+TriggerMiniCrabSwarm      00C330 RLA    UpdateMiniCrabSwarm       00C38F RLA    
+DrawMiniCrabSwarm         00C3DC RLA    ClearMiniCrabSwarm        00C45A RLA    
+InitAllMediumCrabs        00C46F RLA    SpawnMediumCrab           00C49B RLA    
+UpdateAllMediumCrabs      00C512 RLA    DrawSingleMediumCrab      00C5DC RLA    
+MoveCrateEnemy            00C6CC RLA    StartBossArenaTransition  00C71D RLA    
+UpdateBossTransition      00C72D RLA    UpdateClubBGNMI           00C990 RLA    
+LoadVRAM                  00CABC RLA    UpdateOAMRAM              00CB0A RLA    
+DrawBG32x32Block          00CB2E RLA    ClearBGRowSpan            00CB80 RLA    
+ResetHandler              00CB91 RLA    HideUnusedOAMSlots        00CC9D RLA    
+NMIHandler                00CCAE RLA    spcBoot                   00CD20 RLA    
+spcSetBank                00CD90 RLA    spcLoad                   00CD93 RLA    
+spcLoadEffect             00CEE4 RLA    spcFlush                  00CF68 RLA    
+spcProcess                00CF7C RLA    spcPlay                   00CFBE RLA    
+spcStop                   00CFC5 RLA    spcGlobalVolume           00CFFD RLA    
+spcSetModuleVolume        00D004 RLA    spcEffect                 00D015 RLA    
+spcFxParams               00D028 RLA    Test_BG_Palettes          00D03C RLA    
+Test_BG_Tiles             00D07C RLA    Weapon_Pool               00D39C RLA    
+Bullet_Pool               00D580 RLA    Stage1_Boss_Script        00E5C4 RLA    
+Stage_Scripts_Table       00E7D6 RLA    Stage_Sky_Colors_Table    00E7DE RLA    
+Enemy_AI_Pool             00E96F RLA    EnemyBullet_Pool          00E977 RLA    
+SpecialItem_Pool          00E97B RLA    MediumCrab_Pool           00E99C RLA    
+InitAudio                 00E9B0 RLA    PlaySFX                   00EA35 RLA    
+UpdateAudio               00EAD3 RLA    SpriteData                018000 RLA    
 VaderData                 01A000 RLA    ColorData                 01C000 RLA    
 HUDBG3_CHR                01C022 RLA    HUDBG3_PAL                01E022 RLA    
 BritneySnes_CHR           01E032 RLA    BritneySnes_PAL           01F032 RLA    

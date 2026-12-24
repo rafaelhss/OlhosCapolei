@@ -20,8 +20,10 @@ GAME_STATE_BOSS_TRANSITION = 2
 ; --- Índices das Fases (Current_Stage) ---
 STAGE_TUTORIAL     = 0
 STAGE_1            = 1
-STAGE_2            = 2
-STAGE_COUNT        = 3
+STAGE_1_5          = 2
+STAGE_2            = 3
+STAGE_COUNT        = 4
+
 
 ; --- Máquina de Estados Geral ---
 STATE_WALKING   = 0

@@ -223,12 +223,14 @@ Menu_Text_Tutorial:
         .byte CHR_T, CHR_U, CHR_T, CHR_O, CHR_R, CHR_I, CHR_A, CHR_L
 Menu_Text_Stage1:
         .byte CHR_F, CHR_A, CHR_S, CHR_E, CHR_SPACE, CHR_1
+Menu_Text_Stage1_5:
+        .byte CHR_F, CHR_A, CHR_S, CHR_E, CHR_SPACE, CHR_1, CHR_SPACE, CHR_1
 Menu_Text_Stage2:
         .byte CHR_F, CHR_A, CHR_S, CHR_E, CHR_SPACE, CHR_2
 
-; Posição Y da cabeça do BigHero no menu para cada opção (0=Tutorial, 1=Fase 1, 2=Fase 2)
+; Posição Y da cabeça do BigHero no menu (0=Tutorial, 1=Fase 1, 2=Fase 1.5, 3=Fase 2)
 Menu_Cursor_Y_Table:
-        .byte 84, 100, 116
+        .byte 80, 96, 112, 128
 
 
 Super_Party_Text:
@@ -549,8 +551,10 @@ Techno_Bot_Tiles:
         sta CGDATA
         lda #$03
         sta CGDATA
-        ; --- ESCREVE "TUTORIAL" NA LINHA 11, COLUNA 12 ($516C) ---
-        ldx #$516C
+
+
+        ; --- ESCREVE "TUTORIAL" NA LINHA 10, COLUNA 12 ($514C) ---
+        ldx #$514C
         stx VMADDL
         ldy #0
 @WriteTutorialLoop:
@@ -562,8 +566,8 @@ Techno_Bot_Tiles:
         cpy #8
         bcc @WriteTutorialLoop
 
-        ; --- ESCREVE "FASE 1" NA LINHA 13, COLUNA 13 ($51AD) ---
-        ldx #$51AD
+        ; --- ESCREVE "FASE 1" NA LINHA 12, COLUNA 13 ($518D) ---
+        ldx #$518D
         stx VMADDL
         ldy #0
 @WriteStage1Loop:
@@ -575,8 +579,21 @@ Techno_Bot_Tiles:
         cpy #6
         bcc @WriteStage1Loop
 
-        ; --- ESCREVE "FASE 2" NA LINHA 15, COLUNA 13 ($51ED) ---
-        ldx #$51ED
+        ; --- ESCREVE "FASE 1 5" NA LINHA 14, COLUNA 12 ($51CC) ---
+        ldx #$51CC
+        stx VMADDL
+        ldy #0
+@WriteStage1_5Loop:
+        lda a:Menu_Text_Stage1_5, y
+        sta VMDATAL
+        lda #$2C
+        sta VMDATAH
+        iny
+        cpy #8
+        bcc @WriteStage1_5Loop
+
+        ; --- ESCREVE "FASE 2" NA LINHA 16, COLUNA 13 ($520D) ---
+        ldx #$520D
         stx VMADDL
         ldy #0
 @WriteStage2Loop:
@@ -587,6 +604,7 @@ Techno_Bot_Tiles:
         iny
         cpy #6
         bcc @WriteStage2Loop
+
 
         ; --- ATIVA APENAS OBJ ($10) + BG3 ($04) = $14 NO MENU ---
         lda #$14

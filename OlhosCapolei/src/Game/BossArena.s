@@ -314,14 +314,14 @@ CLUB_PAL_HFLIP  = $50                   ; Paleta BG 4 (CGRAM $40), Prioridade 0,
         ; --- C. Mesa de DJ (64x64 = 8x8 tiles a partir do $06, espelhada no meio) ---
         jsr DrawClubDJTable
 
-        ; --- D. Corpos dos VaderCrabs da Multidão (Metade esq $40 + espelho H-Flip) ---
-        ldx #($4800 + (14 * 32) + 0)    ; Vader 1 (Col 0..3, Row 14..17)
+        ; --- D. Corpos dos VaderCrabs da Multidão (64x32 = 8x4 tiles, fundo antes da frente) ---
+        ldx #($4800 + (14 * 32) + 0)    ; Vader 1 Esq-Fundo  (Col 0..7,   Row 14..17)
         jsr DrawClubVaderBody
-        ldx #($4800 + (15 * 32) + 4)    ; Vader 2 (Col 4..7, Row 15..18)
+        ldx #($4800 + (14 * 32) + 24)   ; Vader 4 Dir-Fundo  (Col 24..31, Row 14..17)
         jsr DrawClubVaderBody
-        ldx #($4800 + (15 * 32) + 24)   ; Vader 3 (Col 24..27, Row 15..18)
+        ldx #($4800 + (16 * 32) + 2)    ; Vader 2 Esq-Frente (Col 2..9,   Row 16..19)
         jsr DrawClubVaderBody
-        ldx #($4800 + (14 * 32) + 28)   ; Vader 4 (Col 28..31, Row 14..17)
+        ldx #($4800 + (16 * 32) + 22)   ; Vader 3 Dir-Frente (Col 22..29, Row 16..19)
         jsr DrawClubVaderBody
 
         ; =====================================================================
@@ -341,6 +341,7 @@ CLUB_PAL_HFLIP  = $50                   ; Paleta BG 4 (CGRAM $40), Prioridade 0,
 
 ; -----------------------------------------------------------------------------
 ;   DrawClubFrame0Elements: Desenha globo ($88) e cabeças dos VaderCrabs (Frame 0)
+;   Cabeças centralizadas com corpos de 64px (Col_Cabeca = Col_Corpo + 2)
 ;   Preserva DP_TEMP_00..04 para segurança tanto no Load quanto no NMI
 ; -----------------------------------------------------------------------------
 .proc DrawClubFrame0Elements
@@ -365,18 +366,18 @@ CLUB_PAL_HFLIP  = $50                   ; Paleta BG 4 (CGRAM $40), Prioridade 0,
         ldx #($4000 + (1 * 32) + 14)
         jsr DrawBG32x32Block
 
-        ; Cabeças dos 4 VaderCrabs ($00) na posição normal (Row 10 / Row 11)
+        ; Cabeças dos 4 VaderCrabs ($00) na posição normal (fundo antes da frente)
         lda #$00
-        ldx #($4000 + (10 * 32) + 0)
+        ldx #($4000 + (10 * 32) + 2)    ; Vader 1 Esq-Fundo  (Col 2..5,   Row 10..13)
         jsr DrawBG32x32Block
         lda #$00
-        ldx #($4000 + (10 * 32) + 28)
+        ldx #($4000 + (10 * 32) + 26)   ; Vader 4 Dir-Fundo  (Col 26..29, Row 10..13)
         jsr DrawBG32x32Block
         lda #$00
-        ldx #($4000 + (11 * 32) + 4)
+        ldx #($4000 + (12 * 32) + 4)    ; Vader 2 Esq-Frente (Col 4..7,   Row 12..15)
         jsr DrawBG32x32Block
         lda #$00
-        ldx #($4000 + (11 * 32) + 24)
+        ldx #($4000 + (12 * 32) + 24)   ; Vader 3 Dir-Frente (Col 24..27, Row 12..15)
         jsr DrawBG32x32Block
 
         pla
@@ -418,18 +419,18 @@ CLUB_PAL_HFLIP  = $50                   ; Paleta BG 4 (CGRAM $40), Prioridade 0,
         ldx #($4000 + (1 * 32) + 14)
         jsr DrawBG32x32Block
 
-        ; Cabeças 1 tile mais baixas (bate-cabeça!)
+        ; Cabeças 1 tile mais baixas (bate-cabeça!, fundo antes da frente)
         lda #$00
-        ldx #($4000 + (11 * 32) + 0)
+        ldx #($4000 + (11 * 32) + 2)    ; Vader 1 Esq-Fundo  (Col 2..5,   Row 11..14)
         jsr DrawBG32x32Block
         lda #$00
-        ldx #($4000 + (11 * 32) + 28)
+        ldx #($4000 + (11 * 32) + 26)   ; Vader 4 Dir-Fundo  (Col 26..29, Row 11..14)
         jsr DrawBG32x32Block
         lda #$00
-        ldx #($4000 + (12 * 32) + 4)
+        ldx #($4000 + (13 * 32) + 4)    ; Vader 2 Esq-Frente (Col 4..7,   Row 13..16)
         jsr DrawBG32x32Block
         lda #$00
-        ldx #($4000 + (12 * 32) + 24)
+        ldx #($4000 + (13 * 32) + 24)   ; Vader 3 Dir-Frente (Col 24..27, Row 13..16)
         jsr DrawBG32x32Block
 
         pla
@@ -467,52 +468,62 @@ CLUB_PAL_HFLIP  = $50                   ; Paleta BG 4 (CGRAM $40), Prioridade 0,
         lda #$80
         sta VMAINC
 
+        lda z:DP_TEMP_00
+        pha
+        lda z:DP_TEMP_01
+        pha
+
+        lda #CLUB_EMPTY_TILE
+        sta z:DP_TEMP_00
+        lda #CLUB_PAL_NORM
+        sta z:DP_TEMP_01
+
         lda Club_Anim_Frame
         eor #$01
         sta Club_Anim_Frame
         beq @Frame0
 
         ; --- FRAME 1: Apaga linha superior das cabeças antigas e desenha Frame 1 ---
-        lda #CLUB_EMPTY_TILE
-        sta z:DP_TEMP_00
-        lda #CLUB_PAL_NORM
-        sta z:DP_TEMP_01
+        ldx #($4000 + (10 * 32) + 2)    ; Vader 1 (Row 10, Col 2..5)
+        ldy #4
+        jsr ClearBGRowSpan
+        ldx #($4000 + (10 * 32) + 26)   ; Vader 4 (Row 10, Col 26..29)
+        ldy #4
+        jsr ClearBGRowSpan
+        ldx #($4000 + (12 * 32) + 4)    ; Vader 2 (Row 12, Col 4..7)
+        ldy #4
+        jsr ClearBGRowSpan
+        ldx #($4000 + (12 * 32) + 24)   ; Vader 3 (Row 12, Col 24..27)
+        ldy #4
+        jsr ClearBGRowSpan
 
-        ldx #($4000 + (10 * 32) + 0)
-        ldy #4
-        jsr ClearBGRowSpan
-        ldx #($4000 + (10 * 32) + 28)
-        ldy #4
-        jsr ClearBGRowSpan
-        ldx #($4000 + (11 * 32) + 4)
-        ldy #4
-        jsr ClearBGRowSpan
-        ldx #($4000 + (11 * 32) + 24)
-        ldy #4
-        jsr ClearBGRowSpan
+        pla
+        sta z:DP_TEMP_01
+        pla
+        sta z:DP_TEMP_00
 
         jsr DrawClubFrame1Elements
         rts
 
 @Frame0:
         ; --- FRAME 0: Apaga linha inferior das cabeças abaixadas e desenha Frame 0 ---
-        lda #CLUB_EMPTY_TILE
-        sta z:DP_TEMP_00
-        lda #CLUB_PAL_NORM
-        sta z:DP_TEMP_01
+        ldx #($4000 + (14 * 32) + 2)    ; Vader 1 (Row 14, Col 2..5)
+        ldy #4
+        jsr ClearBGRowSpan
+        ldx #($4000 + (14 * 32) + 26)   ; Vader 4 (Row 14, Col 26..29)
+        ldy #4
+        jsr ClearBGRowSpan
+        ldx #($4000 + (16 * 32) + 4)    ; Vader 2 (Row 16, Col 4..7)
+        ldy #4
+        jsr ClearBGRowSpan
+        ldx #($4000 + (16 * 32) + 24)   ; Vader 3 (Row 16, Col 24..27)
+        ldy #4
+        jsr ClearBGRowSpan
 
-        ldx #($4000 + (14 * 32) + 0)
-        ldy #4
-        jsr ClearBGRowSpan
-        ldx #($4000 + (14 * 32) + 28)
-        ldy #4
-        jsr ClearBGRowSpan
-        ldx #($4000 + (15 * 32) + 4)
-        ldy #4
-        jsr ClearBGRowSpan
-        ldx #($4000 + (15 * 32) + 24)
-        ldy #4
-        jsr ClearBGRowSpan
+        pla
+        sta z:DP_TEMP_01
+        pla
+        sta z:DP_TEMP_00
 
         jsr DrawClubFrame0Elements
 
@@ -521,43 +532,45 @@ CLUB_PAL_HFLIP  = $50                   ; Paleta BG 4 (CGRAM $40), Prioridade 0,
 .endproc
 
 ; -----------------------------------------------------------------------------
-;   DrawClubVaderBody: Desenha corpo 32x32 usando $40..$71 na esq e espelho na dir
+;   DrawClubVaderBody: Desenha corpo 64x32 (8x4 tiles) usando $40..$43 na esq
+;                      e espelho H-Flip ($43..$40) na dir
 ;   Entrada: X (16-bit) = Endereço VRAM do canto sup-esq
 ; -----------------------------------------------------------------------------
 .proc DrawClubVaderBody
         .a8
         .i16
-        lda #$40
+        lda #$40                        ; Tile inicial do corpo (Row 4, Col 0 no YY-CHR)
         sta z:DP_TEMP_00
         stx z:DP_TEMP_02
-        ldy #4
+        ldy #4                          ; 4 linhas (32px de altura)
 @RowLoop:
         ldx z:DP_TEMP_02
         stx VMADDL
 
-        ; Coluna 0 e 1 (Normal)
-        lda z:DP_TEMP_00
+        ; 4 tiles da metade esquerda (offsets 0..3 normal)
+        ldx #0
+@LeftHalf:
+        txa
+        clc
+        adc z:DP_TEMP_00
         sta VMDATAL
         lda #CLUB_PAL_NORM
         sta VMDATAH
+        inx
+        cpx #4
+        bcc @LeftHalf
 
-        lda z:DP_TEMP_00
-        inc a
-        sta VMDATAL
-        lda #CLUB_PAL_NORM
-        sta VMDATAH
-
-        ; Coluna 2 e 3 (Espelho H-Flip: Col 1 espelhada, depois Col 0 espelhada)
-        lda z:DP_TEMP_00
-        inc a
-        sta VMDATAL
-        lda #CLUB_PAL_HFLIP
-        sta VMDATAH
-
-        lda z:DP_TEMP_00
+        ; 4 tiles da metade direita (offsets 3..0 com H-Flip)
+        ldx #3
+@RightHalf:
+        txa
+        clc
+        adc z:DP_TEMP_00
         sta VMDATAL
         lda #CLUB_PAL_HFLIP
         sta VMDATAH
+        dex
+        bpl @RightHalf
 
         lda z:DP_TEMP_00
         clc

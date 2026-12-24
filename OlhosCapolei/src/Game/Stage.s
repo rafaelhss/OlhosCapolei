@@ -295,6 +295,16 @@ Stage1_Script:
     .word $FFFF
 
 
+
+
+Stage1_5_Direct_Script:
+    ; Dispara imediatamente no Camera_X = 0 a transição para a Boate (Stage1_Boss_Script)
+    .word ($0800 | 0), 0
+    .byte 0, 0, 0, 0
+    .word $FFFF
+
+
+
 .export Stage2_Script
 Stage2_Script:
     ; Fase 2 (Anoitecer): Ja comeca com dois inimigos brotando!
@@ -339,15 +349,15 @@ Stage2_Script:
 Stage_Scripts_Table:
     .word .loword(Tutorial_Script)
     .word .loword(Stage1_Script)
+    .word .loword(Stage1_5_Direct_Script)
     .word .loword(Stage2_Script)
 
 ; Cores do céu (Índice $00 da CGRAM em RGB555) por fase:
-
 Stage_Sky_Colors_Table:
     .word $651F                         ; 0: Tutorial - Rosa vibrante
     .word $7E90                         ; 1: Fase 1   - Azul claro padrão
-    .word $2406                         ; 2: Fase 2   - Azul-arroxeado escuro (Anoitecer)
-
+    .word $651F                         ; 2: Fase 1.5 - Rosa da Boate
+    .word $2406                         ; 3: Fase 2   - Azul-arroxeado escuro (Anoitecer)
 
 
 
