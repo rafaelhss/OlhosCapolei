@@ -171,7 +171,10 @@ Club_Sky_HDMA_Table:
         lda #1
         sta BigHero + BigHeroStruct::Facing
         lda #STATE_WALKING
-        sta BigHero + BigHeroStruct::State
+        STA BigHero + BigHeroStruct::State
+        
+        LDA BigHero + BigHeroStruct::Max_HP
+        sta BigHero + BigHeroStruct::HP
 
         ; Carrega cenário da Boate (Fundo Preto + Degradê COLDATA + Pista Quadriculada)
         jsr LoadBoss1ClubArena

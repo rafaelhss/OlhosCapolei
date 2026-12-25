@@ -1384,6 +1384,11 @@ Collectible_Bit_Table:
         lda BigHero + BigHeroStruct::Consecutive_Hits
         cmp #3
         bcc @NormalPush
+        
+        ; Durante a batalha do chefe, nao acumula hits para Super Knockback
+        lda Boss_Arena_Active
+        bne @NormalPush
+
 
         stz BigHero + BigHeroStruct::Consecutive_Hits
         lda #32
