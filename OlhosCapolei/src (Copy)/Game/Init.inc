@@ -1,0 +1,15 @@
+.ifndef INIT_INC
+INIT_INC = 1
+; -----------------------------------------------------------------------------
+;   File: Init.inc
+;   Description: Holds address symbols for all subroutines defined in Init.s
+; -----------------------------------------------------------------------------
+
+;----- Import ------------------------------------------------------------------
+.import     InitDemo
+.import     SetupDefaultMeleeStats
+.import     SetupPreSpawnMeleeStats
+.import     initBG
+;-------------------------------------------------------------------------------
+
+.endif

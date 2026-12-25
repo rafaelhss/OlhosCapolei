@@ -46,15 +46,15 @@ CLUB_PAL_PRIO_H = $70                   ; Paleta BG 4 (CGRAM $40), Prioridade 1,
 ; Usa COLDATA ($2132) somado APENAS ao Backdrop (CGADSUB = $20):
 ; Nunca toca na CGRAM, preservando 100% das paletas do Hero, HUD, Crabs e Caixas!
 Club_Sky_HDMA_Table:
-        .byte 16, $E9   ; Linhas   0.. 15: COLDATA Cinza R=G=B=9
-        .byte 16, $E8   ; Linhas  16.. 31: COLDATA Cinza R=G=B=8
-        .byte 16, $E7   ; Linhas  32.. 47: COLDATA Cinza R=G=B=7
-        .byte 16, $E6   ; Linhas  48.. 63: COLDATA Cinza R=G=B=6
-        .byte 16, $E5   ; Linhas  64.. 79: COLDATA Cinza R=G=B=5
-        .byte 16, $E4   ; Linhas  80.. 95: COLDATA Cinza R=G=B=4
-        .byte 16, $E3   ; Linhas  96..111: COLDATA Cinza R=G=B=3
-        .byte 16, $E2   ; Linhas 112..127: COLDATA Cinza R=G=B=2
-        .byte 16, $E1   ; Linhas 128..143: COLDATA Cinza R=G=B=1
+        .byte 16, $E5   ; Linhas   0.. 15: COLDATA Cinza R=G=B=9
+        .byte 16, $E4   ; Linhas  16.. 31: COLDATA Cinza R=G=B=8
+        .byte 16, $E3   ; Linhas  32.. 47: COLDATA Cinza R=G=B=7
+        .byte 16, $E2   ; Linhas  48.. 63: COLDATA Cinza R=G=B=6
+        .byte 16, $E1   ; Linhas  64.. 79: COLDATA Cinza R=G=B=5
+        .byte 16, $E0   ; Linhas  80.. 95: COLDATA Cinza R=G=B=4
+        .byte 16, $E0   ; Linhas  96..111: COLDATA Cinza R=G=B=3
+        .byte 16, $E0   ; Linhas 112..127: COLDATA Cinza R=G=B=2
+        .byte 16, $E0   ; Linhas 128..143: COLDATA Cinza R=G=B=1
         .byte 16, $E0   ; Linhas 144..159: COLDATA Cinza R=G=B=0
         .byte 64, $E0   ; Linhas 160..223: COLDATA Preto puro (R=G=B=0)
         .byte $00       ; Fim da tabela HDMA
