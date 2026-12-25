@@ -175,8 +175,8 @@ _ResetAlign:
         jsr DrawRaveBritney
         jsr DrawMiniCrabSwarm
         jsr DrawAllSpecialItems
-        jsr DrawAllGroundWeapons
         JSR DrawChemicalBosses
+        JSR DrawAllGroundWeapons
         jsr DrawHUDPortraits
         JSR DrawHUDCollectibles
         

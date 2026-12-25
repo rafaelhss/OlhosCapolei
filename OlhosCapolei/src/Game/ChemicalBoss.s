@@ -36,6 +36,80 @@ Boss_OAM_Hi_Lut:
         .byte $00, $10, $00, $00
         .byte $00, $40, $00, $00
 
+
+
+Boss_Lego_Table:
+        .word Boss_Lego_Frame0
+        .word Boss_Lego_Frame1
+        .word Boss_Lego_Frame2
+        .word Boss_Lego_Frame3
+
+; Estágio 0 (frames 0..19): Peças do robô explodindo para fora no ar
+Boss_Lego_Frame0:
+        .byte $00, <-12,  10, $31   ; Antena esquerda voando para cima/esquerda
+        .byte $06,   60,  10, $31   ; Antena direita voando para cima/direita
+        .byte $02,    8,  20, $31   ; Cabeça topo esq
+        .byte $04,   40,  20, $31   ; Cabeça topo dir
+        .byte $22,    4,  44, $71   ; Olho/boca esq girando
+        .byte $24,   44,  44, $71   ; Olho/boca dir girando
+        .byte $40,  <-8,  64, $31   ; Ombro esq
+        .byte $46,   56,  64, $31   ; Ombro dir
+        .byte $62,   12,  76, $B1   ; Peito esq invertido
+        .byte $64,   36,  76, $B1   ; Peito dir invertido
+        .byte $A2,    0,  96, $31   ; Perna esq
+        .byte $E4,   48,  96, $31   ; Pé dir
+        .byte $FF
+
+; Estágio 1 (frames 20..23): Primeiro impacto das peças no chão (Y ~ 104..116)
+Boss_Lego_Frame1:
+        .byte $00, <-20,  98, $B1
+        .byte $06,   68,  98, $B1
+        .byte $02,    0, 106, $31
+        .byte $04,   48, 106, $31
+        .byte $22,  <-8, 112, $71
+        .byte $24,   56, 112, $71
+        .byte $40, <-16, 114, $31
+        .byte $46,   64, 114, $31
+        .byte $62,   12, 110, $31
+        .byte $64,   36, 110, $31
+        .byte $A2,    4, 116, $71
+        .byte $E4,   44, 116, $71
+        .byte $FF
+
+; Estágio 2 (frames 24..27): Pequeno quique no chão (Y ~ 96..108)
+Boss_Lego_Frame2:
+        .byte $00, <-24,  92, $71
+        .byte $06,   72,  92, $71
+        .byte $02,  <-2, 100, $B1
+        .byte $04,   50, 100, $B1
+        .byte $22, <-10, 106, $31
+        .byte $24,   58, 106, $31
+        .byte $40, <-18, 108, $71
+        .byte $46,   66, 108, $71
+        .byte $62,   14, 104, $B1
+        .byte $64,   34, 104, $B1
+        .byte $A2,    2, 110, $31
+        .byte $E4,   46, 110, $31
+        .byte $FF
+
+; Estágio 3 (frames 28..71): Peças espalhadas paradas no chão da boate (Y = 112..116)
+Boss_Lego_Frame3:
+        .byte $00, <-26, 114, $B1
+        .byte $06,   74, 114, $B1
+        .byte $02,  <-4, 114, $31
+        .byte $04,   52, 114, $31
+        .byte $22, <-12, 116, $71
+        .byte $24,   60, 116, $71
+        .byte $40, <-20, 116, $31
+        .byte $46,   68, 116, $31
+        .byte $62,   14, 114, $31
+        .byte $64,   34, 114, $31
+        .byte $A2,    2, 116, $71
+        .byte $E4,   46, 116, $71
+        .byte $FF
+
+
+
 .segment "BSS"
 ChemicalBoss1:    .tag ChemicalBossStruct
 ChemicalBoss2:    .tag ChemicalBossStruct
@@ -47,6 +121,8 @@ Boss_Draw_Y:      .res 2
 Boss_Draw_Attr:   .res 1
 Boss_Sprite_Tile: .res 1
 Boss_High_Bits:   .res 1
+
+
 
 .segment "CODE"
 
@@ -132,8 +208,18 @@ Boss_High_Bits:   .res 1
         .a8
         .i16
         lda a:ChemicalBossStruct::State, x
-        bne @CheckSpeedGate
-        rts
+        beq @Done
+        cmp #BOSS_STATE_DEAD
+        beq @Done
+        cmp #BOSS_STATE_DYING
+        bne @CheckHurtTimer
+        jmp @DoDying
+
+@CheckHurtTimer:
+        lda a:ChemicalBossStruct::Hurt_Timer, x
+        beq @CheckSpeedGate
+        dec a
+        sta a:ChemicalBossStruct::Hurt_Timer, x
 
 @CheckSpeedGate:
         ; Checa cadência de movimento individual do robô (Speed_Skip == 0 -> nunca pula)
@@ -146,7 +232,9 @@ Boss_High_Bits:   .res 1
 
 @ResetSpeedAndSkip:
         stz a:ChemicalBossStruct::Speed_Timer, x
+@Done:
         rts
+
 
 @ActiveState:
         lda a:ChemicalBossStruct::State, x
@@ -378,7 +466,44 @@ Boss_High_Bits:   .res 1
 @DoneChasing:
         sep #$20
         .a8
+        RTS
+        
+@DoDying:
+        .a8
+        lda a:ChemicalBossStruct::State_Timer, x
+        inc a
+        sta a:ChemicalBossStruct::State_Timer, x
+        cmp #BOSS_DYING_DURATION
+        bcc @UpdateDyingStage
+
+        lda #BOSS_STATE_DEAD
+        sta a:ChemicalBossStruct::State, x
         rts
+
+@UpdateDyingStage:
+        lda a:ChemicalBossStruct::State_Timer, x
+        cmp #20
+        bcc @DyingStage0
+        cmp #24
+        bcc @DyingStage1
+        cmp #28
+        bcc @DyingStage2
+        lda #3
+        sta a:ChemicalBossStruct::Anim_Frame, x
+        rts
+@DyingStage0:
+        lda #0
+        sta a:ChemicalBossStruct::Anim_Frame, x
+        rts
+@DyingStage1:
+        lda #1
+        sta a:ChemicalBossStruct::Anim_Frame, x
+        rts
+@DyingStage2:
+        lda #2
+        sta a:ChemicalBossStruct::Anim_Frame, x
+        rts
+
 .endproc
 
 .proc StepBossLegAnim
@@ -421,9 +546,32 @@ Boss_High_Bits:   .res 1
         .i16
         stx Boss_Curr_Ptr
 
-        lda a:ChemicalBossStruct::State, x
-        bne @IsVisible
+        LDA a:ChemicalBossStruct::State, x
+        beq @SkipDraw
+        cmp #BOSS_STATE_DEAD
+        beq @SkipDraw
+        cmp #BOSS_STATE_DYING
+        bne @CheckHurtFlicker
+
+        ; Nos últimos 12 frames da morte LEGO (60..71), pisca antes de sumir
+        lda a:ChemicalBossStruct::State_Timer, x
+        cmp #60
+        bcc @DrawDyingLego
+        and #%00000001
+        beq @SkipDraw
+@DrawDyingLego:
+        jmp DrawBossDyingLego
+
+@CheckHurtFlicker:
+        lda a:ChemicalBossStruct::Hurt_Timer, x
+        beq @IsVisible
+        and #%00000001
+        beq @SkipDraw
+        bra @IsVisible
+
+@SkipDraw:
         rts
+
 
 @IsVisible:
         lda #$31 ; atributos
@@ -590,6 +738,84 @@ Boss_High_Bits:   .res 1
         jsr EmitBossOAMSprite16
         rts
 .endproc
+
+.proc DrawBossDyingLego
+        .a8
+        .i16
+        lda #$31
+        sta Boss_Draw_Attr
+
+        rep #$20
+        .a16
+        lda a:ChemicalBossStruct::X_Pos, x
+        sta Boss_Draw_X
+        lda a:ChemicalBossStruct::Y_Pos, x
+        sta Boss_Draw_Y
+        sep #$20
+        .a8
+
+        lda a:ChemicalBossStruct::Anim_Frame, x
+        asl a
+        tay
+        rep #$20
+        .a16
+        lda a:Boss_Lego_Table, y
+        sta z:DP_TEMP_06_WORD
+        sep #$20
+        .a8
+
+        ldy #0
+@LegoLoop:
+        lda (DP_TEMP_06_WORD), y
+        cmp #$FF
+        beq @LegoDone
+        sta Boss_Sprite_Tile
+        iny
+        lda (DP_TEMP_06_WORD), y
+        sta z:DP_TEMP_00                ; Offset X (8-bit temporario seguro)
+        iny
+        lda (DP_TEMP_06_WORD), y
+        sta z:DP_TEMP_02                ; Offset Y (8-bit temporario seguro)
+        iny
+        lda (DP_TEMP_06_WORD), y
+        sta Boss_Draw_Attr
+        iny
+        phy
+
+        ; Extensão de sinal X (8-bit -> 16-bit) usando DP_TEMP_00
+        rep #$20
+        .a16
+        lda z:DP_TEMP_00
+        and #$00FF
+        cmp #$0080
+        bcc @PosX
+        ora #$FF00
+@PosX:
+        clc
+        adc Boss_Draw_X
+        sta z:DP_TEMP_00
+
+        ; Extensão de sinal Y (8-bit -> 16-bit) usando DP_TEMP_02
+        lda z:DP_TEMP_02
+        and #$00FF
+        cmp #$0080
+        bcc @PosY
+        ora #$FF00
+@PosY:
+        clc
+        adc Boss_Draw_Y
+        sta z:DP_TEMP_02
+        sep #$20
+        .a8
+
+        jsr EmitBossOAMSprite16
+        ply
+        bra @LegoLoop
+@LegoDone:
+        rts
+
+.endproc
+
 
 .proc DrawLeftLegGrounded
         .a8

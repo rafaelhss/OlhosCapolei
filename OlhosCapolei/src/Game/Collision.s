@@ -1746,6 +1746,9 @@ Collectible_Bit_Table:
         ldx #.loword(ChemicalBoss2)
         jsr CheckSingleBossFootCollision
 
+        ; 3. Checa pedras arremessadas contra os 2 robos
+        jsr CheckBossRockCollisions
+
 @Exit:
         plp
         rts
@@ -1822,6 +1825,166 @@ Collectible_Bit_Table:
         jsr ApplyGenericHeroHit
         rts
 
+
+@NoHit16:
+        sep #$20
+        .a8
+@NoHit:
+        rts
+.endproc
+
+
+; ==============================================================================
+; CheckBossRockCollisions: Verifica pedras arremessadas contra os 2 robos
+; ==============================================================================
+.proc CheckBossRockCollisions
+        .a8
+        .i16
+        ldy #0
+@WeaponLoop:
+        cpy #(WEAPON_POOL_COUNT * 2)
+        bcs @Done
+
+        rep #$20
+        .a16
+        lda a:Weapon_Pool, y
+        sta z:DP_TEMP_06_WORD           ; DP_TEMP_06_WORD = ponteiro da arma
+        sep #$20
+        .a8
+
+        ldx z:DP_TEMP_06_WORD
+        lda a:WeaponStruct::Active, x
+        cmp #WEAPON_STATE_THROWN
+        bne @NextWeapon
+        lda a:WeaponStruct::Weapon_ID, x
+        cmp #WEAPON_ID_ROCK
+        bne @NextWeapon
+
+        phy
+        ldx #.loword(ChemicalBoss1)
+        jsr CheckSingleBossRockHit
+        ldx #.loword(ChemicalBoss2)
+        jsr CheckSingleBossRockHit
+        ply
+
+@NextWeapon:
+        iny
+        iny
+        bra @WeaponLoop
+@Done:
+        rts
+.endproc
+
+; ==============================================================================
+; CheckSingleBossRockHit: Testa pedra (DP_TEMP_06_WORD) contra robo em X
+; ==============================================================================
+.proc CheckSingleBossRockHit
+        .a8
+        .i16
+        ; Ignora se robo esta inativo, morrendo, morto ou em invulnerabilidade
+        lda a:ChemicalBossStruct::State, x
+        beq @EarlyExit
+        cmp #BOSS_STATE_DYING
+        beq @EarlyExit
+        cmp #BOSS_STATE_DEAD
+        beq @EarlyExit
+        lda a:ChemicalBossStruct::Hurt_Timer, x
+        beq @CheckHitbox
+@EarlyExit:
+        rts
+
+@CheckHitbox:
+        ; Salva ponteiro do robo em DP_TEMP_08
+
+        ; Salva ponteiro do robo em DP_TEMP_08
+        stx z:DP_TEMP_08
+        ldy z:DP_TEMP_06_WORD           ; Y = ponteiro da pedra
+
+        ; Checa X (16-bit): (Rock_X + 16 > Boss_X + 8) && (Rock_X < Boss_X + 56)
+        rep #$20
+        .a16
+        lda a:WeaponStruct::X_Pos, y
+        clc
+        adc #16
+        sta z:DP_TEMP_00
+        lda a:ChemicalBossStruct::X_Pos, x
+        clc
+        adc #8
+        cmp z:DP_TEMP_00
+        bcs @NoHit16
+
+        lda a:ChemicalBossStruct::X_Pos, x
+        clc
+        adc #56
+        cmp a:WeaponStruct::X_Pos, y
+        bcc @NoHit16
+        beq @NoHit16
+
+        ; Checa Y (WeaponStruct::Y_Pos e .byte -> mascara $00FF)
+        lda a:WeaponStruct::Y_Pos, y
+        and #$00FF
+        sta z:DP_TEMP_02                ; z:DP_TEMP_02 = Rock_Y (16-bit limpo)
+        clc
+        adc #16
+        sta z:DP_TEMP_00                ; z:DP_TEMP_00 = Rock_Y + 16
+
+        lda a:ChemicalBossStruct::Y_Pos, x
+        clc
+        adc #16
+        cmp z:DP_TEMP_00
+        bcs @NoHit16
+
+        lda a:ChemicalBossStruct::Y_Pos, x
+        clc
+        adc #124
+        cmp z:DP_TEMP_02
+        bcc @NoHit16
+        beq @NoHit16
+
+        ; --- ACERTOU A PEDRADA! ---
+        sep #$20
+        .a8
+        ; Faz a pedra quicar para tras e para cima (Speed_X e Speed_Y sao .byte)
+        lda #0
+        sec
+        sbc a:WeaponStruct::Speed_X, y
+        sta a:WeaponStruct::Speed_X, y
+        lda #$FC
+        sta a:WeaponStruct::Speed_Y, y
+
+        ; Som de impacto da pedra
+        lda #SFX_STONE_HIT
+        jsr PlaySFX
+
+        ; Aplica dano (1 HP por pedrada) e invulnerabilidade
+        ldx z:DP_TEMP_08
+        lda #BOSS_HURT_DURATION
+        sta a:ChemicalBossStruct::Hurt_Timer, x
+
+        lda a:ChemicalBossStruct::HP, x
+        sec
+        sbc #1
+        bcs @StoreHP
+        lda #0
+@StoreHP:
+        sta a:ChemicalBossStruct::HP, x
+        bne @NoHit
+
+        ; HP == 0 -> Inicia morte LEGO e deixa o outro robo mais rapido!
+        lda #BOSS_STATE_DYING
+        sta a:ChemicalBossStruct::State, x
+        stz a:ChemicalBossStruct::State_Timer, x
+        sep #$20
+        .a8
+
+        ; Acelera o outro robo (Speed_Skip = 0)
+        cpx #.loword(ChemicalBoss1)
+        bne @EnrageBoss1
+        stz ChemicalBoss2 + ChemicalBossStruct::Speed_Skip
+        rts
+@EnrageBoss1:
+        stz ChemicalBoss1 + ChemicalBossStruct::Speed_Skip
+        rts
 
 @NoHit16:
         sep #$20

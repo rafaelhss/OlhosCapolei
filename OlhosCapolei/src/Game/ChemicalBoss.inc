@@ -6,7 +6,7 @@ BOSS_STATE_ENTERING   = 1   ; Caminha de fora da tela até o posto inicial
 BOSS_STATE_IDLE_CORNER= 2   ; Recua / aguarda parado no posto inicial (X=0 ou X=192)
 BOSS_STATE_CHASING    = 3   ; Persegue o herói dentro da sua metade da tela
 
-BOSS_MAX_HP           = 20
+BOSS_MAX_HP           = 2
 BOSS_HALF_SPLIT_X     = 128 ; Divisão central da tela (0..127 Esq, 128..255 Dir)
 BOSS_LEFT_START_X     = $FFC0 ; -64px (fora da borda esquerda)
 BOSS_LEFT_POST_X      = 0     ; Posto esquerdo (0..63)
@@ -18,6 +18,12 @@ BOSS_MAX_Y            = 94    ; Base máxima da perseguição (pés em 94 + 128 
 
 
 BOSS_DEFAULT_SPEED_SKIP = 2 ; Anda 2 frames e pausa 1 (~33% mais lento; 0 = velocidade total)
+
+BOSS_STATE_DYING      = 4   ; Explode em peças estilo LEGO (72 frames)
+BOSS_STATE_DEAD       = 5   ; Derrotado e fora de combate
+
+BOSS_DYING_DURATION   = 72  ; Mesma duração da morte LEGO do MeleeCrab.s
+BOSS_HURT_DURATION    = 24  ; Invulnerabilidade + piscada após levar pedrada
 
 
 .global ChemicalBoss1
