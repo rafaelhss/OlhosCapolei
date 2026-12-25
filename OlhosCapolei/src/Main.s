@@ -38,7 +38,8 @@
 .INCLUDE "SpecialItems.inc"
 .INCLUDE "MiniCrabSwarm.inc"
 .include "MediumCrab.inc"
-.include "BossArena.inc"
+.INCLUDE "BossArena.inc"
+.include "ChemicalBoss.inc"
 
 
 .import UpdateAllEnemyBullets
@@ -158,7 +159,10 @@ _ResetAlign:
         jsr UpdateAllWeapons
         jsr UpdateAllBullets
         jsr UpdateAllEnemyBullets
-        jsr UpdateAllSpecialItems
+        JSR UpdateAllSpecialItems
+        
+        JSR UpdateChemicalBosses
+        
         jsr UpdateAllCollisions
         jsr UpdateMiniCrabSwarm
         jsr UpdateAllMediumCrabs        
@@ -173,7 +177,9 @@ _ResetAlign:
         jsr DrawAllSpecialItems
         jsr DrawAllGroundWeapons
         jsr DrawHUDPortraits
-        jsr DrawHUDCollectibles
+        JSR DrawHUDCollectibles
+        jsr DrawChemicalBosses
+
         jsr HideUnusedOAMSlots
         jmp GameLoop
 

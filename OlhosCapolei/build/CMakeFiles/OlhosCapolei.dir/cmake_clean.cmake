@@ -5,6 +5,7 @@ file(REMOVE_RECURSE
   "CMakeFiles/OlhosCapolei.dir/src/Game/BigHero.s.o"
   "CMakeFiles/OlhosCapolei.dir/src/Game/BossArena.s.o"
   "CMakeFiles/OlhosCapolei.dir/src/Game/Bullet.s.o"
+  "CMakeFiles/OlhosCapolei.dir/src/Game/ChemicalBoss.s.o"
   "CMakeFiles/OlhosCapolei.dir/src/Game/Collision.s.o"
   "CMakeFiles/OlhosCapolei.dir/src/Game/CrateEnemy.s.o"
   "CMakeFiles/OlhosCapolei.dir/src/Game/Effects.s.o"

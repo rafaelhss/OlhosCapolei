@@ -10,7 +10,10 @@
 .include "Assets.inc"
 .include "BigHero.inc"
 .include "BossArena.inc"
+.include "ChemicalBoss.inc"
 
+
+.import RobotsData
 .import Game_State
 .import Camera_X
 .import Camera_Lock_X
@@ -246,7 +249,24 @@ Club_Sky_HDMA_Table:
         sta VMDATAH
         inx
         cpx #8192
-        bcc @LoadBoateTiles
+        BCC @LoadBoateTiles
+        
+
+
+                ; 3B. Envia RobotsData (8192 bytes = 256 tiles) para VRAM $1000 (Página 1 de Sprites OBJ)
+        ldx #$1000
+        stx VMADDL
+        ldx #0
+@LoadRobotsTiles:
+        lda f:RobotsData, x
+        sta VMDATAL
+        inx
+        lda f:RobotsData, x
+        sta VMDATAH
+        inx
+        cpx #8192
+        bcc @LoadRobotsTiles
+
 
         ; 4. Limpa BG1 ($4000) e BG2 ($4800) com Tile $FF (Transparente)
         ldx #$4000
@@ -397,7 +417,9 @@ Club_Sky_HDMA_Table:
         sta BG2VOFS
 
         ; Ativa o degradê HDMA (Preto embaixo -> Cinza escuro no teto)
-        jsr SetupClubSkyHDMA
+        JSR SetupClubSkyHDMA
+        
+        jsr InitChemicalBosses
 
         plp
         rts

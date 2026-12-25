@@ -23,4 +23,5 @@ target_sources( ${PROJECT_NAME}
     PRIVATE MiniCrabSwarm.s
     PRIVATE MediumCrab.s
     PRIVATE CrateEnemy.s
-    PRIVATE BossArena.s)
+    PRIVATE BossArena.s
+    PRIVATE ChemicalBoss.s)

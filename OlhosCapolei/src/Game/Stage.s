@@ -31,8 +31,6 @@ STAGE_ENEMY_POOL_COUNT = 4
 
 Stage1_Boss_Script:
     ; Placeholder de teste na arena (depois trocaremos pelos 2 Robôs Chemical Brothers):
-    .word 0, 170
-    .byte 145, (ENEMY_TYPE_CRATE | ENEMY_DROP_POWERUP), $00, 0
 
     .word $FFFF
 
