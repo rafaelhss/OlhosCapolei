@@ -1,18 +1,20 @@
 ; -----------------------------------------------------------------------------
-;   File: ChemicalBoss.s (Etapa 1: Spawn nas laterais + Caminhada 100% 16x16)
+;   File: ChemicalBoss.s (Etapa 2: Entrada + Perseguição alternada por metade)
 ; -----------------------------------------------------------------------------
 
 .include "GameConstants.inc"
 .include "MemoryMapWRAM.inc"
 .include "Registers.inc"
 .include "PPU.inc"
+.include "BigHero.inc"
 .include "BossArena.inc"
-.include "ChemicalBoss.inc"
+.INCLUDE "ChemicalBoss.inc"
 
+
+.import BigHero
 .import Boss_Arena_Active
 
 .segment "RODATA"
-; Tabelas O(1) para calcular byte e bit-shift da tabela alta da OAM ($0200..$021F)
 Boss_OAM_Hi_Byte:
         .repeat 32, I
             .byte I, I, I, I
@@ -23,18 +25,16 @@ Boss_OAM_Hi_Shift:
             .byte 0, 2, 4, 6
         .endrep
 
-; Máscara AND para limpar os 2 bits antigos do slot antes de gravar
 Boss_OAM_Hi_Clear:
         .repeat 32
             .byte %11111100, %11110011, %11001111, %00111111
         .endrep
 
-; Valores pré-shiftados para [Size=0, X9=0] e [Size=0, X9=1]
 Boss_OAM_Hi_Lut:
-        .byte $00, $01, $00, $00        ; Shift 0
-        .byte $00, $04, $00, $00        ; Shift 2
-        .byte $00, $10, $00, $00        ; Shift 4
-        .byte $00, $40, $00, $00        ; Shift 6
+        .byte $00, $01, $00, $00
+        .byte $00, $04, $00, $00
+        .byte $00, $10, $00, $00
+        .byte $00, $40, $00, $00
 
 .segment "BSS"
 ChemicalBoss1:    .tag ChemicalBossStruct
@@ -50,9 +50,6 @@ Boss_High_Bits:   .res 1
 
 .segment "CODE"
 
-; -----------------------------------------------------------------------------
-;   InitChemicalBosses: Spawna os 2 robôs fora das bordas da tela
-; -----------------------------------------------------------------------------
 .proc InitChemicalBosses
         php
         sep #$20
@@ -65,7 +62,13 @@ Boss_High_Bits:   .res 1
         stz ChemicalBoss1, x
         inx
         cpx #64
-        bcc @ClearLoop
+        BCC @ClearLoop
+        
+
+        LDA #BOSS_DEFAULT_SPEED_SKIP
+        sta ChemicalBoss1 + ChemicalBossStruct::Speed_Skip
+        sta ChemicalBoss2 + ChemicalBossStruct::Speed_Skip
+
 
         ; Robô 1 (Esquerdo: -64 -> 0)
         lda #BOSS_STATE_ENTERING
@@ -104,10 +107,6 @@ Boss_High_Bits:   .res 1
         plp
         rts
 .endproc
-
-; -----------------------------------------------------------------------------
-;   UpdateChemicalBosses
-; -----------------------------------------------------------------------------
 .proc UpdateChemicalBosses
         php
         sep #$20
@@ -133,30 +132,70 @@ Boss_High_Bits:   .res 1
         .a8
         .i16
         lda a:ChemicalBossStruct::State, x
+        bne @CheckSpeedGate
+        rts
+
+@CheckSpeedGate:
+        ; Checa cadência de movimento individual do robô (Speed_Skip == 0 -> nunca pula)
+        lda a:ChemicalBossStruct::Speed_Skip, x
+        beq @ActiveState
+        inc a:ChemicalBossStruct::Speed_Timer, x
+        cmp a:ChemicalBossStruct::Speed_Timer, x
+        beq @ResetSpeedAndSkip
+        bcs @ActiveState
+
+@ResetSpeedAndSkip:
+        stz a:ChemicalBossStruct::Speed_Timer, x
+        rts
+
+@ActiveState:
+        lda a:ChemicalBossStruct::State, x
         cmp #BOSS_STATE_ENTERING
-        bne @Done
+        beq @DoEntering
 
-        ; Alterna perna a cada 10 frames durante a caminhada
-        inc a:ChemicalBossStruct::Anim_Timer, x
-        lda a:ChemicalBossStruct::Anim_Timer, x
-        cmp #10
-        bcc @MoveBoss
-        stz a:ChemicalBossStruct::Anim_Timer, x
-        lda a:ChemicalBossStruct::Anim_Frame, x
-        eor #$01
-        sta a:ChemicalBossStruct::Anim_Frame, x
 
-@MoveBoss:
+        ; Verifica em qual metade da tela está o centro do BigHero (X + 16)
+        rep #$20
+        .a16
+        lda BigHero + BigHeroStruct::X_Pos
+        clc
+        adc #16
+        cmp #BOSS_HALF_SPLIT_X
+        sep #$20
+        .a8
+        bcs @HeroIsOnRight
+
+        ; Herói na ESQUERDA (< 128)
         lda a:ChemicalBossStruct::Side, x
-        bne @MoveRightBoss
+        beq @SetChasingState
+        bra @SetIdleCornerState
 
-        ; Robô Esquerdo: caminha +1px/frame de -64 até 0
+@HeroIsOnRight:
+        ; Herói na DIREITA (>= 128)
+        lda a:ChemicalBossStruct::Side, x
+        bne @SetChasingState
+
+@SetIdleCornerState:
+        lda #BOSS_STATE_IDLE_CORNER
+        sta a:ChemicalBossStruct::State, x
+        jmp @DoIdleCorner
+
+@SetChasingState:
+        lda #BOSS_STATE_CHASING
+        sta a:ChemicalBossStruct::State, x
+        jmp @DoChasing
+
+@DoEntering:
+        jsr StepBossLegAnim
+        lda a:ChemicalBossStruct::Side, x
+        bne @EnterRight
+
         rep #$20
         .a16
         lda a:ChemicalBossStruct::X_Pos, x
         inc a
         sta a:ChemicalBossStruct::X_Pos, x
-        bmi @StillMoving
+        bmi @EnteringDone
         lda #BOSS_LEFT_POST_X
         sta a:ChemicalBossStruct::X_Pos, x
         sep #$20
@@ -164,20 +203,19 @@ Boss_High_Bits:   .res 1
         lda #BOSS_STATE_IDLE_CORNER
         sta a:ChemicalBossStruct::State, x
         stz a:ChemicalBossStruct::Anim_Frame, x
+        stz a:ChemicalBossStruct::Anim_Timer, x
         rts
 
-@MoveRightBoss:
-        ; Robô Direito: caminha -1px/frame de 256 até 192
+@EnterRight:
         rep #$20
         .a16
         lda a:ChemicalBossStruct::X_Pos, x
         dec a
         sta a:ChemicalBossStruct::X_Pos, x
         cmp #BOSS_RIGHT_POST_X
-        beq @ReachedRightPost
-        bcs @StillMoving
-
-@ReachedRightPost:
+        beq @EnterRightArrived
+        bcs @EnteringDone
+@EnterRightArrived:
         lda #BOSS_RIGHT_POST_X
         sta a:ChemicalBossStruct::X_Pos, x
         sep #$20
@@ -185,16 +223,181 @@ Boss_High_Bits:   .res 1
         lda #BOSS_STATE_IDLE_CORNER
         sta a:ChemicalBossStruct::State, x
         stz a:ChemicalBossStruct::Anim_Frame, x
+        stz a:ChemicalBossStruct::Anim_Timer, x
         rts
 
-@StillMoving:
+@EnteringDone:
         sep #$20
         .a8
+        rts
+@DoIdleCorner:
+        stz z:DP_TEMP_00                ; 0 = já está parado no posto, 1 = ainda andando
+
+        lda a:ChemicalBossStruct::Side, x
+        bne @RetreatXRight
+
+        rep #$20
+        .a16
+        lda a:ChemicalBossStruct::X_Pos, x
+        cmp #BOSS_LEFT_POST_X
+        beq @RetreatY
+        inc z:DP_TEMP_00
+        bcc @RetreatXLeftInc
+        dec a
+        bra @StoreRetreatX
+@RetreatXLeftInc:
+        inc a
+        bra @StoreRetreatX
+
+@RetreatXRight:
+        rep #$20
+        .a16
+        lda a:ChemicalBossStruct::X_Pos, x
+        cmp #BOSS_RIGHT_POST_X
+        beq @RetreatY
+        inc z:DP_TEMP_00
+        bcs @RetreatXRightDec
+        inc a
+        bra @StoreRetreatX
+@RetreatXRightDec:
+        dec a
+
+@StoreRetreatX:
+        sta a:ChemicalBossStruct::X_Pos, x
+
+@RetreatY:
+        .a16
+        lda a:ChemicalBossStruct::Y_Pos, x
+        cmp #BOSS_POST_Y
+        beq @CheckIfArrivedPost
+        inc z:DP_TEMP_00
+        bcs @RetreatYUp
+        inc a
+        bra @StoreRetreatY
+@RetreatYUp:
+        dec a
+@StoreRetreatY:
+        sta a:ChemicalBossStruct::Y_Pos, x
+
+@CheckIfArrivedPost:
+        sep #$20
+        .a8
+        lda z:DP_TEMP_00
+        beq @StopLegsAtPost
+        jsr StepBossLegAnim
+        rts
+
+@StopLegsAtPost:
+        stz a:ChemicalBossStruct::Anim_Frame, x
+        stz a:ChemicalBossStruct::Anim_Timer, x
+        rts
+
+@DoChasing:
+        jsr StepBossLegAnim
+
+        rep #$20
+        .a16
+        lda BigHero + BigHeroStruct::X_Pos
+        sec
+        sbc #16
+        bpl @ClampMinX
+        lda #0
+@ClampMinX:
+        sta z:DP_TEMP_06_WORD
+
+        sep #$20
+        .a8
+        lda a:ChemicalBossStruct::Side, x
+        bne @ClampRightTerritory
+
+        ; Robô Esquerdo: máximo X = 64 (64 + 64 = 128)
+        rep #$20
+        .a16
+        lda z:DP_TEMP_06_WORD
+        cmp #64
+        bcc @MoveTowardTargetX
+        lda #64
+        sta z:DP_TEMP_06_WORD
+        bra @MoveTowardTargetX
+
+@ClampRightTerritory:
+        ; Robô Direito: entre X = 128 e X = 192
+        rep #$20
+        .a16
+        lda z:DP_TEMP_06_WORD
+        cmp #128
+        bcs @CheckMaxRightX
+        lda #128
+        sta z:DP_TEMP_06_WORD
+@CheckMaxRightX:
+        cmp #192
+        bcc @MoveTowardTargetX
+        lda #192
+        sta z:DP_TEMP_06_WORD
+
+@MoveTowardTargetX:
+        .a16
+        lda a:ChemicalBossStruct::X_Pos, x
+        cmp z:DP_TEMP_06_WORD
+        beq @MoveTowardTargetY
+        bcc @StepRightX
+        dec a
+        sta a:ChemicalBossStruct::X_Pos, x
+        bra @MoveTowardTargetY
+@StepRightX:
+        inc a
+        sta a:ChemicalBossStruct::X_Pos, x
+
+@MoveTowardTargetY:
+        .a16
+        lda BigHero + BigHeroStruct::Y_Pos
+        and #$00FF
+        sec
+        sbc #64
+        cmp #BOSS_MIN_Y
+        bcs @CheckMaxY
+        lda #BOSS_MIN_Y
+@CheckMaxY:
+        cmp #BOSS_MAX_Y
+        bcc @ApplyChaseY
+        lda #BOSS_MAX_Y
+@ApplyChaseY:
+        sta z:DP_TEMP_06_WORD
+
+        lda a:ChemicalBossStruct::Y_Pos, x
+        cmp z:DP_TEMP_06_WORD
+        beq @DoneChasing
+        bcc @StepDownY
+        dec a
+        sta a:ChemicalBossStruct::Y_Pos, x
+        bra @DoneChasing
+@StepDownY:
+        inc a
+        sta a:ChemicalBossStruct::Y_Pos, x
+
+@DoneChasing:
+        sep #$20
+        .a8
+        rts
+.endproc
+
+.proc StepBossLegAnim
+        .a8
+        .i16
+        inc a:ChemicalBossStruct::Anim_Timer, x
+        lda a:ChemicalBossStruct::Anim_Timer, x
+        cmp #10
+        bcc @Done
+        stz a:ChemicalBossStruct::Anim_Timer, x
+        lda a:ChemicalBossStruct::Anim_Frame, x
+        eor #$01
+        sta a:ChemicalBossStruct::Anim_Frame, x
 @Done:
         rts
 .endproc
+
 ; =============================================================================
-;   DrawChemicalBosses (100% sprites 16x16 + LUT O(1) — zero risco na OAM)
+;   DrawChemicalBosses (100% sprites 16x16 + LUT O(1))
 ; =============================================================================
 .proc DrawChemicalBosses
         .a8
@@ -213,7 +416,6 @@ Boss_High_Bits:   .res 1
 @Exit:
         rts
 .endproc
-
 .proc DrawSingleChemicalBoss
         .a8
         .i16
@@ -224,7 +426,7 @@ Boss_High_Bits:   .res 1
         rts
 
 @IsVisible:
-        lda #$21                        ; Prioridade 2 ($20) + Página 1 VRAM $1000 ($01)
+        lda #$31 ; atributos
         sta Boss_Draw_Attr
 
         rep #$20
@@ -344,13 +546,16 @@ Boss_High_Bits:   .res 1
 
         ; --- PERNAS (16x16) ---
         ldx Boss_Curr_Ptr
-        lda a:ChemicalBossStruct::State, x
-        cmp #BOSS_STATE_IDLE_CORNER
-        beq @BothLegsGrounded
-
         lda a:ChemicalBossStruct::Anim_Frame, x
         bne @LeftRaised
 
+        lda a:ChemicalBossStruct::State, x
+        cmp #BOSS_STATE_IDLE_CORNER
+        bne @WalkFrame0
+        lda a:ChemicalBossStruct::Anim_Timer, x
+        beq @BothLegsGrounded
+
+@WalkFrame0:
         jsr DrawLeftLegGrounded
         jsr DrawRightLegRaised
         rts
@@ -365,10 +570,6 @@ Boss_High_Bits:   .res 1
         jsr DrawRightLegGrounded
         rts
 .endproc
-
-; -----------------------------------------------------------------------------
-;   Helper: EmitBossPart16x16 (A = Tile, X = Offset X, Y = Offset Y)
-; -----------------------------------------------------------------------------
 .proc EmitBossPart16x16
         .a8
         .i16
@@ -390,9 +591,6 @@ Boss_High_Bits:   .res 1
         rts
 .endproc
 
-; -----------------------------------------------------------------------------
-;   Sub-rotinas de Pernas (16x16)
-; -----------------------------------------------------------------------------
 .proc DrawLeftLegGrounded
         .a8
         .i16
@@ -418,20 +616,21 @@ Boss_High_Bits:   .res 1
         .i16
         lda #$88
         ldx #16
-        ldy #72
+        ldy #80
         jsr EmitBossPart16x16
 
         lda #$A8
         ldx #16
-        ldy #88
+        ldy #96
         jsr EmitBossPart16x16
 
         lda #$C8
         ldx #16
-        ldy #104
+        ldy #112
         jsr EmitBossPart16x16
         rts
 .endproc
+
 
 .proc DrawRightLegGrounded
         .a8
@@ -458,22 +657,22 @@ Boss_High_Bits:   .res 1
         .i16
         lda Boss_Draw_Attr
         pha
-        ora #$40
+        eor #$40
         sta Boss_Draw_Attr
 
         lda #$88
         ldx #32
-        ldy #72
+        ldy #80
         jsr EmitBossPart16x16
 
         lda #$A8
         ldx #32
-        ldy #88
+        ldy #96
         jsr EmitBossPart16x16
 
         lda #$C8
         ldx #32
-        ldy #104
+        ldy #112
         jsr EmitBossPart16x16
 
         pla
@@ -481,9 +680,6 @@ Boss_High_Bits:   .res 1
         rts
 .endproc
 
-; -----------------------------------------------------------------------------
-;   EmitBossOAMSprite16: Sempre 16x16 (Size = 0) com LUT em O(1)
-; -----------------------------------------------------------------------------
 .proc EmitBossOAMSprite16
         .a8
         .i16
@@ -525,7 +721,6 @@ Boss_High_Bits:   .res 1
         lda Boss_Draw_Attr
         sta OAMMIRROR + 3, x
 
-        ; Size é sempre 0 (16x16); checa apenas bit 9 do X negativo
         lda #0
         ldy z:DP_TEMP_00
         bpl @NoXSign
@@ -573,3 +768,4 @@ Boss_High_Bits:   .res 1
         .a8
         rts
 .endproc
+

@@ -45,7 +45,10 @@
 .include    "MemoryMapWRAM.inc"
 .INCLUDE "Audio.inc"
 .INCLUDE "SpecialItems.inc"
-.include "MediumCrab.inc"
+.INCLUDE "MediumCrab.inc"
+.INCLUDE "ChemicalBoss.inc"
+.INCLUDE "BossArena.inc"
+
 ;----- Constants ---------------------------------------------------------------
 VADER_KNOCKBACK = 12
 
@@ -80,7 +83,9 @@ Collectible_Bit_Table:
         
         JSR CheckMiniCrabSwarmVsHero
         
-        jsr CheckMediumCrabsCollisions
+        JSR CheckMediumCrabsCollisions
+        
+        jsr CheckChemicalBossCollisions
 
         ; 2. Loop sobre todos os inimigos ativos
         ldx #0
@@ -1337,8 +1342,8 @@ Collectible_Bit_Table:
 ;   Entrada: A = Direção do empurrão (0 = Direita, 1 = Esquerda) | .a8
 ; =============================================================================
 .proc ApplyGenericHeroHit
-        sta z:DP_TEMP_02                ; Salva direção do empurrão (0 = Dir, 1 = Esq)
-
+        STA z:DP_TEMP_02                ; Salva direção do empurrão (0 = Dir, 1 = Esq)
+        
         ; --- DEFESA ATIVA (BOTÃO L): Sem dano, sem hitstun e sem Super Knockback ---
         lda BigHero + BigHeroStruct::State
         cmp #STATE_DEFENDING
@@ -1713,5 +1718,109 @@ Collectible_Bit_Table:
         sep #$20
         .a8
 @HeroSafe:
+        rts
+.endproc
+
+
+; =============================================================================
+;   CheckChemicalBossCollisions: Pés do robô ($E2/$E4) atropelam o BigHero
+; =============================================================================
+.proc CheckChemicalBossCollisions
+        php
+        sep #$20
+        rep #$10
+        .a8
+        .i16
+
+        lda Boss_Arena_Active
+        beq @Exit
+
+        ldx #.loword(ChemicalBoss1)
+        jsr CheckSingleBossFootCollision
+
+        ldx #.loword(ChemicalBoss2)
+        jsr CheckSingleBossFootCollision
+
+@Exit:
+        plp
+        rts
+.endproc
+
+.proc CheckSingleBossFootCollision
+        .a8
+        .i16
+        lda BigHero + BigHeroStruct::HurtTimer
+        bne @NoHit
+        lda BigHero + BigHeroStruct::State
+        cmp #STATE_DODGING
+        beq @NoHit
+        CMP #STATE_DEAD
+        BEQ @NoHit
+        CMP #STATE_DYING
+        beq @NoHit
+
+
+        ; Só atropela enquanto está perseguindo ativamente (BOSS_STATE_CHASING)
+        lda a:ChemicalBossStruct::State, x
+        cmp #BOSS_STATE_CHASING
+        bne @NoHit
+
+        ; 1. Checa profundidade Z (pés do BigHero em Y+60 vs pés do robô em Y+122)
+        rep #$20
+        .a16
+        lda BigHero + BigHeroStruct::Y_Pos
+        and #$00FF
+        clc
+        adc #60
+        sta z:DP_TEMP_06_WORD
+
+        lda a:ChemicalBossStruct::Y_Pos, x
+        clc
+        adc #122
+        sec
+        sbc z:DP_TEMP_06_WORD
+        bpl @AbsFootZ
+        eor #$FFFF
+        inc a
+@AbsFootZ:
+        cmp #10
+        bcs @NoHit16
+
+        ; 2. Checa sobreposição horizontal X apenas na largura dos pés (X+18 .. X+46)
+        lda a:ChemicalBossStruct::X_Pos, x
+        clc
+        adc #46
+        sta z:DP_TEMP_06_WORD
+        lda BigHero + BigHeroStruct::X_Pos
+        clc
+        adc #8
+        cmp z:DP_TEMP_06_WORD
+        bcs @NoHit16
+
+        lda BigHero + BigHeroStruct::X_Pos
+        clc
+        adc #24
+        sta z:DP_TEMP_06_WORD
+        lda a:ChemicalBossStruct::X_Pos, x
+        clc
+        adc #18
+        cmp z:DP_TEMP_06_WORD
+        bcs @NoHit16
+
+        ; 3. Empurra o BigHero para trás em relação ao seu próprio Facing:
+        ;    Facing = 0 (Direita) -> EOR #$01 = 1 (Empurra para Esquerda)
+        ;    Facing = 1 (Esquerda) -> EOR #$01 = 0 (Empurra para Direita)
+        sep #$20
+        .a8
+        lda BigHero + BigHeroStruct::Facing
+        eor #$01
+        jsr ApplyGenericHeroHit
+        rts
+
+
+@NoHit16:
+        sep #$20
+        .a8
+@NoHit:
         rts
 .endproc

@@ -324,17 +324,21 @@ QUOTE_TUT_SUPER      = 6
 .endstruct
 
 .struct ChemicalBossStruct
-    State           .byte   ; +0: BOSS_STATE_*
-    Side            .byte   ; +1: 0 = Esquerdo, 1 = Direito
-    HP              .byte   ; +2: Vida atual (20..0)
-    Hurt_Timer      .byte   ; +3: Timer de piscada
-    X_Pos           .word   ; +4: Posição X (canto sup-esq do robô 64x128)
-    Y_Pos           .word   ; +6: Posição Y (canto sup-esq do robô 64x128)
-    State_Timer     .word   ; +8: Contador de frames
-    Anim_Timer      .byte   ; +10: Timer da troca de pernas
-    Anim_Frame      .byte   ; +11: 0 = Perna Dir levantada, 1 = Perna Esq levantada
-    Reserved        .res 20 ; +12..31: Padding para 32 bytes
+    State           .byte   ; +0
+    Side            .byte   ; +1
+    HP              .byte   ; +2
+    Hurt_Timer      .byte   ; +3
+    X_Pos           .word   ; +4
+    Y_Pos           .word   ; +6
+    State_Timer     .word   ; +8
+    Anim_Timer      .byte   ; +10
+    Anim_Frame      .byte   ; +11
+    Speed_Timer     .byte   ; +12
+    Speed_Skip      .byte   ; +13
+    Reserved        .res 18 ; +14..31 -> Total = 32 bytes exatos!
 .endstruct
+
+
 
 
 .endif

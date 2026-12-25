@@ -176,10 +176,10 @@ _ResetAlign:
         jsr DrawMiniCrabSwarm
         jsr DrawAllSpecialItems
         jsr DrawAllGroundWeapons
+        JSR DrawChemicalBosses
         jsr DrawHUDPortraits
         JSR DrawHUDCollectibles
-        jsr DrawChemicalBosses
-
+        
         jsr HideUnusedOAMSlots
         jmp GameLoop
 
