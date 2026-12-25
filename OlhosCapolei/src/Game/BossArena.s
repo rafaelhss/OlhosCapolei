@@ -1,8 +1,3 @@
-.p816
-.smart
-.a8
-.i16
-
 ; -----------------------------------------------------------------------------
 ;   File: BossArena.s
 ;   Description: Transição, carga e animação das arenas de chefe
@@ -44,8 +39,50 @@
 CLUB_EMPTY_TILE = $FF
 CLUB_PAL_NORM   = $10                   ; Paleta BG 4 (CGRAM $40), Prioridade 0, Normal
 CLUB_PAL_HFLIP  = $50                   ; Paleta BG 4 (CGRAM $40), Prioridade 0, H-Flip
+CLUB_PAL_PRIO   = $30                   ; Paleta BG 4 (CGRAM $40), Prioridade 1, Normal
+CLUB_PAL_PRIO_H = $70                   ; Paleta BG 4 (CGRAM $40), Prioridade 1, H-Flip
+
+; Tabela HDMA (Canal 6, Modo $00 -> COLDATA $2132)
+; Usa COLDATA ($2132) somado APENAS ao Backdrop (CGADSUB = $20):
+; Nunca toca na CGRAM, preservando 100% das paletas do Hero, HUD, Crabs e Caixas!
+Club_Sky_HDMA_Table:
+        .byte 16, $E9   ; Linhas   0.. 15: COLDATA Cinza R=G=B=9
+        .byte 16, $E8   ; Linhas  16.. 31: COLDATA Cinza R=G=B=8
+        .byte 16, $E7   ; Linhas  32.. 47: COLDATA Cinza R=G=B=7
+        .byte 16, $E6   ; Linhas  48.. 63: COLDATA Cinza R=G=B=6
+        .byte 16, $E5   ; Linhas  64.. 79: COLDATA Cinza R=G=B=5
+        .byte 16, $E4   ; Linhas  80.. 95: COLDATA Cinza R=G=B=4
+        .byte 16, $E3   ; Linhas  96..111: COLDATA Cinza R=G=B=3
+        .byte 16, $E2   ; Linhas 112..127: COLDATA Cinza R=G=B=2
+        .byte 16, $E1   ; Linhas 128..143: COLDATA Cinza R=G=B=1
+        .byte 16, $E0   ; Linhas 144..159: COLDATA Cinza R=G=B=0
+        .byte 64, $E0   ; Linhas 160..223: COLDATA Preto puro (R=G=B=0)
+        .byte $00       ; Fim da tabela HDMA
 
 .segment "CODE"
+
+; -----------------------------------------------------------------------------
+;   SetupClubSkyHDMA: Configura Canal 6 de HDMA em COLDATA ($2132)
+; -----------------------------------------------------------------------------
+.proc SetupClubSkyHDMA
+        .a8
+        .i16
+        stz CGSWSEL                      ; Direct color off, sub-screen fixed color
+        lda #$20                        ; Bit 5 = Backdrop enable; Bits 0..4 = 0 (não afeta BG/OBJ!)
+        sta CGADSUB
+
+        lda #$00                        ; Transfer Mode 0: 1 byte -> $2132
+        sta DMAP6
+        lda #$32                        ; PPU Register $2132 (COLDATA)
+        sta BBAD6
+        ldx #.loword(Club_Sky_HDMA_Table)
+        stx A1T6L
+        lda #^Club_Sky_HDMA_Table
+        sta A1T6B                       ; Registrador definido em Registers.inc ($4364)
+        lda #$40                        ; Ativa Canal 6 de HDMA
+        sta HDMAEN
+        rts
+.endproc
 
 ; -----------------------------------------------------------------------------
 ;   StartBossArenaTransition
@@ -133,7 +170,7 @@ CLUB_PAL_HFLIP  = $50                   ; Paleta BG 4 (CGRAM $40), Prioridade 0,
         lda #STATE_WALKING
         sta BigHero + BigHeroStruct::State
 
-        ; Carrega cenário da Boate (Céu Rosa + Pista Quadriculada)
+        ; Carrega cenário da Boate (Fundo Preto + Degradê COLDATA + Pista Quadriculada)
         jsr LoadBoss1ClubArena
 
         ; Esconde sprites antigos da OAMMIRROR
@@ -178,12 +215,11 @@ CLUB_PAL_HFLIP  = $50                   ; Paleta BG 4 (CGRAM $40), Prioridade 0,
         .a8
         .i16
 
-        ; 1. Pinta Cor $00 (Céu) com o Rosa da Boate ($651F)
+        ; 1. Pinta Cor $00 (Backdrop) com Preto Puro ($0000)
+        ;    O degradê cinza escuro do teto é somado por cima via COLDATA ($2132)!
         stz CGADD
-        lda #$1F
-        sta CGDATA
-        lda #$65
-        sta CGDATA
+        stz CGDATA
+        stz CGDATA
 
         ; 2. Carrega a Paleta da Boate (32 bytes = 16 cores) na Paleta BG 4 (índice $40)
         lda #$40
@@ -238,17 +274,19 @@ CLUB_PAL_HFLIP  = $50                   ; Paleta BG 4 (CGRAM $40), Prioridade 0,
         bcc @ClearBG2Club
 
         ; =====================================================================
-        ;   5. MONTA CENÁRIO ESTÁTICO NO BG2 (VRAM $4800)
+        ;   5. MONTA CENÁRIO NO BG2 (VRAM $4800 - CAMADA DE TRÁS, PRIO 0)
+        ;      BG2VOFS = 4px de scroll fino para baixo:
+        ;      - Crabs Inner (Row 8..15 + 4px = Y 68..131) -> afastados 16px p/ bordas e +4px abaixo
+        ;      - Crabs Outer (Row 9..16 + 4px = Y 76..139) -> mesmo X e +12px (~10px) abaixo
         ; =====================================================================
 
-        ; --- A. Pista Quadriculada (Rows 20..27, blocos 16x16 com tiles $04 e $24) ---
+        ; --- A. Pista Quadriculada (Rows 20..28 para cobrir os 4px de BG2VOFS) ---
         ldx #($4800 + (20 * 32))
         stx VMADDL
-        ldy #0                          ; Y = linha relativa (0..7)
+        ldy #0                          ; Y = linha relativa (0..8)
 @FloorRow:
         ldx #0                          ; X = coluna (0..31)
 @FloorCol:
-        ; Base do bloco 16x16: ((X >> 1) ^ (Y >> 1)) & 1 -> $04 (Preto) ou $24 (Branco)
         txa
         lsr
         sta z:DP_TEMP_00
@@ -263,7 +301,6 @@ CLUB_PAL_HFLIP  = $50                   ; Paleta BG 4 (CGRAM $40), Prioridade 0,
         lda #$04                        ; Preto
 @AddSubTileOffset:
         sta z:DP_TEMP_01
-        ; Soma +1 se coluna ímpar (X & 1) e +$10 se linha ímpar (Y & 1)
         txa
         and #$01
         clc
@@ -286,63 +323,328 @@ CLUB_PAL_HFLIP  = $50                   ; Paleta BG 4 (CGRAM $40), Prioridade 0,
         cpx #32
         bcc @FloorCol
         iny
-        cpy #8
+        cpy #9
         bcc @FloorRow
 
-        ; --- B. Corpos e Cabeças dos 2 DJs (32x32 = 4x4 tiles no BG2) ---
-        lda #CLUB_PAL_NORM
+        ; --- B. Corpos dos 4 Crabs da Fila de Trás no BG2 ($4800, Prio 0) ---
+        ; 1) Outer (mesmo X: Col 0 e Col 24; descem +1 row = Row 13..16, +4px VOFS = +12px)
+        ldx #($4800 + (13 * 32) + 0)
+        jsr DrawClubVaderBody
+        ldx #($4800 + (13 * 32) + 24)
+        jsr DrawClubVaderBody
+
+        ; 2) Inner (afastados 16px = 2 cols p/ bordas: Col 6 e Col 18; Row 12..15, +4px VOFS = +4px)
+        ldx #($4800 + (12 * 32) + 6)
+        jsr DrawClubVaderBody
+        ldx #($4800 + (12 * 32) + 18)
+        jsr DrawClubVaderBody
+
+        ; =====================================================================
+        ;   6. MONTA CENÁRIO NO BG1 (VRAM $4000)
+        ;      - 4 Crabs da Fila de Baixo (2 Inner + 2 Outer nas bordas) com PRIO 0
+        ;      - 2 DJs + Mesa de DJ (descida 16px -> Row 14..21) com PRIO 1 ($30)
+        ; =====================================================================
+
+        ; --- A. Corpos dos 2 Crabs Inner da Fila de Baixo no BG1 ($4000, Prio 0) ---
+        ldx #($4000 + (16 * 32) + 4)    ; Esq-Frente-Inner (Col 4..11, Row 16..19)
+        jsr DrawClubVaderBody
+        ldx #($4000 + (16 * 32) + 20)   ; Dir-Frente-Inner (Col 20..27, Row 16..19)
+        jsr DrawClubVaderBody
+
+        ; --- B. Corpos dos 2 Crabs Outer da Fila de Baixo (1 tile fora da tela) ---
+        jsr DrawClubVaderBodyLeftEdge   ; Esq-Frente-Outer (Col 0..6, Row 16..19)
+        jsr DrawClubVaderBodyRightEdge  ; Dir-Frente-Outer (Col 25..31, Row 16..19)
+
+        ; --- C. Corpos e Cabeças dos 2 DJs no BG1 com PRIORIDADE 1 ($30) ---
+        lda #CLUB_PAL_PRIO
         sta z:DP_TEMP_04
 
-        ; DJ 1 (Esquerda): Cabeça $80 em (Col 11, Row 4), Corpo $C0 em (Col 11, Row 8)
         lda #$80
-        ldx #($4800 + (4 * 32) + 11)
+        ldx #($4000 + (7 * 32) + 11)
         jsr DrawBG32x32Block
 
         lda #$C0
-        ldx #($4800 + (8 * 32) + 11)
+        ldx #($4000 + (11 * 32) + 11)
         jsr DrawBG32x32Block
 
-        ; DJ 2 (Direita): Cabeça $84 em (Col 17, Row 4), Corpo $C4 em (Col 17, Row 8)
         lda #$84
-        ldx #($4800 + (4 * 32) + 17)
+        ldx #($4000 + (7 * 32) + 17)
         jsr DrawBG32x32Block
 
         lda #$C4
-        ldx #($4800 + (8 * 32) + 17)
+        ldx #($4000 + (11 * 32) + 17)
         jsr DrawBG32x32Block
 
-        ; --- C. Mesa de DJ (64x64 = 8x8 tiles a partir do $06, espelhada no meio) ---
+        ; --- D. Mesa de DJ no BG1 descida 16px (Row 14..21) com PRIORIDADE 1 ($30/$70) ---
         jsr DrawClubDJTable
 
-        ; --- D. Corpos dos VaderCrabs da Multidão (64x32 = 8x4 tiles, fundo antes da frente) ---
-        ldx #($4800 + (14 * 32) + 0)    ; Vader 1 Esq-Fundo  (Col 0..7,   Row 14..17)
-        jsr DrawClubVaderBody
-        ldx #($4800 + (14 * 32) + 24)   ; Vader 4 Dir-Fundo  (Col 24..31, Row 14..17)
-        jsr DrawClubVaderBody
-        ldx #($4800 + (16 * 32) + 2)    ; Vader 2 Esq-Frente (Col 2..9,   Row 16..19)
-        jsr DrawClubVaderBody
-        ldx #($4800 + (16 * 32) + 22)   ; Vader 3 Dir-Frente (Col 22..29, Row 16..19)
-        jsr DrawClubVaderBody
-
         ; =====================================================================
-        ;   6. DESENHA QUADRO INICIAL ANIMADO NO BG1 (VRAM $4000)
+        ;   7. DESENHA QUADRO INICIAL ANIMADO (Globo + 4 Cabeças BG2 + 4 Cabeças BG1)
         ; =====================================================================
         jsr DrawClubFrame0Elements
 
-        ; Zera scroll de BG1 e BG2 para tela fixa
+        ; Zera scroll horizontal; aplica +4px de scroll vertical fino no BG2
         stz BG1HOFS
         stz BG1HOFS
+        stz BG1VOFS
+        stz BG1VOFS
+
         stz BG2HOFS
         stz BG2HOFS
+        lda #$FC                        ; -4 em 10-bit signed ($03FC) = desloca BG2 4px para baixo
+        sta BG2VOFS
+        lda #$03
+        sta BG2VOFS
+
+        ; Ativa o degradê HDMA (Preto embaixo -> Cinza escuro no teto)
+        jsr SetupClubSkyHDMA
 
         plp
         rts
 .endproc
 
 ; -----------------------------------------------------------------------------
-;   DrawClubFrame0Elements: Desenha globo ($88) e cabeças dos VaderCrabs (Frame 0)
-;   Cabeças centralizadas com corpos de 64px (Col_Cabeca = Col_Corpo + 2)
-;   Preserva DP_TEMP_00..04 para segurança tanto no Load quanto no NMI
+;   RestoreVaderNeckRow: Restaura os 4 tiles centrais da linha de cima do
+;   corpo ($42, $43, $43+HFlip, $42+HFlip) quando a cabeça sobe
+;   Entrada: X (16-bit) = Endereço VRAM da linha (Row_Corpo, Col_Cabeca)
+; -----------------------------------------------------------------------------
+.proc RestoreVaderNeckRow
+        .a8
+        .i16
+        stx VMADDL
+        lda #$42
+        sta VMDATAL
+        lda #CLUB_PAL_NORM
+        sta VMDATAH
+
+        lda #$43
+        sta VMDATAL
+        lda #CLUB_PAL_NORM
+        sta VMDATAH
+
+        lda #$43
+        sta VMDATAL
+        lda #CLUB_PAL_HFLIP
+        sta VMDATAH
+
+        lda #$42
+        sta VMDATAL
+        lda #CLUB_PAL_HFLIP
+        sta VMDATAH
+        rts
+.endproc
+
+; -----------------------------------------------------------------------------
+;   RestoreFrontLeftVaderNeckRow / RestoreFrontRightVaderNeckRow:
+;   Restaura apenas os 2 tiles externos dos Crabs Inner da frente (Col 6..7 e
+;   Col 24..25) para não sobrescrever a Mesa de DJ (Col 8..23, Row 14..21)!
+; -----------------------------------------------------------------------------
+.proc RestoreFrontLeftVaderNeckRow
+        .a8
+        .i16
+        ldx #($4000 + (16 * 32) + 6)
+        stx VMADDL
+        lda #$42
+        sta VMDATAL
+        lda #CLUB_PAL_NORM
+        sta VMDATAH
+
+        lda #$43
+        sta VMDATAL
+        lda #CLUB_PAL_NORM
+        sta VMDATAH
+        rts
+.endproc
+
+.proc RestoreFrontRightVaderNeckRow
+        .a8
+        .i16
+        ldx #($4000 + (16 * 32) + 24)
+        stx VMADDL
+        lda #$43
+        sta VMDATAL
+        lda #CLUB_PAL_HFLIP
+        sta VMDATAH
+
+        lda #$42
+        sta VMDATAL
+        lda #CLUB_PAL_HFLIP
+        sta VMDATAH
+        rts
+.endproc
+
+; -----------------------------------------------------------------------------
+;   DrawFrontLeftHeadSafe: Desenha cabeça esquerda Inner do BG1 (Col 6..9)
+;   - Nas linhas acima da mesa (< Row 14, i.e., endereço < $41C0): desenha 4 colunas (Col 6..9)
+;   - Nas linhas da mesa (>= Row 14, i.e., endereço >= $41C0): desenha apenas Col 6..7
+;   Entrada: X = Endereço VRAM do canto sup-esq (Col 6, Row 12 ou 13)
+; -----------------------------------------------------------------------------
+.proc DrawFrontLeftHeadSafe
+        .a8
+        .i16
+        stz z:DP_TEMP_00                ; Tile base $00
+        stx z:DP_TEMP_02
+        ldy #4
+@RowLoop:
+        ldx z:DP_TEMP_02
+        stx VMADDL
+
+        ; Col 6 ($00) e Col 7 ($01) sempre desenham
+        lda z:DP_TEMP_00
+        sta VMDATAL
+        lda #CLUB_PAL_NORM
+        sta VMDATAH
+
+        lda z:DP_TEMP_00
+        inc a
+        sta VMDATAL
+        lda #CLUB_PAL_NORM
+        sta VMDATAH
+
+        ; Verifica se a linha atual está acima da mesa (< $4000 + 14*32 = $41C0)
+        rep #$20
+        .a16
+        lda z:DP_TEMP_02
+        cmp #($4000 + (14 * 32))
+        sep #$20
+        .a8
+        bcs @NextRow                    ; Se Row >= 14, não sobrescreve a mesa em Col 8..9!
+
+        ; Acima da mesa (Row 12 ou 13): desenha também Col 8 ($02) e Col 9 ($03)
+        lda z:DP_TEMP_00
+        clc
+        adc #$02
+        sta VMDATAL
+        lda #CLUB_PAL_NORM
+        sta VMDATAH
+
+        lda z:DP_TEMP_00
+        clc
+        adc #$03
+        sta VMDATAL
+        lda #CLUB_PAL_NORM
+        sta VMDATAH
+
+@NextRow:
+        lda z:DP_TEMP_00
+        clc
+        adc #$10
+        sta z:DP_TEMP_00
+
+        rep #$20
+        .a16
+        lda z:DP_TEMP_02
+        clc
+        adc #32
+        sta z:DP_TEMP_02
+        sep #$20
+        .a8
+
+        dey
+        bne @RowLoop
+        rts
+.endproc
+
+; -----------------------------------------------------------------------------
+;   DrawFrontRightHeadSafe: Desenha cabeça direita Inner do BG1 (Col 22..25)
+;   - Nas linhas acima da mesa (< Row 14): desenha 4 colunas (Col 22..25)
+;   - Nas linhas da mesa (>= Row 14): desenha apenas Col 24..25
+;   Entrada: X = Endereço VRAM do canto sup-esq (Col 22, Row 12 ou 13)
+; -----------------------------------------------------------------------------
+.proc DrawFrontRightHeadSafe
+        .a8
+        .i16
+        stz z:DP_TEMP_00                ; Tile base $00
+        stx z:DP_TEMP_02
+        ldy #4
+@RowLoop:
+        ; Verifica se a linha atual está acima da mesa (< $4000 + 14*32 = $41C0)
+        rep #$20
+        .a16
+        lda z:DP_TEMP_02
+        cmp #($4000 + (14 * 32))
+        sep #$20
+        .a8
+        bcs @OnlyOuterCols              ; Se Row >= 14, pula Col 22..23 (mesa)
+
+        ; Acima da mesa (Row 12 ou 13): desenha todas as 4 colunas (Col 22..25)
+        ldx z:DP_TEMP_02
+        stx VMADDL
+
+        lda z:DP_TEMP_00
+        sta VMDATAL
+        lda #CLUB_PAL_NORM
+        sta VMDATAH
+
+        lda z:DP_TEMP_00
+        inc a
+        sta VMDATAL
+        lda #CLUB_PAL_NORM
+        sta VMDATAH
+
+        lda z:DP_TEMP_00
+        clc
+        adc #$02
+        sta VMDATAL
+        lda #CLUB_PAL_NORM
+        sta VMDATAH
+
+        lda z:DP_TEMP_00
+        clc
+        adc #$03
+        sta VMDATAL
+        lda #CLUB_PAL_NORM
+        sta VMDATAH
+        bra @NextRow
+
+@OnlyOuterCols:
+        ; Na altura da mesa (Row >= 14): começa em Col 24 (z:DP_TEMP_02 + 2)
+        rep #$20
+        .a16
+        lda z:DP_TEMP_02
+        clc
+        adc #2
+        tax
+        sep #$20
+        .a8
+        stx VMADDL
+
+        lda z:DP_TEMP_00
+        clc
+        adc #$02
+        sta VMDATAL
+        lda #CLUB_PAL_NORM
+        sta VMDATAH
+
+        lda z:DP_TEMP_00
+        clc
+        adc #$03
+        sta VMDATAL
+        lda #CLUB_PAL_NORM
+        sta VMDATAH
+
+@NextRow:
+        lda z:DP_TEMP_00
+        clc
+        adc #$10
+        sta z:DP_TEMP_00
+
+        rep #$20
+        .a16
+        lda z:DP_TEMP_02
+        clc
+        adc #32
+        sta z:DP_TEMP_02
+        sep #$20
+        .a8
+
+        dey
+        bne @RowLoop
+        rts
+.endproc
+
+; -----------------------------------------------------------------------------
+;   DrawClubFrame0Elements: Desenha globo ($88), 4 cabeças no BG2 e 4 no BG1
 ; -----------------------------------------------------------------------------
 .proc DrawClubFrame0Elements
         .a8
@@ -361,24 +663,40 @@ CLUB_PAL_HFLIP  = $50                   ; Paleta BG 4 (CGRAM $40), Prioridade 0,
         lda #CLUB_PAL_NORM
         sta z:DP_TEMP_04
 
-        ; Globo de Boate ($88) no topo central (Col 14..17, Row 1..4)
+        ; Globo de Boate ($88) no topo central do BG1 (Col 14..17, Row 1..4)
         lda #$88
         ldx #($4000 + (1 * 32) + 14)
         jsr DrawBG32x32Block
 
-        ; Cabeças dos 4 VaderCrabs ($00) na posição normal (fundo antes da frente)
+        ; 4 Cabeças da Fila de Trás no BG2 ($4800):
+        ; - Outer (mesmo X: Col 2 e Col 26; Row 9..12 + 4px VOFS = desce ~10-12px)
+        ; - Inner (afastados 16px: Col 8 e Col 20; Row 8..11 + 4px VOFS = desce 4px)
         lda #$00
-        ldx #($4000 + (10 * 32) + 2)    ; Vader 1 Esq-Fundo  (Col 2..5,   Row 10..13)
+        ldx #($4800 + (9 * 32) + 2)     ; Esq-Outer (Col 2..5,   Row 9..12)
         jsr DrawBG32x32Block
         lda #$00
-        ldx #($4000 + (10 * 32) + 26)   ; Vader 4 Dir-Fundo  (Col 26..29, Row 10..13)
+        ldx #($4800 + (8 * 32) + 8)     ; Esq-Inner (Col 8..11,  Row 8..11)
         jsr DrawBG32x32Block
         lda #$00
-        ldx #($4000 + (12 * 32) + 4)    ; Vader 2 Esq-Frente (Col 4..7,   Row 12..15)
+        ldx #($4800 + (8 * 32) + 20)    ; Dir-Inner (Col 20..23, Row 8..11)
         jsr DrawBG32x32Block
         lda #$00
-        ldx #($4000 + (12 * 32) + 24)   ; Vader 3 Dir-Frente (Col 24..27, Row 12..15)
+        ldx #($4800 + (9 * 32) + 26)    ; Dir-Outer (Col 26..29, Row 9..12)
         jsr DrawBG32x32Block
+
+        ; 2 Cabeças Outer da Fila de Baixo no BG1 ($4000, Row 12..15)
+        lda #$00
+        ldx #($4000 + (12 * 32) + 1)    ; Esq-Frente-Outer (Col 1..4,   Row 12..15)
+        jsr DrawBG32x32Block
+        lda #$00
+        ldx #($4000 + (12 * 32) + 27)   ; Dir-Frente-Outer (Col 27..30, Row 12..15)
+        jsr DrawBG32x32Block
+
+        ; 2 Cabeças Inner da Fila de Baixo no BG1 ($4000, Row 12..15)
+        ldx #($4000 + (12 * 32) + 6)
+        jsr DrawFrontLeftHeadSafe
+        ldx #($4000 + (12 * 32) + 22)
+        jsr DrawFrontRightHeadSafe
 
         pla
         sta z:DP_TEMP_04
@@ -395,7 +713,6 @@ CLUB_PAL_HFLIP  = $50                   ; Paleta BG 4 (CGRAM $40), Prioridade 0,
 
 ; -----------------------------------------------------------------------------
 ;   DrawClubFrame1Elements: Desenha globo ($C8) e cabeças abaixadas (Frame 1)
-;   Preserva DP_TEMP_00..04 para segurança no NMI
 ; -----------------------------------------------------------------------------
 .proc DrawClubFrame1Elements
         .a8
@@ -414,24 +731,38 @@ CLUB_PAL_HFLIP  = $50                   ; Paleta BG 4 (CGRAM $40), Prioridade 0,
         lda #CLUB_PAL_NORM
         sta z:DP_TEMP_04
 
-        ; Globo Brilho 2 ($C8)
+        ; Globo Brilho 2 ($C8) no BG1
         lda #$C8
         ldx #($4000 + (1 * 32) + 14)
         jsr DrawBG32x32Block
 
-        ; Cabeças 1 tile mais baixas (bate-cabeça!, fundo antes da frente)
+        ; 4 Cabeças da Fila de Trás abaixadas 1 tile no BG2 ($4800)
         lda #$00
-        ldx #($4000 + (11 * 32) + 2)    ; Vader 1 Esq-Fundo  (Col 2..5,   Row 11..14)
+        ldx #($4800 + (10 * 32) + 2)    ; Esq-Outer (Col 2..5,   Row 10..13)
         jsr DrawBG32x32Block
         lda #$00
-        ldx #($4000 + (11 * 32) + 26)   ; Vader 4 Dir-Fundo  (Col 26..29, Row 11..14)
+        ldx #($4800 + (9 * 32) + 8)     ; Esq-Inner (Col 8..11,  Row 9..12)
         jsr DrawBG32x32Block
         lda #$00
-        ldx #($4000 + (13 * 32) + 4)    ; Vader 2 Esq-Frente (Col 4..7,   Row 13..16)
+        ldx #($4800 + (9 * 32) + 20)    ; Dir-Inner (Col 20..23, Row 9..12)
         jsr DrawBG32x32Block
         lda #$00
-        ldx #($4000 + (13 * 32) + 24)   ; Vader 3 Dir-Frente (Col 24..27, Row 13..16)
+        ldx #($4800 + (10 * 32) + 26)   ; Dir-Outer (Col 26..29, Row 10..13)
         jsr DrawBG32x32Block
+
+        ; 2 Cabeças Outer da Fila de Baixo abaixadas 1 tile no BG1 ($4000, Row 13..16)
+        lda #$00
+        ldx #($4000 + (13 * 32) + 1)    ; Esq-Frente-Outer (Col 1..4,   Row 13..16)
+        jsr DrawBG32x32Block
+        lda #$00
+        ldx #($4000 + (13 * 32) + 27)   ; Dir-Frente-Outer (Col 27..30, Row 13..16)
+        jsr DrawBG32x32Block
+
+        ; 2 Cabeças Inner da Fila de Baixo abaixadas 1 tile no BG1 ($4000, Row 13..16)
+        ldx #($4000 + (13 * 32) + 6)
+        jsr DrawFrontLeftHeadSafe
+        ldx #($4000 + (13 * 32) + 22)
+        jsr DrawFrontRightHeadSafe
 
         pla
         sta z:DP_TEMP_04
@@ -447,7 +778,7 @@ CLUB_PAL_HFLIP  = $50                   ; Paleta BG 4 (CGRAM $40), Prioridade 0,
 .endproc
 
 ; -----------------------------------------------------------------------------
-;   UpdateClubBGNMI: Animação do globo e plateia no V-Blank
+;   UpdateClubBGNMI: Animação do globo e plateia no V-Blank + Mantém HDMA ativo
 ; -----------------------------------------------------------------------------
 .proc UpdateClubBGNMI
         .a8
@@ -461,7 +792,7 @@ CLUB_PAL_HFLIP  = $50                   ; Paleta BG 4 (CGRAM $40), Prioridade 0,
         lda Club_Anim_Timer
         cmp #14                         ; Velocidade da batida (~128 BPM)
         bcs @Continue2
-        jmp @Done
+        jmp @FinishVBlank
 
 @Continue2:
         stz Club_Anim_Timer
@@ -483,17 +814,33 @@ CLUB_PAL_HFLIP  = $50                   ; Paleta BG 4 (CGRAM $40), Prioridade 0,
         sta Club_Anim_Frame
         beq @Frame0
 
-        ; --- FRAME 1: Apaga linha superior das cabeças antigas e desenha Frame 1 ---
-        ldx #($4000 + (10 * 32) + 2)    ; Vader 1 (Row 10, Col 2..5)
+        ; --- FRAME 1: Apaga linha superior das cabeças ---
+        ldx #($4800 + (9 * 32) + 2)     ; Esq-Outer BG2 (Row 9, Col 2..5)
         ldy #4
         jsr ClearBGRowSpan
-        ldx #($4000 + (10 * 32) + 26)   ; Vader 4 (Row 10, Col 26..29)
+        ldx #($4800 + (8 * 32) + 8)     ; Esq-Inner BG2 (Row 8, Col 8..11)
         ldy #4
         jsr ClearBGRowSpan
-        ldx #($4000 + (12 * 32) + 4)    ; Vader 2 (Row 12, Col 4..7)
+        ldx #($4800 + (8 * 32) + 20)    ; Dir-Inner BG2 (Row 8, Col 20..23)
         ldy #4
         jsr ClearBGRowSpan
-        ldx #($4000 + (12 * 32) + 24)   ; Vader 3 (Row 12, Col 24..27)
+        ldx #($4800 + (9 * 32) + 26)    ; Dir-Outer BG2 (Row 9, Col 26..29)
+        ldy #4
+        jsr ClearBGRowSpan
+
+        ; Apaga cabeças Outer da Fila de Baixo no BG1 (Col 1..4 e Col 27..30)
+        ldx #($4000 + (12 * 32) + 1)
+        ldy #4
+        jsr ClearBGRowSpan
+        ldx #($4000 + (12 * 32) + 27)
+        ldy #4
+        jsr ClearBGRowSpan
+
+        ; Apaga as 4 colunas de Row 12 dos Inner no BG1 (pois Row 12 está acima da Mesa!)
+        ldx #($4000 + (12 * 32) + 6)
+        ldy #4
+        jsr ClearBGRowSpan
+        ldx #($4000 + (12 * 32) + 22)
         ldy #4
         jsr ClearBGRowSpan
 
@@ -503,22 +850,28 @@ CLUB_PAL_HFLIP  = $50                   ; Paleta BG 4 (CGRAM $40), Prioridade 0,
         sta z:DP_TEMP_00
 
         jsr DrawClubFrame1Elements
-        rts
+        jmp @FinishVBlank
 
 @Frame0:
-        ; --- FRAME 0: Apaga linha inferior das cabeças abaixadas e desenha Frame 0 ---
-        ldx #($4000 + (14 * 32) + 2)    ; Vader 1 (Row 14, Col 2..5)
-        ldy #4
-        jsr ClearBGRowSpan
-        ldx #($4000 + (14 * 32) + 26)   ; Vader 4 (Row 14, Col 26..29)
-        ldy #4
-        jsr ClearBGRowSpan
-        ldx #($4000 + (16 * 32) + 4)    ; Vader 2 (Row 16, Col 4..7)
-        ldy #4
-        jsr ClearBGRowSpan
-        ldx #($4000 + (16 * 32) + 24)   ; Vader 3 (Row 16, Col 24..27)
-        ldy #4
-        jsr ClearBGRowSpan
+        ; --- FRAME 0: Restaura pescoço/ombro dos corpos ---
+        ldx #($4800 + (13 * 32) + 2)    ; Esq-Outer BG2 (Row 13, Col 2..5)
+        jsr RestoreVaderNeckRow
+        ldx #($4800 + (12 * 32) + 8)    ; Esq-Inner BG2 (Row 12, Col 8..11)
+        jsr RestoreVaderNeckRow
+        ldx #($4800 + (12 * 32) + 20)   ; Dir-Inner BG2 (Row 12, Col 20..23)
+        jsr RestoreVaderNeckRow
+        ldx #($4800 + (13 * 32) + 26)   ; Dir-Outer BG2 (Row 13, Col 26..29)
+        jsr RestoreVaderNeckRow
+
+        ; Restaura pescoço dos 2 Crabs Outer da Fila de Baixo no BG1 (Row 16, Col 1..4 e Col 27..30)
+        ldx #($4000 + (16 * 32) + 1)
+        jsr RestoreVaderNeckRow
+        ldx #($4000 + (16 * 32) + 27)
+        jsr RestoreVaderNeckRow
+
+        ; Restaura pescoço seguro dos 2 Crabs Inner da Fila de Baixo no BG1 (Row 16, Col 6..7 e 24..25)
+        jsr RestoreFrontLeftVaderNeckRow
+        jsr RestoreFrontRightVaderNeckRow
 
         pla
         sta z:DP_TEMP_01
@@ -526,6 +879,14 @@ CLUB_PAL_HFLIP  = $50                   ; Paleta BG 4 (CGRAM $40), Prioridade 0,
         sta z:DP_TEMP_00
 
         jsr DrawClubFrame0Elements
+
+@FinishVBlank:
+        ; Mantém HDMA de COLDATA ($2132) ativo e reforça BG2VOFS (+4px)
+        lda #$FC
+        sta BG2VOFS
+        lda #$03
+        sta BG2VOFS
+        jsr SetupClubSkyHDMA
 
 @Done:
         rts
@@ -592,15 +953,136 @@ CLUB_PAL_HFLIP  = $50                   ; Paleta BG 4 (CGRAM $40), Prioridade 0,
 .endproc
 
 ; -----------------------------------------------------------------------------
-;   DrawClubDJTable: Desenha a mesa 64x64 (16x8 tiles) em Col 8..23, Row 12..19
-;   Metade esquerda (8x8 tiles a partir de $06) + Metade direita espelhada
+;   DrawClubVaderBodyLeftEdge: Desenha corpo na borda esquerda (Col 0..6, Row 16..19),
+;   cortando apenas a 1ª coluna ($40) para não vazar para a borda direita
+; -----------------------------------------------------------------------------
+.proc DrawClubVaderBodyLeftEdge
+        .a8
+        .i16
+        lda #$40
+        sta z:DP_TEMP_00
+        ldx #($4000 + (16 * 32) + 0)
+        stx z:DP_TEMP_02
+        ldy #4
+@RowLoop:
+        ldx z:DP_TEMP_02
+        stx VMADDL
+
+        ; 3 tiles da esquerda (offsets 1..3 normal)
+        ldx #1
+@LeftHalf:
+        txa
+        clc
+        adc z:DP_TEMP_00
+        sta VMDATAL
+        lda #CLUB_PAL_NORM
+        sta VMDATAH
+        inx
+        cpx #4
+        bcc @LeftHalf
+
+        ; 4 tiles da direita (offsets 3..0 com H-Flip)
+        ldx #3
+@RightHalf:
+        txa
+        clc
+        adc z:DP_TEMP_00
+        sta VMDATAL
+        lda #CLUB_PAL_HFLIP
+        sta VMDATAH
+        dex
+        bpl @RightHalf
+
+        lda z:DP_TEMP_00
+        clc
+        adc #$10
+        sta z:DP_TEMP_00
+
+        rep #$20
+        .a16
+        lda z:DP_TEMP_02
+        clc
+        adc #32
+        sta z:DP_TEMP_02
+        sep #$20
+        .a8
+
+        dey
+        bne @RowLoop
+        rts
+.endproc
+
+; -----------------------------------------------------------------------------
+;   DrawClubVaderBodyRightEdge: Desenha corpo na borda direita (Col 25..31, Row 16..19),
+;   cortando apenas a última coluna ($40+HFlip) para não dar wrap na VRAM
+; -----------------------------------------------------------------------------
+.proc DrawClubVaderBodyRightEdge
+        .a8
+        .i16
+        lda #$40
+        sta z:DP_TEMP_00
+        ldx #($4000 + (16 * 32) + 25)
+        stx z:DP_TEMP_02
+        ldy #4
+@RowLoop:
+        ldx z:DP_TEMP_02
+        stx VMADDL
+
+        ; 4 tiles da esquerda (offsets 0..3 normal)
+        ldx #0
+@LeftHalf:
+        txa
+        clc
+        adc z:DP_TEMP_00
+        sta VMDATAL
+        lda #CLUB_PAL_NORM
+        sta VMDATAH
+        inx
+        cpx #4
+        bcc @LeftHalf
+
+        ; 3 tiles da direita (offsets 3..1 com H-Flip)
+        ldx #3
+@RightHalf:
+        txa
+        clc
+        adc z:DP_TEMP_00
+        sta VMDATAL
+        lda #CLUB_PAL_HFLIP
+        sta VMDATAH
+        dex
+        cpx #1
+        bcs @RightHalf
+
+        lda z:DP_TEMP_00
+        clc
+        adc #$10
+        sta z:DP_TEMP_00
+
+        rep #$20
+        .a16
+        lda z:DP_TEMP_02
+        clc
+        adc #32
+        sta z:DP_TEMP_02
+        sep #$20
+        .a8
+
+        dey
+        bne @RowLoop
+        rts
+.endproc
+
+; -----------------------------------------------------------------------------
+;   DrawClubDJTable: Desenha a mesa 64x64 (16x8 tiles) no BG1 ($4000)
+;                    descida 16px -> Col 8..23, Row 14..21 com PRIORIDADE 1 ($30/$70)
 ; -----------------------------------------------------------------------------
 .proc DrawClubDJTable
         .a8
         .i16
         lda #$06                        ; Tile inicial da mesa (Col 6, Row 0 no YY-CHR)
         sta z:DP_TEMP_00
-        ldx #($4800 + (12 * 32) + 8)
+        ldx #($4000 + (14 * 32) + 8)    ; Row 14 (desceu 16px em relação à Row 12)
         stx z:DP_TEMP_02
         ldy #8                          ; 8 linhas (64px)
 @RowLoop:
@@ -614,7 +1096,7 @@ CLUB_PAL_HFLIP  = $50                   ; Paleta BG 4 (CGRAM $40), Prioridade 0,
         clc
         adc z:DP_TEMP_00
         sta VMDATAL
-        lda #CLUB_PAL_NORM
+        lda #CLUB_PAL_PRIO
         sta VMDATAH
         inx
         cpx #8
@@ -627,7 +1109,7 @@ CLUB_PAL_HFLIP  = $50                   ; Paleta BG 4 (CGRAM $40), Prioridade 0,
         clc
         adc z:DP_TEMP_00
         sta VMDATAL
-        lda #CLUB_PAL_HFLIP
+        lda #CLUB_PAL_PRIO_H
         sta VMDATAH
         dex
         bpl @RightHalf
