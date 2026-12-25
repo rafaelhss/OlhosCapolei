@@ -30,13 +30,10 @@
 STAGE_ENEMY_POOL_COUNT = 4
 
 Stage1_Boss_Script:
-    ; Arma logo no inicio (Cam_X = 0) em X = 120, Y = 150:
+    ; Arma logo no inicio (Cam_X = 0) em X = 220, Y = 150:
     ; Byte 5 = SPAWN_KIND_WEAPON | WEAPON_ID_*
     ; Byte 6 = Tile_ID ($6D = Pedra, $06 = Pau/Pistola/Corrente, $0E = Martelo)
     ; Byte 7 = Tile_Size / Layout ($01 = 1x1/2x2, $04 = 1x4 horizontal, ou WEAPON_LAYOUT_*)
-    .word 0, 120
-    .byte 150, (SPAWN_KIND_WEAPON | WEAPON_ID_ROCK), $6D, $01
-    
 
     .word 0, 220
     .byte 150, (SPAWN_KIND_WEAPON | WEAPON_ID_ROCK), $6D, $01
