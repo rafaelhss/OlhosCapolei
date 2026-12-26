@@ -60,6 +60,8 @@
 .import DrawBossVictorySummary
 .import Boss_Victory_Phase
 .import ClearBG3Tilemap
+.import ApplyBossVictoryDimEffect
+
 ;-------------------------------------------------------------------------------
 
 
@@ -370,10 +372,12 @@ _ResetAlign:
 @CheckDrawSummary:
         cmp #1
         bne @SkipVictorySummary
-        ; Frame 2 da vitória: desenha o sumário inteiro com V-Blank folgado
+        ; Frame 2 da vitória: desenha o sumário e escurece BG1/BG2
         lda #2
         sta Victory_Summary_Drawn
         jsr DrawBossVictorySummary
+        jsr ApplyBossVictoryDimEffect
+
 
 @SkipVictorySummary:
         jsr UpdateGoSignAnim

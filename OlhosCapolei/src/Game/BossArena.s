@@ -39,7 +39,7 @@
 
 .import Go_Quote_Mode, Go_Sign_Timer, Go_Sign_Dirty
 .import Current_Stage, InitDemo, UpdateBigHero
-
+.import Victory_Summary_Drawn
 
 .segment "RODATA"
 
@@ -1210,10 +1210,16 @@ Circle_R40_Lut:
         .a8
         beq @Done
 
-        ; Limpa estado da Britney e da arena, e inicia Fase 2!
+
+
+        ; Limpa estado da Britney, da arena e do escurecimento, e inicia Fase 2!
         stz Go_Sign_Timer
         stz Go_Sign_Dirty
         stz Boss_Arena_Active
+        stz Victory_Summary_Drawn
+        lda #$E0
+        sta COLDATA                     ; Zera subtração de cor antes da Fase 2
+
 
         lda #$80                        ; Forced Blank seguro para InitDemo
         sta INIDISP

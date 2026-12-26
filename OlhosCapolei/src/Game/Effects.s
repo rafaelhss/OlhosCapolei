@@ -9,6 +9,8 @@
 .export     ApplyEffectsHDMA
 .export     UpdateRaveColorMath
 .export     UpdateSuperSequence
+.export     ApplyBossVictoryDimEffect
+
 
 ;----- Imports -----------------------------------------------------------------
 .import     Rave_Mode_Active, Rave_Timer, Rave_Color_Idx
@@ -429,6 +431,30 @@ HDMA_Gradient_Table:
         jsr ExecuteSuperScreenDamage    ; Treme a tela e aplica dano!
 
 @Done:
+        plp
+        rts
+.endproc
+
+
+; =============================================================================
+;   ApplyBossVictoryDimEffect
+;   Escurece BG1, BG2 e Backdrop via Color Math (mantém BG3 e OBJ 100% acesos)
+; =============================================================================
+.proc ApplyBossVictoryDimEffect
+        php
+        sep #$20
+        .a8
+
+        stz HDMAEN              ; Desliga HDMA do Canal 6 para não sobrescrever COLDATA ($2132)
+        stz TS                  ; $212D = $00 (Sub Screen usa apenas cor fixa)
+        stz CGSWSEL             ; $2130 = $00 (Habilita Color Math com COLDATA)
+
+        lda #$A3                ; Subtração ($80) em Backdrop ($20) + BG2 ($02) + BG1 ($01)
+        sta CGADSUB             ; (Deixa BG3 [$04] e Sprites [$10] fora do escurecimento!)
+
+        lda #($E0 | $0E)        ; Subtrai 14/31 (~45%) dos canais R, G e B
+        sta COLDATA             ; Ajuste $0E entre $08 (leve) e $16 (bem escuro)
+
         plp
         rts
 .endproc
