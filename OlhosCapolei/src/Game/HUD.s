@@ -7,6 +7,7 @@
 .export     DrawHUDCollectibles
 .export     UpdateTechnoText
 .export     UpdateGoSignAnim
+.export     DrawBossVictorySummary
 
 
 
@@ -29,6 +30,8 @@
 .import Techno_Text_Drawn
 .import HideUnusedOAMSlots
 .import Go_Quote_Mode
+.import     Stage_Timer_Sec, Stage_Timer_Min
+.import     Stage_Attacks_Total, Stage_Attacks_Landed, Stage_Damage_Taken, Victory_Summary_Drawn
 
 
 
@@ -38,6 +41,33 @@
 .include    "Registers.inc"
 
 .segment "RODATA"
+
+; ==============================================================================
+; TEXTOS DO SUMÁRIO (Mesmo formato explícito do STRONGER THAN YESTERDAY!)
+; ==============================================================================
+Victory_Lbl_Clear:
+        .byte CHR_S, CHR_T, CHR_A, CHR_G, CHR_E, CHR_SPACE, CHR_C, CHR_L, CHR_E, CHR_A, CHR_R, CHR_EXCL ; "STAGE CLEAR!" (12)
+
+Victory_Lbl_Time:
+        .byte CHR_T, CHR_I, CHR_M, CHR_E, CHR_SPACE, CHR_SPACE ; "TIME  " (6)
+
+Victory_Lbl_Hits:
+        .byte CHR_H, CHR_I, CHR_T, CHR_S, CHR_SPACE, CHR_SPACE ; "HITS  " (6)
+
+Victory_Lbl_Ratio:
+        .byte CHR_R, CHR_A, CHR_T, CHR_I, CHR_O, CHR_SPACE ; "RATIO " (6)
+
+Victory_Lbl_Dmg:
+        .byte CHR_D, CHR_A, CHR_M, CHR_A, CHR_G, CHR_E ; "DAMAGE" (6)
+
+Victory_Lbl_Pct:
+        .byte CHR_SPACE, CHR_PERCENT, CHR_SPACE, CHR_SPACE ; " %  " (4 bytes)
+
+
+
+Victory_Lbl_Start:
+        .byte CHR_P, CHR_R, CHR_E, CHR_S, CHR_S, CHR_SPACE, CHR_S, CHR_T, CHR_A, CHR_R, CHR_T ; "PRESS START" (11)
+
 
 ; --- CONFIGURAÇÃO DO AVISO "GO GO GO!" (64x64 no BG3) ---
 GO_BG3_COL      = 23            ; Posição X (0..24) -> 23 * 8 = 184px (canto direito)
@@ -85,7 +115,7 @@ CHR_1         = $1D             ; '1'
 CHR_2         = $1E             ; '2'
 CHR_COMMA     = $1F             ; ','
 CHR_QUOTE     = $2B             ; '"'
-
+CHR_PERCENT   = $2F
 
 
 TILE_BAR_EMPTY  = $28           ; Barra vazia
@@ -98,50 +128,54 @@ TILE_SOLID_BLK  = $2A           ; Bloco sólido (faixa Game Over)
 ; =============================================================================
 ;   MAPEAMENTO ASCII -> TILES DA FONTE BG3 (ca65 .charmap)
 ; =============================================================================
-.charmap ' ', CHR_SPACE
-.charmap '!', CHR_EXCL
-.charmap '~', CHR_QUOTE
-.charmap $27, CHR_QUOTE
-.charmap ',', CHR_COMMA
-.charmap '?', CHR_QUEST
+; ==============================================================================
+; MAPEAMENTO EXATO DO HUDBG3.CHR (NÃO DUPLICAR EM OUTRO LUGAR DO ARQUIVO!)
+; ==============================================================================
+.charmap ' ', $00
+.charmap 'A', $01
+.charmap 'B', $02
+.charmap 'C', $03
+.charmap 'D', $04
+.charmap 'E', $05
+.charmap 'F', $06
+.charmap 'G', $07
+.charmap 'H', $08
+.charmap 'I', $09
+.charmap 'J', $0A
+.charmap 'K', $0B
+.charmap 'L', $0C
+.charmap 'M', $0D
+.charmap 'N', $0E
+.charmap 'O', $0F
+.charmap 'P', $10
+.charmap 'Q', $11
+.charmap 'R', $12
+.charmap 'S', $13
+.charmap 'T', $14
+.charmap 'U', $15
+.charmap 'V', $16
+.charmap 'W', $17
+.charmap 'X', $18
+.charmap 'Y', $19
+.charmap 'Z', $1A
+.charmap '!', $1B
+.charmap '?', $1C
+.charmap ',', $1F
+.charmap ':', $1F       ; Usa ',' se não houver ':' no CHR
+.charmap '%', $1F       ; Usa ',' se não houver '%' no CHR
 
-.charmap 'A', CHR_A
-.charmap 'B', CHR_B
-.charmap 'C', CHR_C
-.charmap 'D', CHR_D
-.charmap 'E', CHR_E
-.charmap 'F', CHR_F
-.charmap 'G', CHR_G
-.charmap 'H', CHR_H
-.charmap 'I', CHR_I
-.charmap 'J', CHR_J
-.charmap 'K', CHR_K
-.charmap 'L', CHR_L
-.charmap 'M', CHR_M
-.charmap 'N', CHR_N
-.charmap 'O', CHR_O
-.charmap 'P', CHR_P
-.charmap 'Q', CHR_Q
-.charmap 'R', CHR_R
-.charmap 'S', CHR_S
-.charmap 'T', CHR_T
-.charmap 'U', CHR_U
-.charmap 'V', CHR_V
-.charmap 'W', CHR_W
-.charmap 'X', CHR_X
-.charmap 'Y', CHR_Y
-.charmap 'Z', CHR_Z
+; Dígitos injetados em $48..$4F (0..7) e $58..$59 (8..9)
+.charmap '0', $48
+.charmap '1', $49
+.charmap '2', $4A
+.charmap '3', $4B
+.charmap '4', $4C
+.charmap '5', $4D
+.charmap '6', $4E
+.charmap '7', $4F
+.charmap '8', $58
+.charmap '9', $59
 
-.charmap '0', $1E
-.charmap '1', $1F
-.charmap '2', $20
-.charmap '3', $21
-.charmap '4', $22
-.charmap '5', $23
-.charmap '6', $24
-.charmap '7', $25
-.charmap '8', $26
-.charmap '9', $27
 
 
 
@@ -177,6 +211,7 @@ Britney_Quotes_Table:
         .word .loword(Quote4_L1), .loword(Quote4_L2)    ; 4: ESTRELA (BOTÃO B)
         .word .loword(Quote5_L1), .loword(Quote5_L2)    ; 5: CONTÊINER (R)
         .word .loword(Quote6_L1), .loword(Quote6_L2)    ; 6: SUPER TECHNO
+        .word .loword(Quote7_L1), .loword(Quote7_L2)    ; 7: VITORIA CHEFE 1.5
 
 
 BritneyQuote Quote0, "'GIMME, GIMME", "   MORE!'    "
@@ -187,6 +222,8 @@ BritneyQuote Quote3, "HOLD L BUTTON", "TO BLOCK HIT!"
 BritneyQuote Quote4, "PRESS B TO   ", "DODGE ENEMY! "
 BritneyQuote Quote5, "X TO GRAB    ", "R TO STORE!  "
 BritneyQuote Quote6, "FULL METER?  ", "PRESS A!     "
+BritneyQuote Quote7, "STRONGER THAN", "  YESTERDAY! "
+
 
 
 ; Linha central do banner Game Over (14 tiles: 2 pretos + "GAME OVER" + 3 pretos)
@@ -497,6 +534,7 @@ Techno_Bot_Tiles:
 
         stz Go_Sign_Timer
         stz Go_Sign_Dirty
+        stz Victory_Summary_Drawn
 
         rep #$20
         .a16
@@ -1027,12 +1065,20 @@ Techno_Bot_Tiles:
         .a8
         .i16
 
-        lda Game_State
+        LDA Game_State
         cmp #GAME_STATE_PLAYING
         beq @Continue
+        cmp #GAME_STATE_BOSS_VICTORY
+        beq @KeepVictoryBritney
         jmp @Exit
 
+@KeepVictoryBritney:
+        lda #$FF
+        sta Go_Sign_Timer
+        bra @DrawBaseBritney
+
 @Continue:
+
         lda Go_Sign_Timer
         bne @TickTimer
 
@@ -1324,5 +1370,227 @@ Techno_Bot_Tiles:
 
 @Done:
         plp
+        rts
+.endproc
+
+
+; =============================================================================
+;   DrawBossVictorySummary (Executar em Forced Blank ou NMI antes da tela)
+;   Desenha resumo da Fase 1.5 no lado esquerdo do BG3 (Col 2..17)
+; =============================================================================
+.proc DrawBossVictorySummary
+        php
+        sep #$20
+        rep #$10
+        .a8
+        .i16
+
+        lda #$80
+        sta VMAINC
+
+        ; --- Linha 8, Col 3 ($5103): "STAGE CLEAR!" (12 chars) ---
+        ldx #$5103
+        stx VMADDL
+        ldy #0
+@LoopClear:
+        lda a:Victory_Lbl_Clear, y
+        sta VMDATAL
+        lda #$2C
+        sta VMDATAH
+        iny
+        cpy #12
+        bcc @LoopClear
+
+        ; --- Linha 10, Col 2 ($5142): "TIME  MM:SS" ---
+        ldx #$5142
+        stx VMADDL
+        ldy #0
+@LoopTimeLbl:
+        lda a:Victory_Lbl_Time, y
+        sta VMDATAL
+        lda #$2C
+        sta VMDATAH
+        iny
+        cpy #6
+        bcc @LoopTimeLbl
+
+        lda Stage_Timer_Min
+        jsr WriteBG3Dec2
+        lda #CHR_SPACE                  ; Separador entre MM e SS (fonte nao tem ':')
+        sta VMDATAL
+        lda #$2C
+        sta VMDATAH
+        lda Stage_Timer_Sec
+        jsr WriteBG3Dec2
+
+        ; --- Linha 12, Col 2 ($5182): "HITS  XX/YY" ---
+        ldx #$5182
+        stx VMADDL
+        ldy #0
+@LoopHitsLbl:
+        lda a:Victory_Lbl_Hits, y
+        sta VMDATAL
+        lda #$2C
+        sta VMDATAH
+        iny
+        cpy #6
+        bcc @LoopHitsLbl
+
+        lda Stage_Attacks_Landed
+        jsr WriteBG3Dec2
+        lda #CHR_SPACE
+        sta VMDATAL
+        lda #$2C
+        sta VMDATAH
+        lda Stage_Attacks_Total
+        jsr WriteBG3Dec2
+
+        ; --- Linha 14, Col 2 ($51C2): "RATIO ZZ PCT" ---
+        ldx #$51C2
+        stx VMADDL
+        ldy #0
+@LoopRatioLbl:
+        lda a:Victory_Lbl_Ratio, y
+        sta VMDATAL
+        lda #$2C
+        sta VMDATAH
+        iny
+        cpy #6
+        bcc @LoopRatioLbl
+
+        ; Calcula (Landed * 100) / Total via hardware (se Total == 0 -> 100%)
+        rep #$20
+        .a16
+        lda Stage_Attacks_Total
+        beq @Ratio100
+        sta z:DP_TEMP_02                ; Divisor (Total)
+        sep #$20
+        .a8
+        lda Stage_Attacks_Landed
+        sta WRMPYA
+        lda #100
+        sta WRMPYB
+        nop
+        nop
+        nop
+        nop
+        rep #$20
+        .a16
+        lda RDMPYL
+        sta WRDIVL
+        sep #$20
+        .a8
+        lda z:DP_TEMP_02
+        sta WRDIVB
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        lda RDDIVL
+        cmp #100
+        bcc @WriteRatioVal
+@Ratio100:
+        sep #$20
+        .a8
+        lda #99                         ; Mostra ate 99 PCT em 2 digitos
+@WriteRatioVal:
+        jsr WriteBG3Dec2
+        ldy #0
+@LoopPctLbl:
+        lda a:Victory_Lbl_Pct, y
+        sta VMDATAL
+        lda #$2C
+        sta VMDATAH
+        iny
+        cpy #4
+        bcc @LoopPctLbl
+
+        ; --- Linha 16, Col 2 ($5202): "DAMAGE   XX" ---
+        ldx #$5202
+        stx VMADDL
+        ldy #0
+@LoopDmgLbl:
+        lda a:Victory_Lbl_Dmg, y
+        sta VMDATAL
+        lda #$2C
+        sta VMDATAH
+        iny
+        cpy #7
+        bcc @LoopDmgLbl
+
+        lda Stage_Damage_Taken
+        jsr WriteBG3Dec2
+
+        ; --- Linha 19, Col 3 ($5263): "PRESS START" (11 chars) ---
+        ldx #$5263
+        stx VMADDL
+        ldy #0
+@LoopStartLbl:
+        lda a:Victory_Lbl_Start, y
+        sta VMDATAL
+        lda #$2C
+        sta VMDATAH
+        iny
+        cpy #11
+        bcc @LoopStartLbl
+
+        plp
+        rts
+.endproc
+
+; Helper: Escreve valor em A (0..99) como 2 digitos decimais na VRAM BG3 atual
+.proc WriteBG3Dec2
+        .a8
+        cmp #100
+        bcc @Ok
+        lda #99
+@Ok:
+        sta WRDIVL
+        stz WRDIVH
+        lda #10
+        sta WRDIVB
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        ; --- Dezena ---
+        lda RDDIVL                      ; Dezenas (0..9)
+        cmp #8
+        bcc @TensBelow8
+        clc
+        adc #$50                        ; 8 + $50 = $58 | 9 + $50 = $59
+        bra @WriteTens
+@TensBelow8:
+        clc
+        adc #$48                        ; 0..7 + $48 = $48..$4F
+@WriteTens:
+        sta VMDATAL
+        lda #$2C
+        sta VMDATAH
+
+        ; --- Unidade ---
+        lda RDMPYL                      ; Unidades (0..9)
+        cmp #8
+        bcc @OnesBelow8
+        clc
+        adc #$50                        ; 8 + $50 = $58 | 9 + $50 = $59
+        bra @WriteOnes
+@OnesBelow8:
+        clc
+        adc #$48                        ; 0..7 + $48 = $48..$4F
+@WriteOnes:
+        sta VMDATAL
+        lda #$2C
+        sta VMDATAH
+
+
         rts
 .endproc

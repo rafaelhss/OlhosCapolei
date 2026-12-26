@@ -35,6 +35,9 @@
 
 .import Stage_Max_Camera_X
 
+.import Stage_Attacks_Total
+
+
 
 
 .export DrawBigHero, MoveBigHero
@@ -1079,6 +1082,14 @@ SkipHeroDraw:
         sep #$20                    
         .a8
         
+        rep #$20
+        .a16
+        inc Stage_Attacks_Total
+        sep #$20
+        .a8
+
+
+
         ; === FILTRO DE SEGURANÇA CONTRA ATAQUE FANTASMA ===
         lda BigHero + BigHeroStruct::Current_Weapon_ID
         cmp #WEAPON_ID_UNARMED

@@ -7,6 +7,9 @@
 .export     ResetHandler        
 .export     NMIHandler
 .export HideUnusedOAMSlots
+.export Stage_Timer_Frames, Stage_Timer_Sec, Stage_Timer_Min
+.export Stage_Attacks_Total, Stage_Attacks_Landed, Stage_Damage_Taken
+
 ;-------------------------------------------------------------------------------
 
 ;----- Assembler Directives ----------------------------------------------------
@@ -53,8 +56,10 @@
 .import UpdateAllWeapons
 .import DrawAllGroundWeapons
 .import InitAllMeleeCrabs, InitAllWeapons, ResetEnemyBullets, ResetSpecialItems, Stage1_Boss_Script
-
-
+.import UpdateBossVictory
+.import DrawBossVictorySummary
+.import Boss_Victory_Phase
+.import ClearBG3Tilemap
 ;-------------------------------------------------------------------------------
 
 
@@ -134,9 +139,16 @@ _ResetAlign:
         JMP GameLoop
 @CheckTransition:
         cmp #GAME_STATE_BOSS_TRANSITION
-        bne @RunGameplay
+        bne @CheckVictory
         jsr UpdateBossTransition
-        jmp GameLoop
+        JMP GameLoop
+
+@CheckVictory:
+        CMP #GAME_STATE_BOSS_VICTORY
+        BNE @RunGameplay
+        JSR MoveBigHero
+        jsr UpdateBossVictory
+        JMP GameLoop
 
 @RunGameplay:
         jsr UpdateFloorHDMA
@@ -149,6 +161,9 @@ _ResetAlign:
         beq @DoSlowMo
 
 @NormalGameSpeed:
+
+        jsr UpdateStageTimer
+
         ; 3. DIRETOR, FÍSICA E ENTIDADES
         jsr UpdateStageDirector
         jsr MoveBigHero
@@ -193,6 +208,28 @@ _ResetAlign:
         and #%00000011
         beq @NormalGameSpeed
         jmp GameLoop
+.endproc
+
+
+.proc UpdateStageTimer
+        .a8
+        .i16
+        inc Stage_Timer_Frames
+        lda Stage_Timer_Frames
+        cmp #60
+        bcc @Done
+        stz Stage_Timer_Frames
+        inc Stage_Timer_Sec
+        lda Stage_Timer_Sec
+        cmp #60
+        bcc @Done
+        stz Stage_Timer_Sec
+        lda Stage_Timer_Min
+        cmp #99
+        bcs @Done
+        inc Stage_Timer_Min
+@Done:
+        rts
 .endproc
 
 ;-------------------------------------------------------------------------------
@@ -315,14 +352,34 @@ _ResetAlign:
 
 
          ; 5. Atualizações de VRAM (HUD, placa GO GO GO e texto TECHNO)
-        lda Game_State
-        cmp #GAME_STATE_MENU
-        beq @SkipGameplayNMI
-
+         ; No NMIHandler do Main.s:
         LDA Game_State
         cmp #GAME_STATE_PLAYING
         beq @RunGameplayNMI
+        cmp #GAME_STATE_BOSS_VICTORY
+        bne @SkipGameplayNMI
+
+        lda Victory_Summary_Drawn
+        bne @CheckDrawSummary
+        ; Frame 1 da vitória: apenas limpa o tilemap BG3
+        lda #1
+        sta Victory_Summary_Drawn
+        jsr ClearBG3Tilemap
+        jmp @SkipGameplayNMI
+
+@CheckDrawSummary:
+        cmp #1
+        bne @SkipVictorySummary
+        ; Frame 2 da vitória: desenha o sumário inteiro com V-Blank folgado
+        lda #2
+        sta Victory_Summary_Drawn
+        jsr DrawBossVictorySummary
+
+@SkipVictorySummary:
+        jsr UpdateGoSignAnim
         JMP @SkipGameplayNMI
+
+
      
 @RunGameplayNMI:
         jsr UpdateBG3HUD
@@ -333,8 +390,14 @@ _ResetAlign:
         ; 6. Configura HDMA e Color Math para o frame que vai começar
         jsr ApplyEffectsHDMA
         JSR UpdateRaveColorMath
+        
+        LDA Boss_Arena_Active
+        beq @SkipClubNMI
+        lda Game_State
+        cmp #GAME_STATE_BOSS_VICTORY
+        beq @SkipClubNMI
         jsr UpdateClubBGNMI
-
+@SkipClubNMI:
 @SkipGameplayNMI:
         ; --- RESTAURA TODOS OS REGISTRADORES DO GAMELOOP ANTES DO RTI ---
         rep #$30                ; Volta A, X e Y para 16-bit para restaurar os 16 bits completos!
@@ -401,6 +464,14 @@ Camera_X:         .res 2
 Camera_Lock_X:    .res 2
 Stage_Script_Ptr: .res 2
 
+Stage_Timer_Frames:   .res 1
+Stage_Timer_Sec:      .res 1
+Stage_Timer_Min:      .res 1
+Stage_Attacks_Total:  .res 2
+Stage_Attacks_Landed: .res 2
+Stage_Damage_Taken:   .res 2
+
+
 ; --- HUD, Colecionáveis & Game Over ---
 .export HUD_Last_Enemy_Ptr, HUD_Dirty_Flag
 .export Collectibles_Mask, Collectibles_Count
@@ -421,7 +492,7 @@ GameOver_Shown:     .res 1
 .export Mosaic_Timer, Mosaic_Level
 .export Rave_Mode_Active, Rave_Timer, Rave_Color_Idx
 .export Super_Flash_Timer, Super_Intro_Timer, Super_Rave_Timer
-.export Techno_Text_Drawn, Britney_VRAM_Loaded
+.export Techno_Text_Drawn, Britney_VRAM_Loaded, Victory_Summary_Drawn
 
 Mosaic_Timer:        .res 1
 Mosaic_Level:        .res 1
@@ -433,6 +504,7 @@ Super_Intro_Timer:   .res 1
 Super_Rave_Timer:    .res 2
 Techno_Text_Drawn:   .res 1
 Britney_VRAM_Loaded: .res 1
+Victory_Summary_Drawn: .res 1 
 
 
 .export Stage_Max_Camera_X

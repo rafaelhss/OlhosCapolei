@@ -17,4 +17,8 @@ BOSS_ARENA_INC = 1
 .global Club_Anim_Timer
 .global Club_Anim_Frame
 
+.global StartBossVictory
+.global UpdateBossVictory
+
+
 .endif

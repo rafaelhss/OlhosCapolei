@@ -6,7 +6,7 @@ BOSS_STATE_ENTERING   = 1   ; Caminha de fora da tela até o posto inicial
 BOSS_STATE_IDLE_CORNER= 2   ; Recua / aguarda parado no posto inicial (X=0 ou X=192)
 BOSS_STATE_CHASING    = 3   ; Persegue o herói dentro da sua metade da tela
 
-BOSS_MAX_HP           = 2
+BOSS_MAX_HP           = 1
 BOSS_HALF_SPLIT_X     = 128 ; Divisão central da tela (0..127 Esq, 128..255 Dir)
 BOSS_LEFT_START_X     = $FFC0 ; -64px (fora da borda esquerda)
 BOSS_LEFT_POST_X      = 0     ; Posto esquerdo (0..63)

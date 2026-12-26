@@ -9,10 +9,13 @@
 .include "BigHero.inc"
 .include "BossArena.inc"
 .INCLUDE "ChemicalBoss.inc"
+.INCLUDE "BossArena.inc"
+
 
 
 .import BigHero
 .import Boss_Arena_Active
+.import StartBossVictory, UpdateBossVictory
 
 .segment "RODATA"
 Boss_OAM_Hi_Byte:
@@ -183,15 +186,13 @@ Boss_High_Bits:   .res 1
         plp
         rts
 .endproc
+
+
 .proc UpdateChemicalBosses
-        php
-        sep #$20
-        rep #$10
         .a8
         .i16
-
         lda Boss_Arena_Active
-        beq @Exit
+        beq @Done
 
         ldx #.loword(ChemicalBoss1)
         jsr UpdateSingleChemicalBoss
@@ -199,10 +200,19 @@ Boss_High_Bits:   .res 1
         ldx #.loword(ChemicalBoss2)
         jsr UpdateSingleChemicalBoss
 
-@Exit:
-        plp
+        ; Se ambos os robos terminaram a morte LEGO (BOSS_STATE_DEAD), inicia vitoria!
+        lda ChemicalBoss1 + ChemicalBossStruct::State
+        cmp #BOSS_STATE_DEAD
+        bne @Done
+        lda ChemicalBoss2 + ChemicalBossStruct::State
+        cmp #BOSS_STATE_DEAD
+        bne @Done
+
+        jsr StartBossVictory
+@Done:
         rts
 .endproc
+
 
 .proc UpdateSingleChemicalBoss
         .a8

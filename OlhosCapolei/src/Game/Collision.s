@@ -40,6 +40,9 @@
 
 .import ClearMiniCrabSwarm
 
+.import Stage_Attacks_Landed, Stage_Damage_Taken
+
+
 ;----- Includes ----------------------------------------------------------------
 .include    "GameConstants.inc"
 .include    "MemoryMapWRAM.inc"
@@ -761,6 +764,13 @@ Collectible_Bit_Table:
 
         stz BigHero + BigHeroStruct::Consecutive_Hits   ; Acertou o inimigo: reseta sequência!
 
+        rep #$20
+        .a16
+        inc Stage_Attacks_Landed
+        sep #$20
+        .a8
+
+
         ldy z:DP_ENEMY_STRUCT_PTR       ; Y = Inimigo atingido
         lda a:MeleeCrabStruct::Enemy_Type, y
         cmp #ENEMY_TYPE_CRATE
@@ -1354,6 +1364,12 @@ Collectible_Bit_Table:
         jmp @NormalPush                 ; Aplica apenas o knockback normal (10px)
 
 @ApplyRealDamage:
+        rep #$20
+        .a16
+        inc Stage_Damage_Taken
+        sep #$20
+        .a8
+
         lda #SFX_TOING
         jsr PlaySFX
 
@@ -1942,6 +1958,12 @@ Collectible_Bit_Table:
         beq @NoHit16
 
         ; --- ACERTOU A PEDRADA! ---
+        rep #$20
+        .a16
+        inc Stage_Attacks_Landed
+        sep #$20
+        .a8
+
         sep #$20
         .a8
         ; Faz a pedra quicar para tras e para cima (Speed_X e Speed_Y sao .byte)

@@ -79,6 +79,9 @@
 .import Reserve_Weapon_Ptr
 .import Stage_Max_Camera_X,Boss_Arena_Active
 
+.import Stage_Timer_Frames, Stage_Timer_Sec, Stage_Timer_Min
+.import Stage_Attacks_Total, Stage_Attacks_Landed, Stage_Damage_Taken
+
 
 .segment "RODATA"
 
@@ -160,6 +163,18 @@ Britney_Layout_64x128:
         stz Britney_VRAM_Loaded
 
         stz Boss_Arena_Active    
+
+        stz Stage_Timer_Frames
+        stz Stage_Timer_Sec
+        stz Stage_Timer_Min
+        rep #$20
+        .a16
+        stz Stage_Attacks_Total
+        stz Stage_Attacks_Landed
+        stz Stage_Damage_Taken
+        sep #$20
+        .a8
+
 
         rep #$20
         .a16
