@@ -33,6 +33,8 @@
 .import     Stage_Attacks_Total, Stage_Attacks_Landed, Stage_Damage_Taken, Victory_Summary_Drawn
 .import     Stage_Fade_In
 .import     Boss_Arena_Active
+.import     Boss_Transition_Timer
+
 
 
 
@@ -252,6 +254,7 @@ Enemy_HUD_Portraits:
         .byte $48, $4A                  ; 3: ENEMY_TYPE_PENNY
 
 
+
 Menu_Text_Tutorial:
         .byte CHR_T, CHR_U, CHR_T, CHR_O, CHR_R, CHR_I, CHR_A, CHR_L
 Menu_Text_Stage1:
@@ -260,10 +263,13 @@ Menu_Text_Stage1_5:
         .byte CHR_F, CHR_A, CHR_S, CHR_E, CHR_SPACE, CHR_1, CHR_SPACE, CHR_1
 Menu_Text_Stage2:
         .byte CHR_F, CHR_A, CHR_S, CHR_E, CHR_SPACE, CHR_2
+Menu_Text_Stage2_5:
+        .byte CHR_F, CHR_A, CHR_S, CHR_E, CHR_SPACE, CHR_2, CHR_SPACE, CHR_2
 
-; Posição Y da cabeça do BigHero no menu (0=Tutorial, 1=Fase 1, 2=Fase 1.5, 3=Fase 2)
+; Posição Y da cabeça do BigHero no menu (0=Tutorial, 1=Fase 1, 2=Fase 1.5, 3=Fase 2, 4=Fase 2.5)
 Menu_Cursor_Y_Table:
-        .byte 80, 96, 112, 128
+        .byte 80, 96, 112, 128, 144
+
 
 
 Super_Party_Text:
@@ -633,6 +639,19 @@ Techno_Bot_Tiles:
         cpy #6
         bcc @WriteStage2Loop
 
+        ; --- ESCREVE "FASE 2 5" NA LINHA 18, COLUNA 12 ($524C) ---
+        ldx #$524C
+        stx VMADDL
+        ldy #0
+@WriteStage2_5Loop:
+        lda a:Menu_Text_Stage2_5, y
+        sta VMDATAL
+        lda #$2C
+        sta VMDATAH
+        iny
+        cpy #8
+        bcc @WriteStage2_5Loop
+
 
         ; --- ATIVA APENAS OBJ ($10) + BG3 ($04) = $14 NO MENU ---
         lda #$14
@@ -655,7 +674,7 @@ Techno_Bot_Tiles:
         .a8
         .i16
 
-        ; --- 1. ALTERNA ENTRE TUTORIAL (0), FASE 1 (1), FASE 1.5 (2) E FASE 2 (3) ---
+        ; --- 1. ALTERNA ENTRE 0..4 (TUTORIAL, FASE 1, 1.5, 2, 2.5) ---
         rep #$20
         .a16
         lda JOYTRIGGER1
@@ -672,7 +691,7 @@ Techno_Bot_Tiles:
         .a8
         inc Current_Stage
         lda Current_Stage
-        cmp #STAGE_COUNT
+        cmp #5
         bcc @DrawMenuCursor
         stz Current_Stage
         bra @DrawMenuCursor
@@ -682,7 +701,7 @@ Techno_Bot_Tiles:
         .a8
         lda Current_Stage
         bne @DecStage
-        lda #(STAGE_COUNT - 1)
+        lda #4
         sta Current_Stage
         bra @DrawMenuCursor
 @DecStage:
@@ -703,6 +722,22 @@ Techno_Bot_Tiles:
         sta INIDISP
         stz NMITIMEN                    ; Desliga NMI durante carga de VRAM/CGRAM
 
+        ; Se escolheu a opção 4 (FASE 2.5), entra direto na Arena 2.5!
+        lda Current_Stage
+        cmp #4
+        bne @StartNormalStage
+
+        lda #STAGE_2
+        sta Current_Stage
+        jsr InitDemo
+        ; lda #1
+        ; sta Boss_Transition_Timer
+        lda #GAME_STATE_BOSS_TRANSITION
+        sta Game_State
+        plp
+        rts
+
+@StartNormalStage:
         lda #GAME_STATE_PLAYING
         sta Game_State
         jsr InitDemo                    ; InitDemo religa INIDISP e NMITIMEN
@@ -711,6 +746,7 @@ Techno_Bot_Tiles:
         sta HUD_Dirty_Flag              ; Pede ao próximo NMI para desenhar o HUD
         plp
         rts
+
 
         ; --- 2. DESENHA O CURSOR (CABEÇA DO BIGHERO) NA OAM ---
 @DrawMenuCursor:
