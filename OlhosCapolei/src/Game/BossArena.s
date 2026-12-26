@@ -39,6 +39,12 @@
 .import Current_Stage, InitDemo
 .import Victory_Summary_Drawn
 
+.import Stage1_Boss_Script
+.import Stage2_Boss_Script
+.import HideUnusedOAMSlots
+.import HUDBG3_CHR
+
+
 .segment "RODATA"
 
 CLUB_EMPTY_TILE = $FF
@@ -165,12 +171,31 @@ Club_Sky_HDMA_Table:
         .a16
         lda #40
         sta BigHero + BigHeroStruct::X_Pos
+        sep #$20
+        .a8
+
+        lda Current_Stage
+        cmp #STAGE_2
+        beq @UseStage2BossScript
+        rep #$20
+        .a16
         lda #.loword(Stage1_Boss_Script)
         sta Stage_Script_Ptr
         sep #$20
         .a8
+        bra @AfterBossScriptSelect
 
+@UseStage2BossScript:
+        rep #$20
+        .a16
+        lda #.loword(Stage2_Boss_Script)
+        sta Stage_Script_Ptr
+        sep #$20
+        .a8
+
+@AfterBossScriptSelect:
         lda #145
+
         sta BigHero + BigHeroStruct::Y_Pos
         lda #1
         sta BigHero + BigHeroStruct::Facing
@@ -272,7 +297,27 @@ Club_Sky_HDMA_Table:
         sta VMDATAH
         inx
         cpx #8192
-        bcc @LoadRobotsTiles
+        BCC @LoadRobotsTiles
+        
+        ; 3C. Na Arena 2.5 (STAGE_2), recarrega tiles $A0..$FF de HUDBG3_CHR em VRAM $6500
+        lda Current_Stage
+        cmp #STAGE_2
+        bne @SkipStage2BG3Reload
+
+        ldx #$6500                      ; VRAM $6000 + ($A0 * 8 words) = $6500
+        stx VMADDL
+        ldx #($A0 * 16)                 ; Offset byte $0A00 em HUDBG3_CHR
+@LoadStage2PortraitTiles:
+        lda f:HUDBG3_CHR, x
+        sta VMDATAL
+        inx
+        lda f:HUDBG3_CHR, x
+        sta VMDATAH
+        inx
+        cpx #($100 * 16)                ; Até o fim de $FF (4096 bytes)
+        bcc @LoadStage2PortraitTiles
+
+@SkipStage2BG3Reload:
 
 
         ; 4. Limpa BG1 ($4000) e BG2 ($4800) com Tile $FF (Transparente)
@@ -382,10 +427,17 @@ Club_Sky_HDMA_Table:
         jsr DrawClubVaderBodyLeftEdge   ; Esq-Frente-Outer (Col 0..6, Row 16..19)
         jsr DrawClubVaderBodyRightEdge  ; Dir-Frente-Outer (Col 25..31, Row 16..19)
 
+        
         ; --- C. Corpos e Cabeças dos 2 DJs no BG1 com PRIORIDADE 1 ($30) ---
+        ; --- C. DJ(s) no BG1 com PRIORIDADE 1 ($30) ---
         lda #CLUB_PAL_PRIO
         sta z:DP_TEMP_04
 
+        lda Current_Stage
+        cmp #STAGE_2
+        beq @DrawSingleStage2DJ
+
+        ; Arena 1.5: 2 DJs (Col 11..14 e Col 17..20, Row 7..14)
         lda #$80
         ldx #($4000 + (7 * 32) + 11)
         jsr DrawBG32x32Block
@@ -401,6 +453,21 @@ Club_Sky_HDMA_Table:
         lda #$C4
         ldx #($4000 + (11 * 32) + 17)
         jsr DrawBG32x32Block
+        bra @AfterDrawDJs
+
+@DrawSingleStage2DJ:
+        ; Arena 2.5: 1 único DJ 32x64 centralizado (Col 14..17, Row 7..14)
+        ; Blocos 16x16: $8C,$8E (Row 7..8), $AC,$AE (Row 9..10), $CC,$CE (Row 11..12), $EC,$EE (Row 13..14)
+        lda #$8C
+        ldx #($4000 + (7 * 32) + 14)
+        jsr DrawBG32x32Block
+
+        lda #$CC
+        ldx #($4000 + (11 * 32) + 14)
+        jsr DrawBG32x32Block
+
+@AfterDrawDJs:
+
 
         ; --- D. Mesa de DJ no BG1 descida 16px (Row 14..21) com PRIORIDADE 1 ($30/$70) ---
         jsr DrawClubDJTable
@@ -1213,11 +1280,19 @@ Club_Sky_HDMA_Table:
         sta INIDISP
         stz NMITIMEN
 
+        LDA Current_Stage
+        cmp #STAGE_2
+        beq @AdvanceToStage3
         lda #STAGE_2
+        bra @StoreNextStage
+@AdvanceToStage3:
+        lda #STAGE_3
+@StoreNextStage:
         sta Current_Stage
         lda #GAME_STATE_PLAYING
         sta Game_State
         jsr InitDemo
+
 
         lda #1
         sta HUD_Dirty_Flag

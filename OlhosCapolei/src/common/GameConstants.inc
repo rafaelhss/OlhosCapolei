@@ -24,6 +24,7 @@ STAGE_TUTORIAL     = 0
 STAGE_1            = 1
 STAGE_1_5          = 2
 STAGE_2            = 3
+STAGE_3            = 4
 STAGE_COUNT        = 4
 
 
@@ -176,6 +177,8 @@ QUOTE_TUT_DEFEND     = 3
 QUOTE_TUT_DODGE      = 4
 QUOTE_TUT_CONTAINER  = 5
 QUOTE_TUT_SUPER      = 6
+QUOTE_BOSS_INTRO  = 8
+QUOTE_BOSS2_INTRO = 9
 
 
 

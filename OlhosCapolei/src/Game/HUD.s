@@ -74,6 +74,7 @@ GO_BG3_ROW        = 5           ; Posição Y (0..20) -> 5 * 8  = 40px (levement
 GO_ANIM_MASK      = $08         ; Velocidade da animação ($08 = troca a cada 8 frames; $10 = 16 frames)
 GO_TILE_BASE      = $20         ; Sprite da Britney (tiles $20..$97)
 BOSS_GO_TILE_BASE = $88         ; Sprite do Chefe na arena (tiles $88..$FF)
+BOSS2_GO_TILE_BASE = $A0        ; Sprite do Chefe 2.5 na arena (tiles $A0..$FF, 32x64)
 
 
 
@@ -204,7 +205,8 @@ Britney_Quotes_Table:
         .word .loword(Quote6_L1), .loword(Quote6_L2)    ; 6: SUPER TECHNO
         .word .loword(Quote7_L1), .loword(Quote7_L2)    ; 7: VITORIA CHEFE 1.5
         .word .loword(Quote8_L1), .loword(Quote8_L2)    ; 8: FALA DE ENTRADA DO CHEFE
-     
+        .word .loword(Quote9_L1), .loword(Quote9_L2)    ; 9: FALA DE ENTRADA DO CHEFE 2.5
+
 
 BritneyQuote Quote0, "'GIMME, GIMME", "   MORE!'    "
 BritneyQuote Quote1, "'LET'S HAVE A", "TECHNO PARTY!"
@@ -216,6 +218,7 @@ BritneyQuote Quote5, "X TO GRAB    ", "R TO STORE!  "
 BritneyQuote Quote6, "FULL METER?  ", "PRESS A!     "
 BritneyQuote Quote7, "STRONGER THAN", "  YESTERDAY! "
 BritneyQuote Quote8, "WE ONLY HERE ", " 2 MAKE U GO!"
+BritneyQuote Quote9, " GET MENTAL  ", "IN THE HOUSE!"
 
 
 
@@ -1084,13 +1087,27 @@ Techno_Bot_Tiles:
         sta Go_Sign_Dirty
 
 @DrawBaseBritney:
-        ; Escolhe base de tiles: $88 se estiver na arena do chefe, $20 se for a Britney
+        ; Escolhe base de tiles:
+        ; - Se estiver na vitória, sempre usa Britney ($20)
+        lda Game_State
+        cmp #GAME_STATE_BOSS_VICTORY
+        beq @UseBritneyBase
+
         lda Boss_Arena_Active
         beq @UseBritneyBase
-        lda #BOSS_GO_TILE_BASE          ; $88
+
+        ; Se estiver na Arena 2.5 (STAGE_2), desenha retrato 32x64 centralizado (Col 23..26, Row 5..12)
+        lda Current_Stage
+        cmp #STAGE_2
+        bne @UseStage1BossBase
+        jmp @RenderStage2BossPortrait
+
+@UseStage1BossBase:
+        lda #BOSS_GO_TILE_BASE          ; $88 (64x64)
         bra @RenderGrid
 @UseBritneyBase:
-        lda #GO_TILE_BASE               ; $20
+        lda #GO_TILE_BASE               ; $20 (64x64)
+
 
 @RenderGrid:
         sta z:DP_TEMP_00
@@ -1163,8 +1180,10 @@ Techno_Bot_Tiles:
 
 @Continue3:
         lda Boss_Arena_Active
-        bne @CheckWhichQuote            ; Não pisca o tile $63/$2C da Britney sobre a arte $88 do Chefe!
+        beq @Continue4
+        jmp @CheckWhichQuote            ; Não pisca o tile $63/$2C da Britney sobre a arte $88 do Chefe!
 
+@Continue4:
         ; Endereço VRAM do tile que pisca (Linha 4, Coluna 3 dentro da Britney 8x8):
         ldx #($5000 + ((GO_BG3_ROW + 4) * 32) + (GO_BG3_COL + 3))
         stx VMADDL
@@ -1188,6 +1207,81 @@ Techno_Bot_Tiles:
         lda z:DP_TEMP_00                ; Se $00, está apagando o aviso
         bne @CheckWhichQuote
         jmp @ClearQuoteText
+@RenderStage2BossPortrait:
+        lda #$80
+        sta VMAINC
+
+        ; Limpa toda a área 8x8 (Col 23..30, Row 5..12) e desenha o retrato 32x64 nas 4 primeiras colunas (Col 23..26)
+        ; Assim não sobra lixo da Britney nas colunas 27..30 e tudo fica alinhado às colunas 23..26, linhas 5..12!
+        lda #BOSS2_GO_TILE_BASE         ; $A0
+        sta z:DP_TEMP_00
+
+        rep #$20
+        .a16
+        lda #($5000 + (GO_BG3_ROW * 32) + GO_BG3_COL)
+        sta z:DP_TEMP_06_WORD
+        sep #$20
+        .a8
+
+        ldy #0                          ; 8 linhas (Row 5..12)
+@S2RowLoop:
+        rep #$20
+        .a16
+        lda z:DP_TEMP_06_WORD
+        sta VMADDL
+        clc
+        adc #32
+        sta z:DP_TEMP_06_WORD
+        sep #$20
+        .a8
+
+        ; Colunas 0..3 (Col 23..26): 4 tiles de largura do retrato 32x64
+        lda z:DP_TEMP_00
+        sta z:DP_TEMP_01
+        ldx #0
+@S2PortraitColLoop:
+        lda z:DP_TEMP_01
+        sta VMDATAL
+        lda #GO_BG3_ATTR
+        sta VMDATAH
+        inc z:DP_TEMP_01
+        inx
+        cpx #4
+        bcc @S2PortraitColLoop
+
+        ; Colunas 4..7 (Col 27..30): limpa com tile transparente ($00) para não sobrar lixo da Britney
+        ldx #0
+@S2ClearRightColLoop:
+        stz VMDATAL
+        lda #$2C
+        sta VMDATAH
+        inx
+        cpx #4
+        bcc @S2ClearRightColLoop
+
+        ; Próxima linha de tiles no HUDBG3.CHR:
+        ; Linhas 0..5 avançam +$10 ($A0 -> $B0 -> $C0 -> $D0 -> $E0 -> $F0)
+        ; Linha 6 salta para $E4 e Linha 7 avança +$10 para $F4
+        iny
+        cpy #6
+        beq @S2JumpToE4
+        cpy #8
+        bcs @S2PortraitDone
+
+        lda z:DP_TEMP_00
+        clc
+        adc #$10
+        sta z:DP_TEMP_00
+        bra @S2RowLoop
+
+@S2JumpToE4:
+        lda #$E4
+        sta z:DP_TEMP_00
+        bra @S2RowLoop
+
+@S2PortraitDone:
+        jmp @CheckWhichQuote
+
 
 @CheckWhichQuote:
         ; Busca ponteiros das 2 linhas na Britney_Quotes_Table (Go_Quote_Mode * 4)

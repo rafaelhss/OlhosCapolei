@@ -16,6 +16,8 @@
 .import BigHero
 .import Boss_Arena_Active
 .import StartBossVictory, UpdateBossVictory
+.import Current_Stage
+
 
 .segment "RODATA"
 Boss_OAM_Hi_Byte:
@@ -130,11 +132,19 @@ Boss_High_Bits:   .res 1
 .segment "CODE"
 
 .proc InitChemicalBosses
-        php
+        PHP
         sep #$20
         rep #$10
         .a8
         .i16
+
+        lda Current_Stage
+        cmp #STAGE_2
+        bne @ContinueInit
+        plp
+        rts
+
+@ContinueInit:
 
         ldx #0
 @ClearLoop:
@@ -192,6 +202,9 @@ Boss_High_Bits:   .res 1
         .a8
         .i16
         lda Boss_Arena_Active
+        beq @Done
+        lda Current_Stage
+        cmp #STAGE_2
         beq @Done
 
         ldx #.loword(ChemicalBoss1)
@@ -539,7 +552,10 @@ Boss_High_Bits:   .res 1
         .i16
         lda Boss_Arena_Active
         beq @Exit
-
+        lda Current_Stage
+        cmp #STAGE_2
+        BEQ @Exit
+        
         stx Boss_OAM_Ptr
 
         ldx #.loword(ChemicalBoss1)

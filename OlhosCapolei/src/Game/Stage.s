@@ -12,11 +12,14 @@
 .include "MediumCrab.inc"
 
 
+
 .export UpdateStageDirector
 .export Tutorial_Script
 .export Stage_Scripts_Table
 .export Stage_Sky_Colors_Table
 .export Stage1_Boss_Script
+.export Stage2_Boss_Script
+
 
 .import  Camera_X, Stage_Script_Ptr
 .import  Enemy_AI_Pool
@@ -28,7 +31,8 @@
 
 .segment "RODATA"
 
-QUOTE_BOSS_INTRO = 8
+
+
 
 Stage1_Boss_Script:
     ; Fala de entrada do Chefe no inicio da Boate (Cam_X = 0, duracao = 180 frames):
@@ -43,6 +47,15 @@ Stage1_Boss_Script:
     .word 0, 220
     .byte 150, (SPAWN_KIND_WEAPON | WEAPON_ID_ROCK), $6D, $01
     
+    ; Trava o diretor no script do chefe (aguarda fim manual / vitoria)
+    .word $FFFF
+
+
+Stage2_Boss_Script:
+    ; Fala de entrada do Chefe da Fase 2 no inicio da Boate (Cam_X = 0, duracao = 180 frames):
+    .word ($1000 | 0), 180
+    .byte QUOTE_BOSS2_INTRO, 0, 0, 0
+
     ; Trava o diretor no script do chefe (aguarda fim manual / vitoria)
     .word $FFFF
 
@@ -318,41 +331,16 @@ Stage1_5_Direct_Script:
 
 .export Stage2_Script
 Stage2_Script:
-    ; Fase 2 (Anoitecer): Ja comeca com dois inimigos brotando!
-    .word 0, 160
-    .byte 120, ENEMY_TYPE_VADER, $00, 0
-
-
-    .word 0, 210
-    .byte 145, ENEMY_TYPE_RAPA, $01, 60
-
-    ; Arma logo no inicio (Cam_X = 0) em X = 120, Y = 150:
-    .word 0, 120
-    .byte 150, (SPAWN_KIND_WEAPON | WEAPON_ID_ROCK), $6D, $01
-
-    ; Pedra no chao (Cam_X = 0)
-    .word 0, 220
-    .byte 150, (SPAWN_KIND_WEAPON | WEAPON_ID_HAMMER), $0E, $01
-
-     .word 0, 210
-    .byte 165, (SPAWN_KIND_WEAPON | WEAPON_ID_WOOD), $00, $04
-
-
-    .word 0, 310
-    .byte 165, (SPAWN_KIND_WEAPON | WEAPON_ID_CHAIN), $00, $04
 
     .word 0, 410
     .byte 165, (SPAWN_KIND_WEAPON | WEAPON_ID_PISTOL), $00, $04
 
-    .word 0, 510
-    .byte 165, (SPAWN_KIND_WEAPON | WEAPON_ID_HAMMER), $00, $04
-
-
-
     .word 150, 380
     .byte 115, ENEMY_TYPE_DENGUE, $02, 0
 
-
+    ; Inicia Fade-Out para a Arena 2.5 (Boate) ao chegar em Cam_X = 450:
+    .word ($0800 | 450), 0
+    .byte 0, 0, 0, 0
 
     .word $FFFF
 
@@ -362,6 +350,8 @@ Stage_Scripts_Table:
     .word .loword(Stage1_Script)
     .word .loword(Stage1_5_Direct_Script)
     .word .loword(Stage2_Script)
+    .word .loword(Stage1_Script)        ; 4: STAGE_3 (temporário até criar Fase 3)
+
 
 ; Cores do céu (Índice $00 da CGRAM em RGB555) por fase:
 Stage_Sky_Colors_Table:
@@ -369,6 +359,7 @@ Stage_Sky_Colors_Table:
     .word $7E90                         ; 1: Fase 1   - Azul claro padrão
     .word $651F                         ; 2: Fase 1.5 - Rosa da Boate
     .word $2406                         ; 3: Fase 2   - Azul-arroxeado escuro (Anoitecer)
+    .word $7E90                         ; 4: Fase 3   - Azul claro padrão (temporário)
 
 
 
