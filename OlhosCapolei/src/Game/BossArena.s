@@ -17,8 +17,6 @@
 .import Game_State
 .import Camera_X
 .import Camera_Lock_X
-.import Go_Sign_Timer
-.import Go_Sign_Dirty
 .import Stage_Max_Camera_X
 .import Stage_Script_Ptr
 .import HUD_Dirty_Flag
@@ -38,7 +36,7 @@
 .import BoatePal
 
 .import Go_Quote_Mode, Go_Sign_Timer, Go_Sign_Dirty
-.import Current_Stage, InitDemo, UpdateBigHero
+.import Current_Stage, InitDemo
 .import Victory_Summary_Drawn
 
 .segment "RODATA"
@@ -65,16 +63,6 @@ Club_Sky_HDMA_Table:
         .byte 16, $E0   ; Linhas 144..159: COLDATA Cinza R=G=B=0
         .byte 64, $E0   ; Linhas 160..223: COLDATA Preto puro (R=G=B=0)
         .byte $00       ; Fim da tabela HDMA
-
-
-; ==============================================================================
-; Circle_R40_Lut: Meia-largura (dx) pre-calculada para circulo perfeito R = 40
-; ==============================================================================
-Circle_R40_Lut:
-        .byte 40, 40, 40, 40, 40, 40, 40, 39, 39, 39
-        .byte 39, 38, 38, 38, 37, 37, 37, 36, 36, 35
-        .byte 35, 34, 33, 33, 32, 31, 30, 30, 29, 28
-        .byte 26, 25, 24, 22, 21, 19, 17, 15, 12,  9
 
 
 
@@ -1179,9 +1167,7 @@ Circle_R40_Lut:
         .i16
         lda #GAME_STATE_BOSS_VICTORY
         sta Game_State
-        lda #1
-        sta Boss_Victory_Phase          ; Flag: 1 = precisa desenhar sumario no proximo VBlank
-
+      
         ; Ativa a Britney (Quote 7: "STRONGER THAN YESTERDAY!")
         lda #7
         sta Go_Quote_Mode
@@ -1256,5 +1242,3 @@ Boss_Arena_Active: .res 1
 Club_Anim_Timer:   .res 1
 Club_Anim_Frame:   .res 1
 
-Boss_Victory_Phase:   .res 1    ; 0=Fechando circulo, 1=Texto/Britney + espera START
-.export Boss_Victory_Phase

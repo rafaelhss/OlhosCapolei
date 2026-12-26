@@ -622,12 +622,7 @@ Britney_Layout_64x128:
         sta CGDATA
 
 
-
-        ; Limpa o Tilemap do BG3 ($5000 a $53FF) com Tile $00 (Transparente)
-        ldx #$5000
-        stx VMADDL
-        ldx #0
-        
+       
         ; Limpa o Tilemap do BG3 ($5000 a $53FF) com Tile $00 (Transparente)
         jsr ClearBG3Tilemap
 

@@ -58,7 +58,6 @@
 .import InitAllMeleeCrabs, InitAllWeapons, ResetEnemyBullets, ResetSpecialItems, Stage1_Boss_Script
 .import UpdateBossVictory
 .import DrawBossVictorySummary
-.import Boss_Victory_Phase
 .import ClearBG3Tilemap
 .import ApplyBossVictoryDimEffect
 

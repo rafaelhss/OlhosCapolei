@@ -18,7 +18,7 @@
 .export Stage_Sky_Colors_Table
 .export Stage1_Boss_Script
 
-.import  Camera_X, Stage_Script_Ptr, Stage_Script_Idx
+.import  Camera_X, Stage_Script_Ptr
 .import  Enemy_AI_Pool
 .import  SetupWeaponStats
 .import  TriggerMiniCrabSwarm
@@ -27,7 +27,6 @@
 
 
 .segment "RODATA"
-STAGE_ENEMY_POOL_COUNT = 4
 
 Stage1_Boss_Script:
     ; Arma logo no inicio (Cam_X = 0) em X = 220, Y = 150:
@@ -445,7 +444,7 @@ Stage_Sky_Colors_Table:
         .a16
         ldx #0
 @Loop:
-        cpx #(STAGE_ENEMY_POOL_COUNT * 2)
+        cpx #(ENEMY_POOL_COUNT * 2)
         bcs @WaveCleared
 
         lda a:Enemy_AI_Pool, x
@@ -570,7 +569,7 @@ Stage_Sky_Colors_Table:
         .a8
         ldx #0
 @FindLoop:
-        cpx #(STAGE_ENEMY_POOL_COUNT * 2)
+        cpx #(ENEMY_POOL_COUNT * 2)
         bcc @CheckSlot
         clc
         rts

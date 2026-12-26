@@ -95,6 +95,7 @@ L_BUTTON        = $0020 ; Botão L (Defesa / Guarda)
 
 
 MEDIUM_CRAB_POOL_COUNT = 4
+ENEMY_POOL_COUNT = 4
 
 .INCLUDE "DirectPage.inc"
 

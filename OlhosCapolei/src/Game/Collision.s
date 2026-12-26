@@ -57,7 +57,7 @@ VADER_KNOCKBACK = 12
 
 .segment "RODATA"
 ; Tabelas de ponteiros 16-bit para iteração limpa
-ENEMY_POOL_COUNT = 4
+
 
 
 Collectible_Bit_Table:
@@ -1267,8 +1267,7 @@ Collectible_Bit_Table:
         jsr PlaySFX
 
         ; Limpa eventuais Mini Crabs do arrastão
-        ldy #0
-@ClearSwarmLoop:
+
         jsr ClearMiniCrabSwarm
 
 @InitClearMediumCrabs:
