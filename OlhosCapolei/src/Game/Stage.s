@@ -28,7 +28,13 @@
 
 .segment "RODATA"
 
+QUOTE_BOSS_INTRO = 8
+
 Stage1_Boss_Script:
+    ; Fala de entrada do Chefe no inicio da Boate (Cam_X = 0, duracao = 180 frames):
+    .word ($1000 | 0), 180
+    .byte QUOTE_BOSS_INTRO, 0, 0, 0
+
     ; Arma logo no inicio (Cam_X = 0) em X = 220, Y = 150:
     ; Byte 5 = SPAWN_KIND_WEAPON | WEAPON_ID_*
     ; Byte 6 = Tile_ID ($6D = Pedra, $06 = Pau/Pistola/Corrente, $0E = Martelo)

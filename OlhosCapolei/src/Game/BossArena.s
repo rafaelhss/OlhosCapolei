@@ -1166,7 +1166,9 @@ Club_Sky_HDMA_Table:
         .a8
         .i16
         lda #GAME_STATE_BOSS_VICTORY
-        sta Game_State
+        STA Game_State
+        
+        stz Boss_Arena_Active
       
         ; Ativa a Britney (Quote 7: "STRONGER THAN YESTERDAY!")
         lda #7

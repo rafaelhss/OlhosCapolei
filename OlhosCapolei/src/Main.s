@@ -60,6 +60,8 @@
 .import DrawBossVictorySummary
 .import ClearBG3Tilemap
 .import ApplyBossVictoryDimEffect
+.import UpdateStageFadeIn
+
 
 ;-------------------------------------------------------------------------------
 
@@ -315,6 +317,8 @@ _ResetAlign:
 
         lda RDNMI               ; Lê e limpa o flag indicador de interrupção de NMI
 
+        jsr UpdateStageFadeIn
+        
         ; 1. Envia OAMMIRROR via DMA
         tsx
         pea OAMMIRROR

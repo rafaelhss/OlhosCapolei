@@ -80,6 +80,7 @@
 .import Stage_Max_Camera_X,Boss_Arena_Active
 
 .import Stage_Timer_Frames, Stage_Timer_Sec, Stage_Timer_Min
+.import Stage_Fade_In
 .import Stage_Attacks_Total, Stage_Attacks_Landed, Stage_Damage_Taken
 
 
@@ -474,9 +475,14 @@ Britney_Layout_64x128:
 
         JSR InitAudio                   ; ◄ AQUI! Antes de ligar o NMITIMEN ($81)
 
-        ; Libera o blackout, coloca o brilho no máximo
-        lda #$0f
+
+        
+        ; Inicia com brilho 0 (sem Forced Blank) e dispara o Fade-In no Effects.s!
+        lda #$00
         sta INIDISP
+        lda #1
+        sta Stage_Fade_In
+
 
         ; Habilita NMI e leitura automática de controles (Joypad Auto-polling)
         lda #$81

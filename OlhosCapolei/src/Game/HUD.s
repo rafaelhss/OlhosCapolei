@@ -23,15 +23,16 @@
 .import     Mosaic_Level
 .import     Mosaic_Timer
 .import     Collectibles_Count
-.import FrameCounter, Go_Sign_Timer, Go_Sign_Dirty
-.import Camera_Lock_X
-.import Super_Flash_Timer
-.import Rave_Mode_Active
-.import Techno_Text_Drawn
-.import HideUnusedOAMSlots
-.import Go_Quote_Mode
+.import     FrameCounter, Go_Sign_Timer, Go_Sign_Dirty
+.import     Camera_Lock_X
+.import     Rave_Mode_Active
+.import     Techno_Text_Drawn
+.import     HideUnusedOAMSlots
+.import     Go_Quote_Mode
 .import     Stage_Timer_Sec, Stage_Timer_Min
 .import     Stage_Attacks_Total, Stage_Attacks_Landed, Stage_Damage_Taken, Victory_Summary_Drawn
+.import     Stage_Fade_In
+.import     Boss_Arena_Active
 
 
 
@@ -63,19 +64,16 @@ Victory_Lbl_Dmg:
 Victory_Lbl_Pct:
         .byte CHR_SPACE, CHR_PERCENT, CHR_SPACE, CHR_SPACE ; " %  " (4 bytes)
 
-
-
 Victory_Lbl_Start:
         .byte CHR_P, CHR_R, CHR_E, CHR_S, CHR_S, CHR_SPACE, CHR_S, CHR_T, CHR_A, CHR_R, CHR_T ; "PRESS START" (11)
 
 
 ; --- CONFIGURAÇÃO DO AVISO "GO GO GO!" (64x64 no BG3) ---
-GO_BG3_COL      = 23            ; Posição X (0..24) -> 23 * 8 = 184px (canto direito)
-GO_BG3_ROW      = 5             ; Posição Y (0..20) -> 5 * 8  = 40px (levemente superior)
-GO_ANIM_MASK    = $08           ; Velocidade da animação ($08 = troca a cada 8 frames; $10 = 16 frames)
-;GO_TILE_BASE    = $18           ; Tile inicial do britney.chr na VRAM ($60C0)
-;GO_TILE_BASE    = $1C           ; Deslocado +4 tiles por causa de L, T, N, P ($18..$1B)
-GO_TILE_BASE    = $20           ; Britney 64x64 começa no tile $30
+GO_BG3_COL        = 23          ; Posição X (0..24) -> 23 * 8 = 184px (canto direito)
+GO_BG3_ROW        = 5           ; Posição Y (0..20) -> 5 * 8  = 40px (levemente superior)
+GO_ANIM_MASK      = $08         ; Velocidade da animação ($08 = troca a cada 8 frames; $10 = 16 frames)
+GO_TILE_BASE      = $20         ; Sprite da Britney (tiles $20..$97)
+BOSS_GO_TILE_BASE = $88         ; Sprite do Chefe na arena (tiles $88..$FF)
 
 
 
@@ -111,11 +109,10 @@ CHR_Y         = $19
 CHR_Z         = $1A
 CHR_EXCL      = $1B             ; '!'
 CHR_QUEST     = $1C             ; '?'
+CHR_COMMA     = $1F             ; ','
+CHR_PERCENT   = $2F             ; '%'
 CHR_1         = $1D             ; '1'
 CHR_2         = $1E             ; '2'
-CHR_COMMA     = $1F             ; ','
-CHR_QUOTE     = $2B             ; '"'
-CHR_PERCENT   = $2F
 
 
 TILE_BAR_EMPTY  = $28           ; Barra vazia
@@ -124,13 +121,10 @@ TILE_SOLID_BLK  = $2A           ; Bloco sólido (faixa Game Over)
 
 
 
-; Letras A-Z (ASCII $41..$5A -> CHR_A..CHR_Z)
 ; =============================================================================
 ;   MAPEAMENTO ASCII -> TILES DA FONTE BG3 (ca65 .charmap)
+;   (NÃO DUPLICAR EM OUTRO LUGAR DO ARQUIVO!)
 ; =============================================================================
-; ==============================================================================
-; MAPEAMENTO EXATO DO HUDBG3.CHR (NÃO DUPLICAR EM OUTRO LUGAR DO ARQUIVO!)
-; ==============================================================================
 .charmap ' ', $00
 .charmap 'A', $01
 .charmap 'B', $02
@@ -161,8 +155,6 @@ TILE_SOLID_BLK  = $2A           ; Bloco sólido (faixa Game Over)
 .charmap '!', $1B
 .charmap '?', $1C
 .charmap ',', $1F
-.charmap ':', $1F       ; Usa ',' se não houver ':' no CHR
-.charmap '%', $1F       ; Usa ',' se não houver '%' no CHR
 
 ; Dígitos injetados em $48..$4F (0..7) e $58..$59 (8..9)
 .charmap '0', $48
@@ -194,13 +186,12 @@ TILE_SOLID_BLK  = $2A           ; Bloco sólido (faixa Game Over)
 
 GO_BG3_ATTR     = $28           ; Prioridade 1 + Sub-paleta 2 do BG3
 
-GO_TEXT_ROW1    = GO_BG3_ROW + 8        ; Linha imediatamente abaixo da Britney
+GO_TEXT_ROW1    = GO_BG3_ROW + 8        ; Linha imediatamente abaixo do retrato
 GO_TEXT_COL1    = GO_BG3_COL - 4        ; 13 caracteres
 GO_TEXT_ROW2    = GO_BG3_ROW + 9        ; Segunda linha do texto
-GO_TEXT_COL2    = GO_BG3_COL + 1        ; 6 caracteres
 
 ; =============================================================================
-;   TABELA DE LEGENDAS DA BRITNEY (2 linhas x 13 tiles por frase)
+;   TABELA DE LEGENDAS DA BRITNEY / CHEFE (2 linhas x 13 tiles por frase)
 ;   Cada entrada ocupa 4 bytes: .word Line1_Ptr, Line2_Ptr
 ; =============================================================================
 Britney_Quotes_Table:
@@ -212,7 +203,8 @@ Britney_Quotes_Table:
         .word .loword(Quote5_L1), .loword(Quote5_L2)    ; 5: CONTÊINER (R)
         .word .loword(Quote6_L1), .loword(Quote6_L2)    ; 6: SUPER TECHNO
         .word .loword(Quote7_L1), .loword(Quote7_L2)    ; 7: VITORIA CHEFE 1.5
-
+        .word .loword(Quote8_L1), .loword(Quote8_L2)    ; 8: FALA DE ENTRADA DO CHEFE
+     
 
 BritneyQuote Quote0, "'GIMME, GIMME", "   MORE!'    "
 BritneyQuote Quote1, "'LET'S HAVE A", "TECHNO PARTY!"
@@ -223,6 +215,7 @@ BritneyQuote Quote4, "PRESS B TO   ", "DODGE ENEMY! "
 BritneyQuote Quote5, "X TO GRAB    ", "R TO STORE!  "
 BritneyQuote Quote6, "FULL METER?  ", "PRESS A!     "
 BritneyQuote Quote7, "STRONGER THAN", "  YESTERDAY! "
+BritneyQuote Quote8, "WE ONLY HERE ", " 2 MAKE U GO!"
 
 
 
@@ -509,17 +502,18 @@ Techno_Bot_Tiles:
 ; =============================================================================
 .proc InitMenuScreen
         php
-        sep #$20
         rep #$10
-        .a8
+        sep #$20
         .i16
+        .a8
+
+        stz Stage_Fade_In               ; Cancela qualquer fade-in pendente antes do Forced Blank!
+        lda #$80                        ; Forced Blank (desliga a tela para mexer na VRAM/CGRAM)
+        sta INIDISP
 
         stz Mosaic_Level
         stz Mosaic_Timer
         stz MOSAIC                      ; Desliga o mosaico ($2106 = $00)
-
-        lda #$80                        ; Forced Blank (desliga a tela para mexer na VRAM/CGRAM)
-        sta INIDISP
 
         ; --- LIMPA O TILEMAP DO BG3 ($5000 a $53FF) ---
         jsr ClearBG3Tilemap
@@ -529,7 +523,6 @@ Techno_Bot_Tiles:
         stz SlowMo_Counter
         stz HUD_Dirty_Flag
         stz Current_Stage
-        stz Super_Flash_Timer
         stz BigHero + BigHeroStruct::Super_Meter
 
         stz Go_Sign_Timer
@@ -540,12 +533,6 @@ Techno_Bot_Tiles:
         .a16
         lda #$FFFF
         sta Camera_Lock_X
-        sep #$20
-        .a8
-
-        rep #$20
-        .a16
-        lda #$FFFF
         sta HUD_Last_Enemy_Ptr
         sep #$20
         .a8
@@ -665,7 +652,7 @@ Techno_Bot_Tiles:
         .a8
         .i16
 
-        ; --- 1. ALTERNA ENTRE TUTORIAL (0), FASE 1 (1) E FASE 2 (2) ---
+        ; --- 1. ALTERNA ENTRE TUTORIAL (0), FASE 1 (1), FASE 1.5 (2) E FASE 2 (3) ---
         rep #$20
         .a16
         lda JOYTRIGGER1
@@ -806,17 +793,17 @@ Techno_Bot_Tiles:
         ldx #$5045                      ; Linha 2, Coluna 5 do Tilemap BG3
         stx VMADDL
 
-        LDA #CHR_B                      ; Troque $09 por CHR_B
+        lda #CHR_B
         sta VMDATAL
         lda #$2C
         sta VMDATAH
 
-        lda #CHR_O                      ; Troque $06 por CHR_O
+        lda #CHR_O
         sta VMDATAL
         lda #$2C
         sta VMDATAH
 
-        lda #CHR_Y                      ; Troque $0C por CHR_Y
+        lda #CHR_Y
         sta VMDATAL
         lda #$2C
         sta VMDATAH
@@ -835,10 +822,10 @@ Techno_Bot_Tiles:
         tya
         cmp BigHero + BigHeroStruct::HP
         bcc @HeroFullBlock
-        lda #TILE_BAR_EMPTY                       ; Tile $02 = Bloco Vazio
+        lda #TILE_BAR_EMPTY             ; Bloco Vazio
         bra @WriteHeroBlock
 @HeroFullBlock:
-        lda #TILE_BAR_FULL                        ; Tile $01 = Bloco Cheio
+        lda #TILE_BAR_FULL              ; Bloco Cheio
 @WriteHeroBlock:
         sta VMDATAL
         lda #$2C
@@ -849,7 +836,7 @@ Techno_Bot_Tiles:
         bcc @HeroBarLoop
 
 
-          ; --- RODAPÉ: MEDIDOR "TECHNO PARTY" (11 letras + 1 espaço, Linha 26) ---
+        ; --- RODAPÉ: MEDIDOR "TECHNO PARTY" (11 letras + 1 espaço, Linha 26) ---
         ldx #$5342                      ; Linha 26, Coluna 2
         stx VMADDL
 
@@ -951,10 +938,10 @@ Techno_Bot_Tiles:
         tya
         cmp z:DP_TEMP_00
         bcc @EnemyFullBlock
-        lda #TILE_BAR_EMPTY                        ; Bloco Vazio
+        lda #TILE_BAR_EMPTY             ; Bloco Vazio
         bra @WriteEnemyBlock
 @EnemyFullBlock:
-        lda #TILE_BAR_FULL                        ; Bloco Cheio
+        lda #TILE_BAR_FULL              ; Bloco Cheio
 @WriteEnemyBlock:
         sta VMDATAL
         lda #$2C
@@ -1055,9 +1042,8 @@ Techno_Bot_Tiles:
 
 ; =============================================================================
 ;   UpdateGoSignAnim
-;   Alterna entre Frame 1 (00) e Frame 2 (08) da Britney (64x64) no BG3
+;   Desenha retrato 64x64 (Britney $20 ou Chefe $88) e legendas no BG3
 ; =============================================================================
-
 .proc UpdateGoSignAnim
         php
         sep #$20
@@ -1078,7 +1064,6 @@ Techno_Bot_Tiles:
         bra @DrawBaseBritney
 
 @Continue:
-
         lda Go_Sign_Timer
         bne @TickTimer
 
@@ -1087,7 +1072,7 @@ Techno_Bot_Tiles:
         bne @Continue2
         JMP @Exit
         
- @Continue2:       
+@Continue2:       
         stz Go_Sign_Dirty
         lda #$00                        ; Flag $00 = apagar
         bra @RenderGrid
@@ -1099,7 +1084,13 @@ Techno_Bot_Tiles:
         sta Go_Sign_Dirty
 
 @DrawBaseBritney:
-        lda #GO_TILE_BASE               ; Sempre usa a mesma base (64x64)
+        ; Escolhe base de tiles: $88 se estiver na arena do chefe, $20 se for a Britney
+        lda Boss_Arena_Active
+        beq @UseBritneyBase
+        lda #BOSS_GO_TILE_BASE          ; $88
+        bra @RenderGrid
+@UseBritneyBase:
+        lda #GO_TILE_BASE               ; $20
 
 @RenderGrid:
         sta z:DP_TEMP_00
@@ -1130,7 +1121,6 @@ Techno_Bot_Tiles:
 
         sta z:DP_TEMP_01
         LDX #0                          ; 8 colunas (0..7)
-        
         
 @ColLoop:
         lda z:DP_TEMP_01
@@ -1165,15 +1155,17 @@ Techno_Bot_Tiles:
         bcc @RowLoop
 
         ; =====================================================================
-        ; ANIMAÇÃO ECONÔMICA: ALTERNA SOMENTE O TILE $63 <-> $2C NA MESMA BASE
+        ; ANIMAÇÃO ECONÔMICA: ALTERNA SOMENTE O TILE $63 <-> $2C NA BRITNEY
         ; =====================================================================
         lda Go_Sign_Timer
         bne @Continue3
         jmp @ClearQuoteText             ; Se timer zerou, o grid já foi apagado acima
 
 @Continue3:
-        ; Endereço VRAM do tile que pisca (ex: Linha 4, Coluna 3 dentro da Britney 8x8):
-        ; Fórmula: $5000 + ((GO_BG3_ROW + LINHA_REL) * 32) + (GO_BG3_COL + COL_REL)
+        lda Boss_Arena_Active
+        bne @CheckWhichQuote            ; Não pisca o tile $63/$2C da Britney sobre a arte $88 do Chefe!
+
+        ; Endereço VRAM do tile que pisca (Linha 4, Coluna 3 dentro da Britney 8x8):
         ldx #($5000 + ((GO_BG3_ROW + 4) * 32) + (GO_BG3_COL + 3))
         stx VMADDL
 
@@ -1191,7 +1183,7 @@ Techno_Bot_Tiles:
         
 
         ; =====================================================================
-        ; DESENHA OU APAGA AS 2 LINHAS DE TEXTO (GIMME MORE ou TECHNO PARTY)
+        ; DESENHA OU APAGA AS 2 LINHAS DE TEXTO DA LEGENDA
         ; =====================================================================
         lda z:DP_TEMP_00                ; Se $00, está apagando o aviso
         bne @CheckWhichQuote
@@ -1246,6 +1238,7 @@ Techno_Bot_Tiles:
         cpy #13
         bcc @WriteQuote2Loop
         bra @Exit
+
 @ClearQuoteText:
         ; --- Apaga Linha 1 (13 tiles) ---
         ldx #($5000 + (GO_TEXT_ROW1 * 32) + GO_TEXT_COL1)
@@ -1259,7 +1252,7 @@ Techno_Bot_Tiles:
         cpy #13
         bcc @ClearQuote1Loop
 
-        ; --- Apaga Linha 2 (13 tiles a partir de GO_TEXT_COL1 cobre ambos os modos!) ---
+        ; --- Apaga Linha 2 (13 tiles a partir de GO_TEXT_COL1) ---
         ldx #($5000 + (GO_TEXT_ROW2 * 32) + GO_TEXT_COL1)
         stx VMADDL
         ldy #0
@@ -1401,7 +1394,7 @@ Techno_Bot_Tiles:
         cpy #12
         bcc @LoopClear
 
-        ; --- Linha 10, Col 2 ($5142): "TIME  MM:SS" ---
+        ; --- Linha 10, Col 2 ($5142): "TIME  MM SS" ---
         ldx #$5142
         stx VMADDL
         ldy #0
@@ -1423,7 +1416,7 @@ Techno_Bot_Tiles:
         lda Stage_Timer_Sec
         jsr WriteBG3Dec2
 
-        ; --- Linha 12, Col 2 ($5182): "HITS  XX/YY" ---
+        ; --- Linha 12, Col 2 ($5182): "HITS  XX YY" ---
         ldx #$5182
         stx VMADDL
         ldy #0
@@ -1445,7 +1438,7 @@ Techno_Bot_Tiles:
         lda Stage_Attacks_Total
         jsr WriteBG3Dec2
 
-        ; --- Linha 14, Col 2 ($51C2): "RATIO ZZ PCT" ---
+        ; --- Linha 14, Col 2 ($51C2): "RATIO ZZ % " ---
         ldx #$51C2
         stx VMADDL
         ldy #0
@@ -1509,7 +1502,7 @@ Techno_Bot_Tiles:
         cpy #4
         bcc @LoopPctLbl
 
-        ; --- Linha 16, Col 2 ($5202): "DAMAGE   XX" ---
+        ; --- Linha 16, Col 2 ($5202): "DAMAGE XX" ---
         ldx #$5202
         stx VMADDL
         ldy #0
@@ -1519,8 +1512,13 @@ Techno_Bot_Tiles:
         lda #$2C
         sta VMDATAH
         iny
-        cpy #7
+        cpy #6
         bcc @LoopDmgLbl
+
+        lda #CHR_SPACE
+        sta VMDATAL
+        lda #$2C
+        sta VMDATAH
 
         lda Stage_Damage_Taken
         jsr WriteBG3Dec2
@@ -1590,7 +1588,6 @@ Techno_Bot_Tiles:
         sta VMDATAL
         lda #$2C
         sta VMDATAH
-
 
         rts
 .endproc

@@ -10,6 +10,8 @@
 .export     UpdateRaveColorMath
 .export     UpdateSuperSequence
 .export     ApplyBossVictoryDimEffect
+.export     UpdateStageFadeIn
+.export Stage_Fade_In
 
 
 ;----- Imports -----------------------------------------------------------------
@@ -27,6 +29,7 @@
 ;----- WRAM Buffers & Scratch --------------------------------------------------
 .segment "BSS"
 
+Stage_Fade_In: .res 1
 
 HDMA_Floor_Table: .res 34
 .export HDMA_Floor_Table
@@ -455,6 +458,31 @@ HDMA_Gradient_Table:
         lda #($E0 | $0E)        ; Subtrai 14/31 (~45%) dos canais R, G e B
         sta COLDATA             ; Ajuste $0E entre $08 (leve) e $16 (bem escuro)
 
+        plp
+        rts
+.endproc
+
+; =============================================================================
+;   UpdateStageFadeIn
+;   Aumenta o brilho mestre ($2100 / INIDISP) de 0 até $0F a cada 2 frames
+; =============================================================================
+.proc UpdateStageFadeIn
+        php
+        sep #$20
+        .a8
+
+        lda Stage_Fade_In
+        beq @Done
+        inc Stage_Fade_In
+        lda Stage_Fade_In
+        lsr                     ; Sobe 1 nível de brilho a cada 2 frames (~0,5s)
+        cmp #$10                ; Passou de $0F (15)?
+        bcc @Apply
+        stz Stage_Fade_In       ; Finaliza o fade-in
+        lda #$0F                ; Trava no brilho máximo ($0F)
+@Apply:
+        sta INIDISP
+@Done:
         plp
         rts
 .endproc
