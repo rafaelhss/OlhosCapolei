@@ -198,7 +198,27 @@ _ResetAlign:
         jsr UpdateMiniCrabSwarm
         jsr UpdateAllMediumCrabs        
 
+
+
         ; 4. RENDERIZAÇÃO FINAL (OAMMIRROR)
+        jsr RenderGameplayFrame
+        jmp GameLoop
+
+@DoGameOver:
+        jsr UpdateGameOverState
+        jmp GameLoop
+
+@DoSlowMo:
+        inc SlowMo_Counter
+        lda SlowMo_Counter
+        and #%00000011
+        beq @NormalGameSpeed
+        jmp GameLoop
+.endproc
+
+.proc RenderGameplayFrame
+        JSR ClearOAMHighTable
+
         ldx #$0000     
         jsr DrawAllBullets
         jsr DrawAllEnemyBullets
@@ -222,19 +242,7 @@ _ResetAlign:
         jsr DrawHUDPortraits
         JSR DrawHUDCollectibles
         
-        jsr HideUnusedOAMSlots
-        jmp GameLoop
-
-@DoGameOver:
-        jsr UpdateGameOverState
-        jmp GameLoop
-
-@DoSlowMo:
-        inc SlowMo_Counter
-        lda SlowMo_Counter
-        and #%00000011
-        beq @NormalGameSpeed
-        jmp GameLoop
+        JSR HideUnusedOAMSlots
 .endproc
 
 
@@ -321,6 +329,18 @@ _ResetAlign:
 @Done:
         rts
 .endproc
+
+
+.proc ClearOAMHighTable
+        ldx #0
+@Loop:
+        stz OAMMIRROR + $0200, x
+        inx
+        cpx #32
+        bcc @Loop
+        rts
+.endproc
+
 
 
 ;-------------------------------------------------------------------------------
