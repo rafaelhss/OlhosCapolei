@@ -56,6 +56,12 @@ Stage2_Boss_Script:
     .word ($1000 | 0), 180
     .byte QUOTE_BOSS2_INTRO, 0, 0, 0
 
+    .word 0, 220
+    .byte 145, (SPAWN_KIND_WEAPON | WEAPON_ID_WOOD), $00, $04
+.word 0, 220
+    .byte 150, (SPAWN_KIND_WEAPON | WEAPON_ID_ROCK), $6D, $01
+   
+
     ; Trava o diretor no script do chefe (aguarda fim manual / vitoria)
     .word $FFFF
 

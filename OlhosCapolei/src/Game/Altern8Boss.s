@@ -8,7 +8,7 @@
 .include "PPU.inc"
 .include "BigHero.inc"
 .include "BossArena.inc"
-;.INCLUDE "ChemicalBoss.inc"
+.INCLUDE "Weapon2.inc"
 .include "Altern8Boss.inc"
 
 .export InitAltern8Boss
@@ -20,6 +20,8 @@
 .import Boss_Arena_Active
 .import StartBossVictory
 .import Current_Stage
+.import Stage_Attacks_Landed
+
 
 
 
@@ -248,11 +250,150 @@ Altern8_High_Bits:   .res 1
         pha
         plb
 
-        ; Implementar hitboxes das caixas aqui
+        lda Boss_Arena_Active
+        beq @Done
 
+        ldy #0
+@WeaponLoop:
+        cpy #(WEAPON_POOL_COUNT * 2)
+        bcs @Done
+
+        rep #$20
+        .a16
+        tyx
+        lda f:Weapon_Pool, x
+        sta z:DP_TEMP_06_WORD
+        sep #$20
+        .a8
+
+        ldx z:DP_TEMP_06_WORD
+
+        ; Filtra apenas CHAIN ou WOOD
+        lda a:WeaponStruct::Weapon_ID, x
+        cmp #WEAPON_ID_CHAIN
+        beq @CheckEquippedMelee
+        cmp #WEAPON_ID_WOOD
+        bne @NextWeapon
+
+@CheckEquippedMelee:
+        lda a:WeaponStruct::Active, x
+        cmp #WEAPON_STATE_EQUIPPED
+        bne @NextWeapon
+
+        ; Só acerta durante o Frame 1 (janela ativa de dano)
+        lda a:WeaponStruct::Hitbox_Active, x
+        beq @NextWeapon
+
+        phy
+        ldx #.loword(Altern8Boss1)
+        jsr CheckSingleAltern8MeleeHit
+        ldx #.loword(Altern8Boss2)
+        jsr CheckSingleAltern8MeleeHit
+        ply
+
+@NextWeapon:
+        iny
+        iny
+        bra @WeaponLoop
+
+@Done:
         plb
         rtl
 .endproc
+
+.proc CheckSingleAltern8MeleeHit
+        .a8
+        .i16
+        lda a:ChemicalBossStruct::State, x
+        beq @EarlyExit
+        cmp #ALTERN8_BOSS_STATE_DYING
+        beq @EarlyExit
+        cmp #ALTERN8_BOSS_STATE_DEAD
+        beq @EarlyExit
+        lda a:ChemicalBossStruct::Hurt_Timer, x
+        beq @CheckHitbox
+@EarlyExit:
+        rts
+
+@CheckHitbox:
+        stx z:DP_TEMP_08
+        ldy z:DP_TEMP_06_WORD
+
+        rep #$20
+        .a16
+        ; Boss X1 (X+8) < Weapon Hitbox_X2
+        lda a:ChemicalBossStruct::X_Pos, x
+        clc
+        adc #8
+        cmp a:WeaponStruct::Hitbox_X2, y
+        bcs @NoHit16
+
+        ; Boss X2 (X+56) > Weapon Hitbox_X1
+        lda a:ChemicalBossStruct::X_Pos, x
+        clc
+        adc #56
+        cmp a:WeaponStruct::Hitbox_X1, y
+        bcc @NoHit16
+        beq @NoHit16
+
+        ; Boss Y1 (Y+16) < Weapon Hitbox_Y2
+        lda a:WeaponStruct::Hitbox_Y2, y
+        and #$00FF
+        sta z:DP_TEMP_00
+        lda a:ChemicalBossStruct::Y_Pos, x
+        clc
+        adc #16
+        cmp z:DP_TEMP_00
+        bcs @NoHit16
+
+        ; Boss Y2 (Y+124) > Weapon Hitbox_Y1
+        lda a:WeaponStruct::Hitbox_Y1, y
+        and #$00FF
+        sta z:DP_TEMP_00
+        lda a:ChemicalBossStruct::Y_Pos, x
+        clc
+        adc #124
+        cmp z:DP_TEMP_00
+        bcc @NoHit16
+        beq @NoHit16
+
+        ; --- ACERTOU COM CHAIN OU WOOD! ---
+        inc Stage_Attacks_Landed
+        sep #$20
+        .a8
+        ldx z:DP_TEMP_08
+        jsr ApplyAltern8BossDamage
+        rts
+
+@NoHit16:
+        sep #$20
+        .a8
+        rts
+.endproc
+
+.proc ApplyAltern8BossDamage
+        .a8
+        .i16
+        lda #ALTERN8_BOSS_HURT_DURATION
+        sta a:ChemicalBossStruct::Hurt_Timer, x
+
+        lda a:ChemicalBossStruct::HP, x
+        sec
+        sbc #1
+        bcs @StoreHP
+        lda #0
+@StoreHP:
+        sta a:ChemicalBossStruct::HP, x
+        bne @Done
+
+        lda #ALTERN8_BOSS_STATE_DYING
+        sta a:ChemicalBossStruct::State, x
+        stz a:ChemicalBossStruct::State_Timer, x
+@Done:
+        rts
+.endproc
+
+
 .proc UpdateSingleAltern8Boss
         .a8
         .i16
