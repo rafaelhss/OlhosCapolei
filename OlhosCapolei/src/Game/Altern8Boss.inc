@@ -1,6 +1,28 @@
 .IFNDEF ALTERN8_BOSS_INC
 ALTERN8_BOSS_INC = 1
 
+ALTERN8_BOSS_STATE_INACTIVE   = 0
+ALTERN8_BOSS_STATE_ENTERING   = 1   ; Caminha de fora da tela até o posto inicial
+ALTERN8_BOSS_STATE_IDLE_CORNER= 2   ; Recua / aguarda parado no posto inicial (X=0 ou X=192)
+
+ALTERN8_BOSS_MAX_HP           = 1
+ALTERN8_BOSS_LEFT_START_X     = $FFC0 ; -64px (fora da borda esquerda)
+ALTERN8_BOSS_LEFT_POST_X      = 0     ; Posto esquerdo (0..63)
+ALTERN8_BOSS_RIGHT_START_X    = 256   ; +256px (fora da borda direita)
+ALTERN8_BOSS_RIGHT_POST_X     = 192   ; Posto direito (256 - 64 = 192..255)
+ALTERN8_BOSS_POST_Y           = 82    ; Y inicial (pés em 82 + 128 = 210)
+
+
+
+ALTERN8_BOSS_STATE_DYING      = 4   ; Explode em peças estilo LEGO (72 frames)
+ALTERN8_BOSS_STATE_DEAD       = 5   ; Derrotado e fora de combate
+
+ALTERN8_BOSS_DYING_DURATION   = 72  ; Mesma duração da morte LEGO do MeleeCrab.s
+ALTERN8_BOSS_HURT_DURATION    = 24  ; Invulnerabilidade + piscada após levar pedrada
+
+
+
+
 .global Altern8Boss1
 .global Altern8Boss2
 

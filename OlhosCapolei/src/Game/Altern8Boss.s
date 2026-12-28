@@ -8,7 +8,8 @@
 .include "PPU.inc"
 .include "BigHero.inc"
 .include "BossArena.inc"
-.include "ChemicalBoss.inc"
+;.INCLUDE "ChemicalBoss.inc"
+.include "Altern8Boss.inc"
 
 .export InitAltern8Boss
 .export UpdateAltern8Boss
@@ -20,7 +21,7 @@
 .import StartBossVictory
 .import Current_Stage
 
-.import StartBossVictory
+
 
 ; =============================================================================
 ;   TABELAS EM ROM4 (BOSS2_DATA - Banco $04)
@@ -161,43 +162,41 @@ Altern8_High_Bits:   .res 1
         cpx #64
         bcc @ClearLoop
 
-        lda #BOSS_DEFAULT_SPEED_SKIP
-        sta Altern8Boss1 + ChemicalBossStruct::Speed_Skip
-        sta Altern8Boss2 + ChemicalBossStruct::Speed_Skip
-
+        
         ; Instância 1 (Esquerdo: -64 -> 0)
-        lda #BOSS_STATE_ENTERING
+        lda #ALTERN8_BOSS_STATE_ENTERING
         sta Altern8Boss1 + ChemicalBossStruct::State
         lda #0
         sta Altern8Boss1 + ChemicalBossStruct::Side
-        lda #BOSS_MAX_HP
+        lda #ALTERN8_BOSS_MAX_HP
         sta Altern8Boss1 + ChemicalBossStruct::HP
 
         rep #$20
         .a16
-        lda #BOSS_LEFT_START_X
+        lda #ALTERN8_BOSS_LEFT_START_X
         sta Altern8Boss1 + ChemicalBossStruct::X_Pos
-        lda #BOSS_POST_Y
+        lda #ALTERN8_BOSS_POST_Y
         sta Altern8Boss1 + ChemicalBossStruct::Y_Pos
         sep #$20
         .a8
 
         ; Instância 2 (Direito: 256 -> 192)
-        lda #BOSS_STATE_ENTERING
+        lda #ALTERN8_BOSS_STATE_ENTERING
         sta Altern8Boss2 + ChemicalBossStruct::State
         lda #1
         sta Altern8Boss2 + ChemicalBossStruct::Side
-        lda #BOSS_MAX_HP
+        lda #ALTERN8_BOSS_MAX_HP
         sta Altern8Boss2 + ChemicalBossStruct::HP
 
         rep #$20
         .a16
-        lda #BOSS_RIGHT_START_X
+        lda #ALTERN8_BOSS_RIGHT_START_X
         sta Altern8Boss2 + ChemicalBossStruct::X_Pos
-        lda #BOSS_POST_Y
+        lda #ALTERN8_BOSS_POST_Y
         sta Altern8Boss2 + ChemicalBossStruct::Y_Pos
         sep #$20
         .a8
+
 
         plb
         plp
@@ -224,11 +223,11 @@ Altern8_High_Bits:   .res 1
         ldx #.loword(Altern8Boss2)
         jsr UpdateSingleAltern8Boss
 
-        lda Altern8Boss1 + ChemicalBossStruct::State
-        cmp #BOSS_STATE_DEAD
+        LDA Altern8Boss1 + ChemicalBossStruct::State
+        cmp #ALTERN8_BOSS_STATE_DEAD
         bne @Done
         lda Altern8Boss2 + ChemicalBossStruct::State
-        cmp #BOSS_STATE_DEAD
+        cmp #ALTERN8_BOSS_STATE_DEAD
         bne @Done
 
         ; Restaura DBR=$00 antes de chamar StartBossVictory na ROM0
@@ -259,9 +258,9 @@ Altern8_High_Bits:   .res 1
         .i16
         lda a:ChemicalBossStruct::State, x
         beq @Done
-        cmp #BOSS_STATE_DEAD
+        cmp #ALTERN8_BOSS_STATE_DEAD
         beq @Done
-        cmp #BOSS_STATE_DYING
+        cmp #ALTERN8_BOSS_STATE_DYING
         bne @CheckHurtTimer
         jmp @DoDying
 
@@ -286,36 +285,12 @@ Altern8_High_Bits:   .res 1
 
 @ActiveState:
         lda a:ChemicalBossStruct::State, x
-        cmp #BOSS_STATE_ENTERING
+        cmp #ALTERN8_BOSS_STATE_ENTERING
         beq @DoEntering
 
-        rep #$20
-        .a16
-        lda BigHero + BigHeroStruct::X_Pos
-        clc
-        adc #16
-        cmp #BOSS_HALF_SPLIT_X
-        sep #$20
-        .a8
-        bcs @HeroIsOnRight
-
-        lda a:ChemicalBossStruct::Side, x
-        beq @SetChasingState
-        bra @SetIdleCornerState
-
-@HeroIsOnRight:
-        lda a:ChemicalBossStruct::Side, x
-        bne @SetChasingState
-
-@SetIdleCornerState:
-        lda #BOSS_STATE_IDLE_CORNER
+        lda #ALTERN8_BOSS_STATE_IDLE_CORNER
         sta a:ChemicalBossStruct::State, x
         jmp @DoIdleCorner
-
-@SetChasingState:
-        lda #BOSS_STATE_CHASING
-        sta a:ChemicalBossStruct::State, x
-        jmp @DoChasing
 
 @DoEntering:
         jsr StepAltern8LegAnim
@@ -328,11 +303,11 @@ Altern8_High_Bits:   .res 1
         inc a
         sta a:ChemicalBossStruct::X_Pos, x
         bmi @EnteringDone
-        lda #BOSS_LEFT_POST_X
+        lda #ALTERN8_BOSS_LEFT_POST_X
         sta a:ChemicalBossStruct::X_Pos, x
         sep #$20
         .a8
-        lda #BOSS_STATE_IDLE_CORNER
+        lda #ALTERN8_BOSS_STATE_IDLE_CORNER
         sta a:ChemicalBossStruct::State, x
         stz a:ChemicalBossStruct::Anim_Frame, x
         stz a:ChemicalBossStruct::Anim_Timer, x
@@ -344,15 +319,15 @@ Altern8_High_Bits:   .res 1
         lda a:ChemicalBossStruct::X_Pos, x
         dec a
         sta a:ChemicalBossStruct::X_Pos, x
-        cmp #BOSS_RIGHT_POST_X
+        cmp #ALTERN8_BOSS_RIGHT_POST_X
         beq @EnterRightArrived
         bcs @EnteringDone
 @EnterRightArrived:
-        lda #BOSS_RIGHT_POST_X
+        lda #ALTERN8_BOSS_RIGHT_POST_X
         sta a:ChemicalBossStruct::X_Pos, x
         sep #$20
         .a8
-        lda #BOSS_STATE_IDLE_CORNER
+        lda #ALTERN8_BOSS_STATE_IDLE_CORNER
         sta a:ChemicalBossStruct::State, x
         stz a:ChemicalBossStruct::Anim_Frame, x
         stz a:ChemicalBossStruct::Anim_Timer, x
@@ -372,7 +347,7 @@ Altern8_High_Bits:   .res 1
         rep #$20
         .a16
         lda a:ChemicalBossStruct::X_Pos, x
-        cmp #BOSS_LEFT_POST_X
+        cmp #ALTERN8_BOSS_LEFT_POST_X
         beq @RetreatY
         inc z:DP_TEMP_00
         bcc @RetreatXLeftInc
@@ -386,7 +361,7 @@ Altern8_High_Bits:   .res 1
         rep #$20
         .a16
         lda a:ChemicalBossStruct::X_Pos, x
-        cmp #BOSS_RIGHT_POST_X
+        cmp #ALTERN8_BOSS_RIGHT_POST_X
         beq @RetreatY
         inc z:DP_TEMP_00
         bcs @RetreatXRightDec
@@ -401,7 +376,7 @@ Altern8_High_Bits:   .res 1
 @RetreatY:
         .a16
         lda a:ChemicalBossStruct::Y_Pos, x
-        cmp #BOSS_POST_Y
+        cmp #ALTERN8_BOSS_POST_Y
         beq @CheckIfArrivedPost
         inc z:DP_TEMP_00
         bcs @RetreatYUp
@@ -425,101 +400,15 @@ Altern8_High_Bits:   .res 1
         stz a:ChemicalBossStruct::Anim_Timer, x
         rts
 
-@DoChasing:
-        jsr StepAltern8LegAnim
-
-        rep #$20
-        .a16
-        lda BigHero + BigHeroStruct::X_Pos
-        sec
-        sbc #16
-        bpl @ClampMinX
-        lda #0
-@ClampMinX:
-        sta z:DP_TEMP_06_WORD
-
-        sep #$20
-        .a8
-        lda a:ChemicalBossStruct::Side, x
-        bne @ClampRightTerritory
-
-        rep #$20
-        .a16
-        lda z:DP_TEMP_06_WORD
-        cmp #64
-        bcc @MoveTowardTargetX
-        lda #64
-        sta z:DP_TEMP_06_WORD
-        bra @MoveTowardTargetX
-
-@ClampRightTerritory:
-        rep #$20
-        .a16
-        lda z:DP_TEMP_06_WORD
-        cmp #128
-        bcs @CheckMaxRightX
-        lda #128
-        sta z:DP_TEMP_06_WORD
-@CheckMaxRightX:
-        cmp #192
-        bcc @MoveTowardTargetX
-        lda #192
-        sta z:DP_TEMP_06_WORD
-
-@MoveTowardTargetX:
-        .a16
-        lda a:ChemicalBossStruct::X_Pos, x
-        cmp z:DP_TEMP_06_WORD
-        beq @MoveTowardTargetY
-        bcc @StepRightX
-        dec a
-        sta a:ChemicalBossStruct::X_Pos, x
-        bra @MoveTowardTargetY
-@StepRightX:
-        inc a
-        sta a:ChemicalBossStruct::X_Pos, x
-
-@MoveTowardTargetY:
-        .a16
-        lda BigHero + BigHeroStruct::Y_Pos
-        and #$00FF
-        sec
-        sbc #64
-        cmp #BOSS_MIN_Y
-        bcs @CheckMaxY
-        lda #BOSS_MIN_Y
-@CheckMaxY:
-        cmp #BOSS_MAX_Y
-        bcc @ApplyChaseY
-        lda #BOSS_MAX_Y
-@ApplyChaseY:
-        sta z:DP_TEMP_06_WORD
-
-        lda a:ChemicalBossStruct::Y_Pos, x
-        cmp z:DP_TEMP_06_WORD
-        beq @DoneChasing
-        bcc @StepDownY
-        dec a
-        sta a:ChemicalBossStruct::Y_Pos, x
-        bra @DoneChasing
-@StepDownY:
-        inc a
-        sta a:ChemicalBossStruct::Y_Pos, x
-
-@DoneChasing:
-        sep #$20
-        .a8
-        rts
-
 @DoDying:
         .a8
         lda a:ChemicalBossStruct::State_Timer, x
         inc a
         sta a:ChemicalBossStruct::State_Timer, x
-        cmp #BOSS_DYING_DURATION
+        cmp #ALTERN8_BOSS_DYING_DURATION
         bcc @UpdateDyingStage
 
-        lda #BOSS_STATE_DEAD
+        lda #ALTERN8_BOSS_STATE_DEAD
         sta a:ChemicalBossStruct::State, x
         rts
 
@@ -600,9 +489,9 @@ Altern8_High_Bits:   .res 1
 
         lda a:ChemicalBossStruct::State, x
         beq @SkipDraw
-        cmp #BOSS_STATE_DEAD
+        cmp #ALTERN8_BOSS_STATE_DEAD
         beq @SkipDraw
-        cmp #BOSS_STATE_DYING
+        cmp #ALTERN8_BOSS_STATE_DYING
         bne @CheckHurtFlicker
 
         lda a:ChemicalBossStruct::State_Timer, x
@@ -743,7 +632,7 @@ ldx Altern8_Curr_Ptr
 lda a:ChemicalBossStruct::Anim_Frame, x
 bne @LeftRaised
 lda a:ChemicalBossStruct::State, x
-cmp #BOSS_STATE_IDLE_CORNER
+cmp #ALTERN8_BOSS_STATE_IDLE_CORNER
 bne @WalkFrame0
 lda a:ChemicalBossStruct::Anim_Timer, x
 beq @BothLegsGrounded
