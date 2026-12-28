@@ -27,7 +27,7 @@
 .import     Mosaic_Level
 .import     Enemy_AI_Pool
 .import EnemyBullet_Pool
-.import Collectibles_Mask, Collectibles_Count
+.import Collectibles_Mask, Collectibles_Count, Current_Stage
 
 
 .import Swarm_Prep_Timer, Swarm_Base_X
@@ -42,6 +42,9 @@
 
 .import Stage_Attacks_Landed, Stage_Damage_Taken
 
+.import CheckAltern8BossCollisions      
+
+
 
 ;----- Includes ----------------------------------------------------------------
 .include    "GameConstants.inc"
@@ -51,6 +54,7 @@
 .INCLUDE "MediumCrab.inc"
 .INCLUDE "ChemicalBoss.inc"
 .INCLUDE "BossArena.inc"
+.INCLUDE "Altern8Boss.inc"             
 
 ;----- Constants ---------------------------------------------------------------
 VADER_KNOCKBACK = 12
@@ -84,14 +88,27 @@ Collectible_Bit_Table:
         
         JSR CheckSpecialItemsVsHero
         
+        
         JSR CheckMiniCrabSwarmVsHero
         
         JSR CheckMediumCrabsCollisions
         
+        ; Checa colisões apenas do Chefe da fase atual
+        lda Current_Stage
+        cmp #STAGE_2
+        beq @CheckBoss2Collisions
         jsr CheckChemicalBossCollisions
+        bra @AfterBossCollisions
+
+@CheckBoss2Collisions:
+        jsl CheckAltern8BossCollisions  
+
+@AfterBossCollisions:
 
         ; 2. Loop sobre todos os inimigos ativos
         ldx #0
+
+
 @EnemyLoop:
         cpx #(ENEMY_POOL_COUNT * 2)
         bcs @DoneAllCollisions

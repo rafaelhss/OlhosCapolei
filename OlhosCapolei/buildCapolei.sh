@@ -92,14 +92,14 @@ in_seg && /^[A-Z0-9_]+[[:space:]]+[0-9A-Fa-f]{6}[[:space:]]+/ {
     size  = hex2dec($4)
     if (start >= 32768) { # >= $008000 (ignora BSS na WRAM)
         bank = int(start / 65536)
-        if (bank >= 0 && bank <= 3) {
+        if (bank >= 0 && bank <= 7) {
             used[bank] += size
         }
     }
 }
 END {
     total = 32768
-    for (b = 0; b <= 3; b++) {
+    for (b = 0; b <= 7; b++) {
         u = used[b] + 0
         free = total - u
         pct = (u / total) * 100

@@ -153,6 +153,14 @@ src/Audio.s.o:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/OlhosCapolei.dir/build.make CMakeFiles/OlhosCapolei.dir/src/Audio.s.o
 .PHONY : src/Audio.s.o
 
+src/Game/Altern8Boss.o: src/Game/Altern8Boss.s.o
+.PHONY : src/Game/Altern8Boss.o
+
+# target to build an object file
+src/Game/Altern8Boss.s.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/OlhosCapolei.dir/build.make CMakeFiles/OlhosCapolei.dir/src/Game/Altern8Boss.s.o
+.PHONY : src/Game/Altern8Boss.s.o
+
 src/Game/BigHero.o: src/Game/BigHero.s.o
 .PHONY : src/Game/BigHero.o
 
@@ -389,6 +397,7 @@ help:
 	@echo "... assets/Assets.o"
 	@echo "... assets/AudioData.o"
 	@echo "... src/Audio.o"
+	@echo "... src/Game/Altern8Boss.o"
 	@echo "... src/Game/BigHero.o"
 	@echo "... src/Game/BossArena.o"
 	@echo "... src/Game/Bullet.o"

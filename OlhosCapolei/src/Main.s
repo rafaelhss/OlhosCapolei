@@ -42,7 +42,11 @@
 .INCLUDE "MiniCrabSwarm.inc"
 .include "MediumCrab.inc"
 .INCLUDE "BossArena.inc"
-.include "ChemicalBoss.inc"
+.INCLUDE "ChemicalBoss.inc"
+.INCLUDE "Altern8Boss.inc"              
+
+.import UpdateAltern8Boss               ; <-- lógica/IA do Boss 2
+.import DrawAltern8Boss                 ; <--desenho na OAMMIRROR do Boss 2
 
 
 .import UpdateAllEnemyBullets
@@ -179,9 +183,18 @@ _ResetAlign:
         jsr UpdateAllEnemyBullets
         JSR UpdateAllSpecialItems
         
-        JSR UpdateChemicalBosses
+        ; Atualiza apenas o Chefe da fase atual
+        lda Current_Stage
+        cmp #STAGE_2
+        beq @UpdateBoss2
+        jsr UpdateChemicalBosses
+        bra @AfterUpdateBoss
+@UpdateBoss2:
+        jsl UpdateAltern8Boss
+@AfterUpdateBoss:
         
         jsr UpdateAllCollisions
+
         jsr UpdateMiniCrabSwarm
         jsr UpdateAllMediumCrabs        
 
@@ -191,10 +204,21 @@ _ResetAlign:
         jsr DrawAllEnemyBullets
         jsr DrawAllActorsSorted
         jsr DrawRaveBritney
-        jsr DrawMiniCrabSwarm
+        JSR DrawMiniCrabSwarm
         jsr DrawAllSpecialItems
-        JSR DrawChemicalBosses
+
+        ; Desenha apenas o Chefe da fase atual (preserva X como offset da OAMMIRROR)
+        lda Current_Stage
+        cmp #STAGE_2
+        beq @DrawBoss2
+        jsr DrawChemicalBosses
+        bra @AfterDrawBoss
+@DrawBoss2:
+        jsl DrawAltern8Boss
+@AfterDrawBoss:
+
         JSR DrawAllGroundWeapons
+
         jsr DrawHUDPortraits
         JSR DrawHUDCollectibles
         

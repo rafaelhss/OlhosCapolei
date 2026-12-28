@@ -18,7 +18,7 @@
 
 .export HUDBG3_CHR
 .export HUDBG3_PAL
-.export BoateData, BoatePal, RobotsData
+.export BoateData, BoatePal, RobotsData,Altern8Data
 
 ;-------------------------------------------------------------------------------
 
@@ -32,6 +32,9 @@
 
 .segment "BOSSDATA" 
 RobotsData: .INCBIN "Robots.vra"
+Altern8Data: .INCBIN "Woofers.vra"
+
+
 
 .segment "BGDATA"
 BoateData: .INCBIN "club_bg2.chr"             ; Folha única 8 KB (256 tiles 4bpp)

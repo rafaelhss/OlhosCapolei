@@ -221,7 +221,7 @@ Boss_High_Bits:   .res 1
         cmp #BOSS_STATE_DEAD
         bne @Done
 
-        jsr StartBossVictory
+        jsl StartBossVictory
 @Done:
         rts
 .endproc

@@ -10,10 +10,15 @@
 .include "Assets.inc"
 .include "BigHero.inc"
 .include "BossArena.inc"
-.include "ChemicalBoss.inc"
+.INCLUDE "ChemicalBoss.inc"
+.INCLUDE "Altern8Boss.inc"        
+
 
 
 .import RobotsData
+.import Altern8Data                     ; <--  tileset 8KB do Boss 2 (ou o nome do seu label)
+.import InitAltern8Boss                 ; <--  inicialização das variáveis WRAM do Boss 2
+
 .import Game_State
 .import Camera_X
 .import Camera_Lock_X
@@ -285,9 +290,14 @@ Club_Sky_HDMA_Table:
         
 
 
-                ; 3B. Envia RobotsData (8192 bytes = 256 tiles) para VRAM $1000 (Página 1 de Sprites OBJ)
+        ; 3B. Envia tiles do Chefe (8192 bytes = 256 tiles) para VRAM $1000 (Página 1 de Sprites OBJ)
         ldx #$1000
         stx VMADDL
+
+        lda Current_Stage
+        cmp #STAGE_2
+        beq @LoadAltern8Tiles
+
         ldx #0
 @LoadRobotsTiles:
         lda f:RobotsData, x
@@ -297,7 +307,23 @@ Club_Sky_HDMA_Table:
         sta VMDATAH
         inx
         cpx #8192
-        BCC @LoadRobotsTiles
+        bcc @LoadRobotsTiles
+        bra @AfterLoadBossTiles
+
+@LoadAltern8Tiles:
+        ldx #0
+@LoadAltern8Loop:
+        lda f:Altern8Data, x
+        sta VMDATAL
+        inx
+        lda f:Altern8Data, x
+        sta VMDATAH
+        inx
+        cpx #8192
+        bcc @LoadAltern8Loop
+
+@AfterLoadBossTiles:
+
         
         ; 3C. Na Arena 2.5 (STAGE_2), recarrega tiles $A0..$FF de HUDBG3_CHR em VRAM $6500
         lda Current_Stage
@@ -491,13 +517,24 @@ Club_Sky_HDMA_Table:
         sta BG2VOFS
 
         ; Ativa o degradê HDMA (Preto embaixo -> Cinza escuro no teto)
-        JSR SetupClubSkyHDMA
-        
-        jsr InitChemicalBosses
+        jsr SetupClubSkyHDMA
 
+        ; Inicializa apenas o Chefe da fase atual
+        lda Current_Stage
+        cmp #STAGE_2
+        beq @InitBoss2
+
+        jsr InitChemicalBosses
+        bra @DoneLoadArena
+
+@InitBoss2:
+        jsl InitAltern8Boss
+
+@DoneLoadArena:
         plp
         rts
 .endproc
+
 
 ; -----------------------------------------------------------------------------
 ;   RestoreVaderNeckRow: Restaura os 4 tiles centrais da linha de cima do
@@ -1244,7 +1281,7 @@ Club_Sky_HDMA_Table:
         sta Go_Sign_Timer
         lda #1
         sta Go_Sign_Dirty
-        rts
+        rtl
 .endproc
 
 .proc UpdateBossVictory
