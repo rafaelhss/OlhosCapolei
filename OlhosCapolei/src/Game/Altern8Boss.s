@@ -1,5 +1,5 @@
 ; -----------------------------------------------------------------------------
-;   File: Altern8Boss.s (8 Caixas Independentes 64x64 - Híbrido 32x32 + LEGO 16x16)
+;   File: Altern8Boss.s (8 Caixas Independentes 64x64 - Gravidade + Híbrido 32x32)
 ; -----------------------------------------------------------------------------
 
 .include "GameConstants.inc"
@@ -61,7 +61,7 @@ Altern8_Boss_Ptrs:
         .addr Altern8Boss1, Altern8Boss2, Altern8Boss3, Altern8Boss4
         .addr Altern8Boss5, Altern8Boss6, Altern8Boss7, Altern8Boss8
 
-; Posição Y de cada caixa da pilha (usa constantes de Altern8Boss.inc)
+; Posição Y inicial de cada caixa da pilha (usa constantes de Altern8Boss.inc)
 Altern8_Stack_Y_Table:
         .word ALTERN8_BOSS_POST_Y + (0 * ALTERN8_BOSS_STACK_STEP_Y)
         .word ALTERN8_BOSS_POST_Y + (1 * ALTERN8_BOSS_STACK_STEP_Y)
@@ -139,6 +139,8 @@ Altern8_Draw_Y:      .res 2
 Altern8_Draw_Attr:   .res 1
 Altern8_Sprite_Tile: .res 1
 Altern8_High_Bits:   .res 1
+Altern8_Box_VelY:    .res 8
+Altern8_Stack_Floor: .res 2
 
 ; =============================================================================
 ;   CÓDIGO EM ROM4 (BOSS2_CODE - Banco $04)
@@ -171,6 +173,13 @@ Altern8_High_Bits:   .res 1
         inx
         cpx #(ALTERN8_BOSS_COUNT * 32)
         bcc @ClearLoop
+
+        ldx #0
+@ClearVelLoop:
+        stz Altern8_Box_VelY, x
+        inx
+        cpx #8
+        bcc @ClearVelLoop
 
         ldy #0
 @InitLoop:
@@ -244,34 +253,16 @@ Altern8_High_Bits:   .res 1
         cmp #STAGE_2
         bne @Done
 
-        stz z:DP_TEMP_08
-        ldy #0
-@UpdateLoop:
-        cpy #(ALTERN8_BOSS_COUNT * 2)
-        bcs @CheckAllDead
+        stz z:DP_TEMP_08                ; Contador de caixas ainda vivas
 
-        rep #$20
-        .a16
-        lda a:Altern8_Boss_Ptrs, y
-        tax
-        sep #$20
-        .a8
+        ; Atualiza Pilha Esquerda (índices 3 -> 2 -> 1 -> 0, de baixo para cima)
+        ldy #6                          ; Índice 3 * 2 = 6
+        jsr UpdateBoxStackGravity
 
-        phy
-        jsr UpdateSingleAltern8Boss
-        ply
+        ; Atualiza Pilha Direita (índices 7 -> 6 -> 5 -> 4, de baixo para cima)
+        ldy #14                         ; Índice 7 * 2 = 14
+        jsr UpdateBoxStackGravity
 
-        lda a:ChemicalBossStruct::State, x
-        cmp #ALTERN8_BOSS_STATE_DEAD
-        beq @NextBox
-        inc z:DP_TEMP_08
-
-@NextBox:
-        iny
-        iny
-        bra @UpdateLoop
-
-@CheckAllDead:
         lda z:DP_TEMP_08
         bne @Done
         jsl StartBossVictory
@@ -281,6 +272,246 @@ Altern8_High_Bits:   .res 1
         rtl
 .endproc
 
+; =============================================================================
+;   Atualiza 1 pilha de 4 caixas de baixo para cima (Y = índice inicial * 2)
+; =============================================================================
+.proc UpdateBoxStackGravity
+        .a8
+        .i16
+        ; Piso inicial da pilha = Y da caixa da base (POST_Y + 3 * STEP_Y)
+        rep #$20
+        .a16
+        lda #(ALTERN8_BOSS_POST_Y + (3 * ALTERN8_BOSS_STACK_STEP_Y))
+        sta Altern8_Stack_Floor
+        sep #$20
+        .a8
+
+        ldx #4                          ; 4 caixas por pilha
+@StackLoop:
+        phx
+        phy
+
+        rep #$20
+        .a16
+        lda a:Altern8_Boss_Ptrs, y
+        tax                             ; X = ponteiro da caixa atual
+        sep #$20
+        .a8
+
+        ; Converte offset Y (0,2,4..14) para índice (0..7) em DP_TEMP_02
+        tya
+        lsr a
+        sta z:DP_TEMP_02
+
+        jsr UpdateSingleAltern8Boss
+
+        ; Se a caixa está viva (não DYING nem DEAD), ela sustenta a caixa de cima
+        lda a:ChemicalBossStruct::State, x
+        cmp #ALTERN8_BOSS_STATE_DEAD
+        beq @NextInStack
+        inc z:DP_TEMP_08                ; Conta como viva para condição de vitória
+
+        cmp #ALTERN8_BOSS_STATE_DYING
+        beq @NextInStack                ; Caixa explodindo já libera o espaço para a de cima cair
+
+        ; Atualiza o piso para a próxima caixa acima: Stack_Floor = (Caixa Y) - STEP_Y
+        rep #$20
+        .a16
+        lda a:ChemicalBossStruct::Y_Pos, x
+        sec
+        sbc #ALTERN8_BOSS_STACK_STEP_Y
+        sta Altern8_Stack_Floor
+        sep #$20
+        .a8
+
+@NextInStack:
+        ply
+        plx
+        dey
+        dey
+        dex
+        bne @StackLoop
+        rts
+.endproc
+
+; =============================================================================
+;   Atualiza 1 caixa independente (Entrada horizontal + Gravidade vertical)
+; =============================================================================
+.proc UpdateSingleAltern8Boss
+        .a8
+        .i16
+        lda a:ChemicalBossStruct::State, x
+        beq @Done
+        cmp #ALTERN8_BOSS_STATE_DEAD
+        beq @Done
+        cmp #ALTERN8_BOSS_STATE_DYING
+        bne @Continue
+        jmp @DoDying
+
+@Continue:
+        lda a:ChemicalBossStruct::Hurt_Timer, x
+        beq @CheckHorizontal
+        dec a
+        sta a:ChemicalBossStruct::Hurt_Timer, x
+
+@CheckHorizontal:
+        lda a:ChemicalBossStruct::State, x
+        cmp #ALTERN8_BOSS_STATE_ENTERING
+        bne @ApplyGravity
+
+        lda a:ChemicalBossStruct::Side, x
+        bne @EnterRight
+
+        rep #$20
+        .a16
+        lda a:ChemicalBossStruct::X_Pos, x
+        inc a
+        sta a:ChemicalBossStruct::X_Pos, x
+        bmi @EnteringDone
+        lda #ALTERN8_BOSS_LEFT_POST_X
+        sta a:ChemicalBossStruct::X_Pos, x
+        sep #$20
+        .a8
+        lda #ALTERN8_BOSS_STATE_IDLE_CORNER
+        sta a:ChemicalBossStruct::State, x
+        bra @ApplyGravity
+
+@EnterRight:
+        rep #$20
+        .a16
+        lda a:ChemicalBossStruct::X_Pos, x
+        dec a
+        sta a:ChemicalBossStruct::X_Pos, x
+        cmp #ALTERN8_BOSS_RIGHT_POST_X
+        beq @EnterRightArrived
+        bcs @EnteringDone
+@EnterRightArrived:
+        lda #ALTERN8_BOSS_RIGHT_POST_X
+        sta a:ChemicalBossStruct::X_Pos, x
+        sep #$20
+        .a8
+        lda #ALTERN8_BOSS_STATE_IDLE_CORNER
+        sta a:ChemicalBossStruct::State, x
+        bra @ApplyGravity
+
+@EnteringDone:
+        sep #$20
+        .a8
+
+        ; ---------------------------------------------------------------------
+        ; FÍSICA DE GRAVIDADE (Cai até Altern8_Stack_Floor com pequeno bounce)
+        ; ---------------------------------------------------------------------
+@ApplyGravity:
+        ldy z:DP_TEMP_02                ; Y = índice 0..7 da caixa
+
+        rep #$20
+        .a16
+        lda a:ChemicalBossStruct::Y_Pos, x
+        cmp Altern8_Stack_Floor
+        bcc @IsAboveFloor
+        bne @SnapToFloor
+
+        ; Já está no piso: zera velocidade residual
+        sep #$20
+        .a8
+        lda a:Altern8_Box_VelY, y
+        beq @Done
+        lda #00
+        sta a:Altern8_Box_VelY, y
+@Done:
+        rts
+
+@IsAboveFloor:
+        sep #$20
+        .a8
+        ; Acelera gravidade (VelY += 1, máximo +6 px/frame)
+        lda a:Altern8_Box_VelY, y
+        bmi @IncVel
+        cmp #6
+        bcs @MoveVertical
+@IncVel:
+        inc a
+        sta a:Altern8_Box_VelY, y
+
+@MoveVertical:
+        ; Soma VelY (8-bit com sinal) em Y_Pos (16-bit)
+        lda a:Altern8_Box_VelY, y
+        rep #$20
+        .a16
+        and #$00FF
+        cmp #$0080
+        bcc @PosVel
+        ora #$FF00
+@PosVel:
+        clc
+        adc a:ChemicalBossStruct::Y_Pos, x
+        sta a:ChemicalBossStruct::Y_Pos, x
+
+        ; Checa se atingiu ou ultrapassou Altern8_Stack_Floor
+        cmp Altern8_Stack_Floor
+        bcc @Done16
+
+@SnapToFloor:
+        .a16
+        lda Altern8_Stack_Floor
+        sta a:ChemicalBossStruct::Y_Pos, x
+        sep #$20
+        .a8
+
+        ; Pequeno quique se vinha caindo rápido (VelY >= 4 -> quica com -2)
+        lda a:Altern8_Box_VelY, y
+        cmp #1
+        bcc @StopBounce
+        lda #$FC                        ; -10 px/frame
+        sta a:Altern8_Box_VelY, y
+        rts
+
+@StopBounce:
+        lda #00
+        sta a:Altern8_Box_VelY, y
+        rts
+
+@Done16:
+        sep #$20
+        .a8
+        rts
+
+@DoDying:
+        .a8
+        lda a:ChemicalBossStruct::State_Timer, x
+        inc a
+        sta a:ChemicalBossStruct::State_Timer, x
+        cmp #ALTERN8_BOSS_DYING_DURATION
+        bcc @UpdateDyingStage
+
+        lda #ALTERN8_BOSS_STATE_DEAD
+        sta a:ChemicalBossStruct::State, x
+        rts
+
+@UpdateDyingStage:
+        lda a:ChemicalBossStruct::State_Timer, x
+        cmp #20
+        bcc @DyingStage0
+        cmp #24
+        bcc @DyingStage1
+        cmp #28
+        bcc @DyingStage2
+        lda #3
+        sta a:ChemicalBossStruct::Anim_Frame, x
+        rts
+@DyingStage0:
+        lda #0
+        sta a:ChemicalBossStruct::Anim_Frame, x
+        rts
+@DyingStage1:
+        lda #1
+        sta a:ChemicalBossStruct::Anim_Frame, x
+        rts
+@DyingStage2:
+        lda #2
+        sta a:ChemicalBossStruct::Anim_Frame, x
+        rts
+.endproc
 ; =============================================================================
 ;   Colisão de Chain e Wood (Equipadas) contra todas as 8 caixas independentes
 ; =============================================================================
@@ -444,106 +675,6 @@ Altern8_High_Bits:   .res 1
 .endproc
 
 ; =============================================================================
-;   Atualiza 1 caixa independente (Entra até o Post e fica parada lá)
-; =============================================================================
-.proc UpdateSingleAltern8Boss
-        .a8
-        .i16
-        lda a:ChemicalBossStruct::State, x
-        beq @Done
-        cmp #ALTERN8_BOSS_STATE_DEAD
-        beq @Done
-        cmp #ALTERN8_BOSS_STATE_DYING
-        beq @DoDying
-
-        lda a:ChemicalBossStruct::Hurt_Timer, x
-        beq @CheckEntering
-        dec a
-        sta a:ChemicalBossStruct::Hurt_Timer, x
-
-@CheckEntering:
-        lda a:ChemicalBossStruct::State, x
-        cmp #ALTERN8_BOSS_STATE_ENTERING
-        bne @Done
-
-        lda a:ChemicalBossStruct::Side, x
-        bne @EnterRight
-
-        rep #$20
-        .a16
-        lda a:ChemicalBossStruct::X_Pos, x
-        inc a
-        sta a:ChemicalBossStruct::X_Pos, x
-        bmi @EnteringDone
-        lda #ALTERN8_BOSS_LEFT_POST_X
-        sta a:ChemicalBossStruct::X_Pos, x
-        sep #$20
-        .a8
-        lda #ALTERN8_BOSS_STATE_IDLE_CORNER
-        sta a:ChemicalBossStruct::State, x
-@Done:
-        rts
-
-@EnterRight:
-        rep #$20
-        .a16
-        lda a:ChemicalBossStruct::X_Pos, x
-        dec a
-        sta a:ChemicalBossStruct::X_Pos, x
-        cmp #ALTERN8_BOSS_RIGHT_POST_X
-        beq @EnterRightArrived
-        bcs @EnteringDone
-@EnterRightArrived:
-        lda #ALTERN8_BOSS_RIGHT_POST_X
-        sta a:ChemicalBossStruct::X_Pos, x
-        sep #$20
-        .a8
-        lda #ALTERN8_BOSS_STATE_IDLE_CORNER
-        sta a:ChemicalBossStruct::State, x
-        rts
-
-@EnteringDone:
-        sep #$20
-        .a8
-        rts
-
-@DoDying:
-        .a8
-        lda a:ChemicalBossStruct::State_Timer, x
-        inc a
-        sta a:ChemicalBossStruct::State_Timer, x
-        cmp #ALTERN8_BOSS_DYING_DURATION
-        bcc @UpdateDyingStage
-
-        lda #ALTERN8_BOSS_STATE_DEAD
-        sta a:ChemicalBossStruct::State, x
-        rts
-
-@UpdateDyingStage:
-        lda a:ChemicalBossStruct::State_Timer, x
-        cmp #20
-        bcc @DyingStage0
-        cmp #24
-        bcc @DyingStage1
-        cmp #28
-        bcc @DyingStage2
-        lda #3
-        sta a:ChemicalBossStruct::Anim_Frame, x
-        rts
-@DyingStage0:
-        lda #0
-        sta a:ChemicalBossStruct::Anim_Frame, x
-        rts
-@DyingStage1:
-        lda #1
-        sta a:ChemicalBossStruct::Anim_Frame, x
-        rts
-@DyingStage2:
-        lda #2
-        sta a:ChemicalBossStruct::Anim_Frame, x
-        rts
-.endproc
-; =============================================================================
 ;   DrawAltern8Boss (8 Caixas Independentes 64x64: 4 sprites 32x32 por caixa)
 ; =============================================================================
 .proc DrawAltern8Boss
@@ -588,7 +719,6 @@ Altern8_High_Bits:   .res 1
         plb
         rtl
 .endproc
-
 .proc DrawSingleAltern8Box
         .a8
         .i16
