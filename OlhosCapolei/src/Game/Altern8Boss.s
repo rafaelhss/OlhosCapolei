@@ -34,7 +34,7 @@ Altern8_OAM_Hi_Byte:
 
 Altern8_OAM_Hi_Shift:
         .repeat 32
-            .byte 0, 2, 4, 6
+            .byte 0, 4, 8, 12
         .endrep
 
 Altern8_OAM_Hi_Clear:

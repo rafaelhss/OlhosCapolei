@@ -219,13 +219,8 @@ _ResetAlign:
 .proc RenderGameplayFrame
         JSR ClearOAMHighTable
 
-        ldx #$0000     
-        jsr DrawAllBullets
-        jsr DrawAllEnemyBullets
-        jsr DrawAllActorsSorted
-        jsr DrawRaveBritney
-        JSR DrawMiniCrabSwarm
-        jsr DrawAllSpecialItems
+        LDX #$0000   
+
 
         ; Desenha apenas o Chefe da fase atual (preserva X como offset da OAMMIRROR)
         lda Current_Stage
@@ -236,6 +231,15 @@ _ResetAlign:
 @DrawBoss2:
         jsl DrawAltern8Boss
 @AfterDrawBoss:
+  
+        jsr DrawAllBullets
+        jsr DrawAllEnemyBullets
+        jsr DrawAllActorsSorted
+        jsr DrawRaveBritney
+        JSR DrawMiniCrabSwarm
+        jsr DrawAllSpecialItems
+
+
 
         JSR DrawAllGroundWeapons
 

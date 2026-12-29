@@ -15,7 +15,7 @@ ALTERN8_BOSS_LEFT_POST_X      = 0     ; Posto esquerdo (0..63)
 ALTERN8_BOSS_RIGHT_START_X    = 256   ; +256px (fora da borda direita)
 ALTERN8_BOSS_RIGHT_POST_X     = 192   ; Posto direito (256 - 64 = 192..255)
 ALTERN8_BOSS_POST_Y           = 0    ; Y da caixa do topo (cada caixa abaixo soma +13px)
-ALTERN8_BOSS_STACK_STEP_Y     = 50    ; Deslocamento vertical 3D entre caixas
+ALTERN8_BOSS_STACK_STEP_Y     = 56    ; Deslocamento vertical 3D entre caixas
 
 ALTERN8_BOSS_DYING_DURATION   = 72
 ALTERN8_BOSS_HURT_DURATION    = 24
