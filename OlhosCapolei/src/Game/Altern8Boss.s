@@ -1,5 +1,5 @@
 ; -----------------------------------------------------------------------------
-;   File: Altern8Boss.s (8 Caixas Independentes 64x64 - Gravidade + Híbrido 32x32)
+;   File: Altern8Boss.s (8 Caixas Independentes 48x64 - Gravidade + Sprites 16x16)
 ; -----------------------------------------------------------------------------
 
 .include "GameConstants.inc"
@@ -42,33 +42,68 @@ Altern8_OAM_Hi_Clear:
             .byte %11111100, %11110011, %11001111, %00111111
         .endrep
 
-; LUT para sprites 16x16 (Explosão LEGO)
+; LUT para sprites 16x16 (Caixas vivas e Explosao LEGO)
 Altern8_OAM_Hi_Lut_16:
         .byte $00, $01, $00, $00
         .byte $00, $04, $00, $00
         .byte $00, $10, $00, $00
         .byte $00, $40, $00, $00
 
-; LUT para sprites 32x32 (Caixas vivas - 4x menos sprites e CPU)
-Altern8_OAM_Hi_Lut_32:
-        .byte $02, $03, $00, $00
-        .byte $08, $0C, $00, $00
-        .byte $20, $30, $00, $00
-        .byte $80, $C0, $00, $00
-
 ; Ponteiros para os 8 inimigos independentes (0..3 Esquerda, 4..7 Direita)
 Altern8_Boss_Ptrs:
         .addr Altern8Boss1, Altern8Boss2, Altern8Boss3, Altern8Boss4
         .addr Altern8Boss5, Altern8Boss6, Altern8Boss7, Altern8Boss8
 
-; Posição Y inicial de cada caixa da pilha (usa constantes de Altern8Boss.inc)
+; Posicao Y inicial de cada caixa da pilha
 Altern8_Stack_Y_Table:
         .word ALTERN8_BOSS_POST_Y + (0 * ALTERN8_BOSS_STACK_STEP_Y)
         .word ALTERN8_BOSS_POST_Y + (1 * ALTERN8_BOSS_STACK_STEP_Y)
         .word ALTERN8_BOSS_POST_Y + (2 * ALTERN8_BOSS_STACK_STEP_Y)
         .word ALTERN8_BOSS_POST_Y + (3 * ALTERN8_BOSS_STACK_STEP_Y)
 
-; Explosão LEGO da caixa 64x64 (tiles $00..$66 em 16x16)
+; Matriz 48x64 (3 colunas x 4 linhas = 12 sprites 16x16)
+; Formato: Tile, Offset_X, Offset_Y
+Altern8_Box_Parts:
+        ; Linha 0 (Y = 0)
+        .byte $00,  0,  0
+        .byte $02, 16,  0
+        .byte $04, 32,  0
+        ; Linha 1 (Y = 16)
+        .byte $20,  0, 16
+        .byte $22, 16, 16
+        .byte $24, 32, 16
+        ; Linha 2 (Y = 32)
+        .byte $40,  0, 32
+        .byte $42, 16, 32
+        .byte $44, 32, 32
+        ; Linha 3 (Y = 48)
+        .byte $60,  0, 48
+        .byte $62, 16, 48
+        .byte $64, 32, 48
+        .byte $FF
+
+
+; Matriz 48x64 Espelhada (H-Flip para o lado direito: colunas 32, 16, 0)
+Altern8_Box_Parts_Right:
+        ; Linha 0 (Y = 0)
+        .byte $00, 32,  0
+        .byte $02, 16,  0
+        .byte $04,  0,  0
+        ; Linha 1 (Y = 16)
+        .byte $20, 32, 16
+        .byte $22, 16, 16
+        .byte $24,  0, 16
+        ; Linha 2 (Y = 32)
+        .byte $40, 32, 32
+        .byte $42, 16, 32
+        .byte $44,  0, 32
+        ; Linha 3 (Y = 48)
+        .byte $60, 32, 48
+        .byte $62, 16, 48
+        .byte $64,  0, 48
+        .byte $FF
+
+; Explosao LEGO adaptada para a grade 48x64 (tiles $00..$64)
 Altern8_Lego_Table:
         .addr Altern8_Lego_Frame0
         .addr Altern8_Lego_Frame1
@@ -77,50 +112,50 @@ Altern8_Lego_Table:
 
 Altern8_Lego_Frame0:
         .byte $00, <-10,  <-6, $31
-        .byte $06,   58,  <-6, $31
-        .byte $22,    8,   10, $71
-        .byte $24,   40,   10, $71
+        .byte $04,   42,  <-6, $31
+        .byte $20,    4,   10, $71
+        .byte $24,   28,   10, $71
         .byte $40,  <-8,   34, $B1
-        .byte $46,   56,   34, $B1
-        .byte $62,   12,   48, $31
-        .byte $64,   36,   48, $31
+        .byte $44,   40,   34, $B1
+        .byte $60,    8,   48, $31
+        .byte $64,   24,   48, $31
         .byte $FF
 
 Altern8_Lego_Frame1:
         .byte $00, <-18,   28, $B1
-        .byte $06,   66,   28, $B1
-        .byte $22,    2,   36, $31
-        .byte $24,   46,   36, $31
+        .byte $04,   50,   28, $B1
+        .byte $20,  <-2,   36, $31
+        .byte $24,   34,   36, $31
         .byte $40, <-14,   48, $71
-        .byte $46,   62,   48, $71
-        .byte $62,   10,   52, $31
-        .byte $64,   38,   52, $31
+        .byte $44,   46,   48, $71
+        .byte $60,    6,   52, $31
+        .byte $64,   26,   52, $31
         .byte $FF
 
 Altern8_Lego_Frame2:
         .byte $00, <-22,   22, $71
-        .byte $06,   70,   22, $71
-        .byte $22,    0,   30, $B1
-        .byte $24,   48,   30, $B1
+        .byte $04,   54,   22, $71
+        .byte $20,  <-4,   30, $B1
+        .byte $24,   36,   30, $B1
         .byte $40, <-18,   42, $31
-        .byte $46,   66,   42, $31
-        .byte $62,   12,   46, $B1
-        .byte $64,   36,   46, $B1
+        .byte $44,   50,   42, $31
+        .byte $60,    8,   46, $B1
+        .byte $64,   24,   46, $B1
         .byte $FF
 
 Altern8_Lego_Frame3:
         .byte $00, <-24,   48, $B1
-        .byte $06,   72,   48, $B1
-        .byte $22,  <-2,   48, $31
-        .byte $24,   50,   48, $31
+        .byte $04,   56,   48, $B1
+        .byte $20,  <-6,   48, $31
+        .byte $24,   38,   48, $31
         .byte $40, <-20,   50, $71
-        .byte $46,   68,   50, $71
-        .byte $62,   12,   50, $31
-        .byte $64,   36,   50, $31
+        .byte $44,   52,   50, $71
+        .byte $60,    8,   50, $31
+        .byte $64,   24,   50, $31
         .byte $FF
 
 ; =============================================================================
-;   VARIÁVEIS EM WRAM (BSS) - 8 Caixas Independentes (8 * 32 = 256 bytes)
+;   VARIAVEIS EM WRAM (BSS) - 8 Caixas Independentes (8 * 32 = 256 bytes)
 ; =============================================================================
 .segment "BSS"
 Altern8Boss1:        .tag ChemicalBossStruct
@@ -143,7 +178,7 @@ Altern8_Box_VelY:    .res 8
 Altern8_Stack_Floor: .res 2
 
 ; =============================================================================
-;   CÓDIGO EM ROM4 (BOSS2_CODE - Banco $04)
+;   CODIGO EM ROM4 (BOSS2_CODE - Banco $04)
 ; =============================================================================
 .segment "BOSS2_CODE"
 
@@ -255,12 +290,12 @@ Altern8_Stack_Floor: .res 2
 
         stz z:DP_TEMP_08                ; Contador de caixas ainda vivas
 
-        ; Atualiza Pilha Esquerda (índices 3 -> 2 -> 1 -> 0, de baixo para cima)
-        ldy #6                          ; Índice 3 * 2 = 6
+        ; Atualiza Pilha Esquerda (indices 3 -> 2 -> 1 -> 0, de baixo para cima)
+        ldy #6                          ; Indice 3 * 2 = 6
         jsr UpdateBoxStackGravity
 
-        ; Atualiza Pilha Direita (índices 7 -> 6 -> 5 -> 4, de baixo para cima)
-        ldy #14                         ; Índice 7 * 2 = 14
+        ; Atualiza Pilha Direita (indices 7 -> 6 -> 5 -> 4, de baixo para cima)
+        ldy #14                         ; Indice 7 * 2 = 14
         jsr UpdateBoxStackGravity
 
         lda z:DP_TEMP_08
@@ -273,7 +308,7 @@ Altern8_Stack_Floor: .res 2
 .endproc
 
 ; =============================================================================
-;   Atualiza 1 pilha de 4 caixas de baixo para cima (Y = índice inicial * 2)
+;   Atualiza 1 pilha de 4 caixas de baixo para cima (Y = indice inicial * 2)
 ; =============================================================================
 .proc UpdateBoxStackGravity
         .a8
@@ -298,23 +333,23 @@ Altern8_Stack_Floor: .res 2
         sep #$20
         .a8
 
-        ; Converte offset Y (0,2,4..14) para índice (0..7) em DP_TEMP_02
+        ; Converte offset Y (0,2,4..14) para indice (0..7) em DP_TEMP_02
         tya
         lsr a
         sta z:DP_TEMP_02
 
         jsr UpdateSingleAltern8Boss
 
-        ; Se a caixa está viva (não DYING nem DEAD), ela sustenta a caixa de cima
+        ; Se a caixa esta viva (nao DYING nem DEAD), ela sustenta a caixa de cima
         lda a:ChemicalBossStruct::State, x
         cmp #ALTERN8_BOSS_STATE_DEAD
         beq @NextInStack
-        inc z:DP_TEMP_08                ; Conta como viva para condição de vitória
+        inc z:DP_TEMP_08                ; Conta como viva para condicao de vitoria
 
         cmp #ALTERN8_BOSS_STATE_DYING
-        beq @NextInStack                ; Caixa explodindo já libera o espaço para a de cima cair
+        beq @NextInStack                ; Caixa explodindo ja libera o espaco para a de cima cair
 
-        ; Atualiza o piso para a próxima caixa acima: Stack_Floor = (Caixa Y) - STEP_Y
+        ; Atualiza o piso para a proxima caixa acima: Stack_Floor = (Caixa Y) - STEP_Y
         rep #$20
         .a16
         lda a:ChemicalBossStruct::Y_Pos, x
@@ -399,19 +434,21 @@ Altern8_Stack_Floor: .res 2
         .a8
 
         ; ---------------------------------------------------------------------
-        ; FÍSICA DE GRAVIDADE (Cai até Altern8_Stack_Floor com pequeno bounce)
+        ; FISICA DE GRAVIDADE (Cai ate Altern8_Stack_Floor com pequeno bounce)
         ; ---------------------------------------------------------------------
 @ApplyGravity:
-        ldy z:DP_TEMP_02                ; Y = índice 0..7 da caixa
-
         rep #$20
         .a16
+        lda z:DP_TEMP_02
+        and #$00FF
+        tay                             ; Y = indice exato 0..7 (byte alto zerado)
+
         lda a:ChemicalBossStruct::Y_Pos, x
         cmp Altern8_Stack_Floor
         bcc @IsAboveFloor
         bne @SnapToFloor
 
-        ; Já está no piso: zera velocidade residual
+        ; Ja esta no piso: zera velocidade residual
         sep #$20
         .a8
         lda a:Altern8_Box_VelY, y
@@ -424,7 +461,7 @@ Altern8_Stack_Floor: .res 2
 @IsAboveFloor:
         sep #$20
         .a8
-        ; Acelera gravidade (VelY += 1, máximo +6 px/frame)
+        ; Acelera gravidade (VelY += 1, maximo +6 px/frame)
         lda a:Altern8_Box_VelY, y
         bmi @IncVel
         cmp #6
@@ -458,11 +495,11 @@ Altern8_Stack_Floor: .res 2
         sep #$20
         .a8
 
-        ; Pequeno quique se vinha caindo rápido (VelY >= 4 -> quica com -2)
+        ; Pequeno quique se vinha caindo rapido
         lda a:Altern8_Box_VelY, y
         cmp #1
         bcc @StopBounce
-        lda #$FC                        ; -10 px/frame
+        lda #$FC                        ; -4 px/frame
         sta a:Altern8_Box_VelY, y
         rts
 
@@ -512,8 +549,9 @@ Altern8_Stack_Floor: .res 2
         sta a:ChemicalBossStruct::Anim_Frame, x
         rts
 .endproc
+
 ; =============================================================================
-;   Colisão de Chain e Wood (Equipadas) contra todas as 8 caixas independentes
+;   Colisao de Chain e Wood (Equipadas) contra todas as 8 caixas independentes
 ; =============================================================================
 .proc CheckAltern8BossCollisions
         .a8
@@ -615,10 +653,10 @@ Altern8_Stack_Floor: .res 2
         cmp a:WeaponStruct::Hitbox_X2, y
         bcs @NoHit16
 
-        ; Caixa X2 (X+60) > Weapon Hitbox_X1
+        ; Caixa X2 (X+44, pois largura = 48px) > Weapon Hitbox_X1
         lda a:ChemicalBossStruct::X_Pos, x
         clc
-        adc #60
+        adc #(ALTERN8_BOSS_WIDTH - 4)
         cmp a:WeaponStruct::Hitbox_X1, y
         bcc @NoHit16
         beq @NoHit16
@@ -633,13 +671,13 @@ Altern8_Stack_Floor: .res 2
         cmp z:DP_TEMP_00
         bcs @NoHit16
 
-        ; Caixa Y2 (Y+60) > Weapon Hitbox_Y1
+        ; Caixa Y2 (Y+60, pois altura = 64px) > Weapon Hitbox_Y1
         lda a:WeaponStruct::Hitbox_Y1, y
         and #$00FF
         sta z:DP_TEMP_00
         lda a:ChemicalBossStruct::Y_Pos, x
         clc
-        adc #60
+        adc #(ALTERN8_BOSS_HEIGHT - 4)
         cmp z:DP_TEMP_00
         bcc @NoHit16
         beq @NoHit16
@@ -675,7 +713,7 @@ Altern8_Stack_Floor: .res 2
 .endproc
 
 ; =============================================================================
-;   DrawAltern8Boss (8 Caixas Independentes 64x64: 4 sprites 32x32 por caixa)
+;   DrawAltern8Boss (8 Caixas Independentes 48x64: 12 sprites 16x16 por caixa)
 ; =============================================================================
 .proc DrawAltern8Boss
         .a8
@@ -719,6 +757,7 @@ Altern8_Stack_Floor: .res 2
         plb
         rtl
 .endproc
+
 .proc DrawSingleAltern8Box
         .a8
         .i16
@@ -750,65 +789,139 @@ Altern8_Stack_Floor: .res 2
         rts
 
 @IsVisible:
-        lda #$31
-        sta Altern8_Draw_Attr
-
+        ; Verifica se ainda cabem 12 sprites (48 bytes) na OAM
         rep #$20
+        .a16
+        lda Altern8_OAM_Ptr
+        cmp #($0200 - 48)
+        bcc @HasRoom
+        sep #$20
+        .a8
+        rts
+
+@HasRoom:
         .a16
         lda a:ChemicalBossStruct::X_Pos, x
         sta Altern8_Draw_X
         lda a:ChemicalBossStruct::Y_Pos, x
         sta Altern8_Draw_Y
+
+        lda #.loword(Altern8_Box_Parts)
+        sta z:DP_TEMP_06_WORD
+        lda #$3100                      ; Byte alto = Attr ($31), Byte baixo = 0
+        sta z:DP_TEMP_04
+
         sep #$20
         .a8
+        lda a:ChemicalBossStruct::Side, x
+        beq @StartFastLoop
 
-        ; --- BLOCO SUPERIOR ESQUERDO (32x32): Tile $00 ---
-        lda #$00
-        ldx #0
-        ldy #0
-        jsr EmitAltern8Part32x32
-
-        ; --- BLOCO SUPERIOR DIREITO (32x32): Tile $04 ---
-        lda #$04
-        ldx #32
-        ldy #0
-        jsr EmitAltern8Part32x32
-
-        ; --- BLOCO INFERIOR ESQUERDO (32x32): Tile $40 ---
-        lda #$40
-        ldx #0
-        ldy #32
-        jsr EmitAltern8Part32x32
-
-        ; --- BLOCO INFERIOR DIREITO (32x32): Tile $44 ---
-        lda #$44
-        ldx #32
-        ldy #32
-        jsr EmitAltern8Part32x32
-
-        rts
-.endproc
-
-.proc EmitAltern8Part32x32
-        .a8
-        .i16
-        sta Altern8_Sprite_Tile
         rep #$20
         .a16
-        txa
+        lda #.loword(Altern8_Box_Parts_Right)
+        sta z:DP_TEMP_06_WORD
+        lda #$7100                      ; Byte alto = Attr ($71 = H-Flip), Byte baixo = 0
+        sta z:DP_TEMP_04
+
+
+@StartFastLoop:
+        rep #$20
+        .a16
+        ldy #0
+        ldx Altern8_OAM_Ptr
+
+@FastPartsLoop:
+        ; Byte 0 = Tile, Byte 1 = Offset_X
+        lda (DP_TEMP_06_WORD), y
+        and #$00FF
+        ora z:DP_TEMP_04
+        sta OAMMIRROR + 2, x
+
+        ; Calcula X_Pos + Offset_X
+        lda (DP_TEMP_06_WORD), y
+        xba
+        and #$00FF
         clc
         adc Altern8_Draw_X
-        sta z:DP_TEMP_00
+        sta z:DP_TEMP_00                ; Salva X completo (16-bit) para checar bit 8
 
-        tya
+        ; Calcula Y_Pos + Offset_Y (Byte 2 da tabela)
+        iny
+        iny
+        lda (DP_TEMP_06_WORD), y
+        and #$00FF
         clc
         adc Altern8_Draw_Y
+        xba                             ; Move Y para o byte alto
+        and #$FF00
         sta z:DP_TEMP_02
+        lda z:DP_TEMP_00
+        and #$00FF
+        ora z:DP_TEMP_02                ; Combina X (low) e Y (high) em 1 escrita!
+        sta OAMMIRROR, x
+
+        ; Atualiza OAM High Table (bit X8 + bit Size=16x16)
+        phx
+        txa
+        lsr a
+        lsr a
+        tay                             ; Y = indice do sprite (0..127)
+        lda z:DP_TEMP_00
+        and #$0100                      ; Checa bit 8 do X (negativo ou >= 256)
+        beq @NoX8
+        lda #1
+@NoX8:
+        ora a:Altern8_OAM_Hi_Shift, y
+        tax
         sep #$20
         .a8
-        jsr EmitAltern8OAMSprite32
+        lda a:Altern8_OAM_Hi_Lut_16, x
+        sta Altern8_High_Bits
+
+        lda a:Altern8_OAM_Hi_Byte, y
+        rep #$20
+        .a16
+        and #$00FF
+        clc
+        adc #$0200
+        tax
+        sep #$20
+        .a8
+        lda OAMMIRROR, x
+        and a:Altern8_OAM_Hi_Clear, y
+        ora Altern8_High_Bits
+        sta OAMMIRROR, x
+
+        rep #$20
+        .a16
+        plx
+        inx
+        inx
+        inx
+        inx
+
+        ; Recalcula Y da tabela: ((X - Altern8_OAM_Ptr) / 4) * 3
+        txa
+        sec
+        sbc Altern8_OAM_Ptr
+        lsr a
+        lsr a
+        sta z:DP_TEMP_00
+        asl a
+        clc
+        adc z:DP_TEMP_00                ; Y = sprite_idx * 3
+        tay
+        cpy #36                         ; 12 sprites * 3 bytes = 36 (condicao exata de parada)
+        bcs @EndFastLoop
+        jmp @FastPartsLoop
+
+@EndFastLoop:
+        stx Altern8_OAM_Ptr
+        sep #$20
+        .a8
         rts
 .endproc
+
 
 .proc DrawAltern8DyingLego
         .a8
@@ -885,99 +998,7 @@ Altern8_Stack_Floor: .res 2
 .endproc
 
 ; =============================================================================
-;   Emite Sprite 32x32 na OAMMIRROR (Caixas vivas)
-; =============================================================================
-.proc EmitAltern8OAMSprite32
-        .a8
-        .i16
-        rep #$20
-        .a16
-        lda Altern8_OAM_Ptr
-        cmp #$0200
-        bcc @CheckYBounds
-        sep #$20
-        .a8
-        rts
-
-@CheckYBounds:
-        .a16
-        lda z:DP_TEMP_02
-        cmp #$FFE0
-        bcs @CheckXBounds
-        cmp #224
-        bcs @SkipSprite
-
-@CheckXBounds:
-        .a16
-        lda z:DP_TEMP_00
-        cmp #$FFE0
-        bcs @WriteMainOAM
-        cmp #256
-        bcs @SkipSprite
-
-@WriteMainOAM:
-        ldx Altern8_OAM_Ptr
-        sep #$20
-        .a8
-        lda z:DP_TEMP_00
-        sta OAMMIRROR, x
-        lda z:DP_TEMP_02
-        sta OAMMIRROR + 1, x
-        lda Altern8_Sprite_Tile
-        sta OAMMIRROR + 2, x
-        lda Altern8_Draw_Attr
-        sta OAMMIRROR + 3, x
-
-        lda #0
-        ldy z:DP_TEMP_00
-        bpl @NoXSign
-        lda #$01
-@NoXSign:
-        sta Altern8_High_Bits
-
-        rep #$20
-        .a16
-        lda Altern8_OAM_Ptr
-        lsr a
-        lsr a
-        tay
-        inc a
-        asl a
-        asl a
-        sta Altern8_OAM_Ptr
-        sep #$20
-        .a8
-
-        lda a:Altern8_OAM_Hi_Shift, y
-        ora Altern8_High_Bits
-        tax
-        lda a:Altern8_OAM_Hi_Lut_32, x
-        sta Altern8_High_Bits
-
-        lda a:Altern8_OAM_Hi_Byte, y
-        rep #$20
-        .a16
-        and #$00FF
-        clc
-        adc #$0200
-        tax
-        sep #$20
-        .a8
-
-        lda OAMMIRROR, x
-        and a:Altern8_OAM_Hi_Clear, y
-        ora Altern8_High_Bits
-        sta OAMMIRROR, x
-        rts
-
-@SkipSprite:
-        sep #$20
-        .a8
-        rts
-.endproc
-
-; =============================================================================
-;   Emite Sprite 16x16 na OAMMIRROR (Estilhaços LEGO)
+;   Emite Sprite 16x16 na OAMMIRROR (Caixas vivas e Estilhacos LEGO)
 ; =============================================================================
 .proc EmitAltern8OAMSprite16
         .a8

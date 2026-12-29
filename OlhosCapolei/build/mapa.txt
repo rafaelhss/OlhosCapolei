@@ -85,8 +85,8 @@ ChemicalBoss.s.o:
     BSS               Offs=0000B1  Size=00004B  Align=00001  Fill=0000
 Altern8Boss.s.o:
     BSS               Offs=0000FC  Size=000115  Align=00001  Fill=0000
-    BOSS2_DATA        Offs=000000  Size=000244  Align=00001  Fill=0000
-    BOSS2_CODE        Offs=000000  Size=0004F6  Align=00001  Fill=0000
+    BOSS2_DATA        Offs=000000  Size=00027E  Align=00001  Fill=0000
+    BOSS2_CODE        Offs=000000  Size=0004E0  Align=00001  Fill=0000
 PPU.s.o:
     CODE              Offs=0057F4  Size=0000D5  Align=00001  Fill=0000
 Main.s.o:
@@ -114,8 +114,8 @@ VECTOR                00FFE4  00FFFF  00001C  00001
 SPRITEDATA            018000  01F211  007212  00001
 BGDATA                028000  02F01F  007020  00001
 AUDIODATA             038000  03D7E8  0057E9  00001
-BOSS2_CODE            048000  0484F5  0004F6  00001
-BOSS2_DATA            0484F6  048739  000244  00001
+BOSS2_CODE            048000  0484DF  0004E0  00001
+BOSS2_DATA            0484E0  04875D  00027E  00001
 BOSSDATA              058000  05BFFF  004000  00001
 
 
@@ -129,7 +129,7 @@ BritneySnes_PAL           01F032 RLA    Britney_VRAM_Loaded       000A0B RLA
 BuildTestBackgrounds      008000 RLA    Bullet                    0009A8 RLA    
 Bullet2                   0009AE RLA    Bullet_Pool               00E34E RLA    
 Camera_Lock_X             0009E9 RLA    Camera_X                  0009E7 RLA    
-CheckAltern8BossCollisions 0481E6 RLA    ChemicalBoss1             0006F1 RLA    
+CheckAltern8BossCollisions 0481EA RLA    ChemicalBoss1             0006F1 RLA    
 ChemicalBoss2             000711 RLA    ClampEnemyY               0097FE RLA    
 ClearBG3Tilemap           00A9B0 RLA    ClearBGRowSpan            00D8B8 RLA    
 ClearCGRAM                00813E RLA    ClearMiniCrabSwarm        00C87B RLA    
@@ -140,7 +140,7 @@ ColorData                 01C000 RLA    Current_Stage             0009E6 RLA
 DengueCrab                0008D8 RLA    DrawAllActorsSorted       00B5D1 RLA    
 DrawAllBullets            0095ED RLA    DrawAllEnemyBullets       00BB68 RLA    
 DrawAllGroundWeapons      0095AE RLA    DrawAllSpecialItems       00C4A9 RLA    
-DrawAltern8Boss           0482BF RLA    DrawBG32x32Block          00D866 RLA    
+DrawAltern8Boss           0482C3 RLA    DrawBG32x32Block          00D866 RLA    
 DrawBigHero               0087D8 RLA    DrawBossVictorySummary    00B05D RLA    
 DrawChemicalBosses        00D4EA RLA    DrawDroppedWeapon         009309 RLA    
 DrawHUDCollectibles       00A976 RLA    DrawHUDPortraits          00A9D1 RLA    
@@ -326,7 +326,7 @@ Techno_Big_Tiles          01F052 RLA    BoateData                 028000 RLA
 BoatePal                  02F000 RLA    SOUNDBANK_DATA            038000 RLA    
 SNESMOD_SPC               03C37E RLA    SNESMOD_SPC_END           03D7E9 RLA    
 InitAltern8Boss           048000 RLA    UpdateAltern8Boss         048080 RLA    
-CheckAltern8BossCollisions 0481E6 RLA    DrawAltern8Boss           0482BF RLA    
+CheckAltern8BossCollisions 0481EA RLA    DrawAltern8Boss           0482C3 RLA    
 RobotsData                058000 RLA    Altern8Data               05A000 RLA    
 
 
@@ -459,7 +459,7 @@ DrawAllGroundWeapons (Weapon2.s.o):
 DrawAllSpecialItems (SpecialItems.s.o):
     Main.s.o                  /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/SpecialItems.inc(11)
 DrawAltern8Boss (Altern8Boss.s.o):
-    Main.s.o                  /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Altern8Boss.inc(34)
+    Main.s.o                  /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Altern8Boss.inc(37)
 DrawBG32x32Block (PPU.s.o):
     BossArena.s.o             /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/BossArena.s(37)
 DrawBigHero (BigHero.s.o):
@@ -557,7 +557,7 @@ InitAllMeleeCrabs (Init.s.o):
 InitAllWeapons (Init.s.o):
     BossArena.s.o             /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/BossArena.s(31)
 InitAltern8Boss (Altern8Boss.s.o):
-    BossArena.s.o             /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Altern8Boss.inc(32)
+    BossArena.s.o             /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Altern8Boss.inc(35)
 InitAudio (Audio.s.o):
     Init.s.o                  /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Audio.inc(14)
 InitChemicalBosses (ChemicalBoss.s.o):
@@ -764,7 +764,7 @@ UpdateAllSpecialItems (SpecialItems.s.o):
 UpdateAllWeapons (Weapon2.s.o):
     Main.s.o                  /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Main.s(60)
 UpdateAltern8Boss (Altern8Boss.s.o):
-    Main.s.o                  /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Altern8Boss.inc(33)
+    Main.s.o                  /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Game/Altern8Boss.inc(36)
 UpdateAudio (Audio.s.o):
     Main.s.o                  /home/rafa/Documents/Projetos/Snes/OlhosCapolei/OlhosCapolei/OlhosCapolei/src/Audio.inc(16)
 UpdateBG3HUD (HUD.s.o):

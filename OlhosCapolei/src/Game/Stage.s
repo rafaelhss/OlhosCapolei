@@ -57,7 +57,7 @@ Stage2_Boss_Script:
     .byte QUOTE_BOSS2_INTRO, 0, 0, 0
 
     .word 0, 220
-    .byte 145, (SPAWN_KIND_WEAPON | WEAPON_ID_WOOD), $00, $04
+    .byte 145, (SPAWN_KIND_WEAPON | WEAPON_ID_CHAIN), $00, $04
 .word 0, 220
     .byte 150, (SPAWN_KIND_WEAPON | WEAPON_ID_ROCK), $6D, $01
    
