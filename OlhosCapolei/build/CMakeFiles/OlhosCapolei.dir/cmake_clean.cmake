@@ -20,6 +20,7 @@ file(REMOVE_RECURSE
   "CMakeFiles/OlhosCapolei.dir/src/Game/MeleeCrab.s.o"
   "CMakeFiles/OlhosCapolei.dir/src/Game/MiniCrabSwarm.s.o"
   "CMakeFiles/OlhosCapolei.dir/src/Game/ShooterCrab.s.o"
+  "CMakeFiles/OlhosCapolei.dir/src/Game/SkyArena.s.o"
   "CMakeFiles/OlhosCapolei.dir/src/Game/SpecialItems.s.o"
   "CMakeFiles/OlhosCapolei.dir/src/Game/Stage.s.o"
   "CMakeFiles/OlhosCapolei.dir/src/Game/StomperCrab.s.o"

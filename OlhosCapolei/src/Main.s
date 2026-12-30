@@ -43,7 +43,9 @@
 .include "MediumCrab.inc"
 .INCLUDE "BossArena.inc"
 .INCLUDE "ChemicalBoss.inc"
-.INCLUDE "Altern8Boss.inc"              
+.INCLUDE "Altern8Boss.inc"   
+.INCLUDE "SkyArena.inc"
+           
 
 .import UpdateAltern8Boss               ; <-- lógica/IA do Boss 2
 .import DrawAltern8Boss                 ; <--desenho na OAMMIRROR do Boss 2
@@ -158,7 +160,21 @@ _ResetAlign:
         JMP GameLoop
 
 @RunGameplay:
+        lda Current_Stage
+        cmp #STAGE_3
+        bne @Run25DGameplay
+
+        jsr UpdateStageTimer
+        jsl SkyArena_Update
+        jsr ClearOAMHighTable
+        ldx #$0000
+        jsr HideUnusedOAMSlots
+        jmp GameLoop
+
+@Run25DGameplay:
         jsr UpdateFloorHDMA
+
+
 
         ; 2. VERIFICAÇÃO DE ESTADOS DO HERÓI (MORTE / CÂMERA LENTA)
         lda BigHero + BigHeroStruct::State
@@ -441,6 +457,12 @@ _ResetAlign:
         jsr UpdateGoSignAnim
         jsr UpdateTechnoText
         jsr UpdateRaveBritneyVRAM
+
+        LDA Current_Stage
+        cmp #STAGE_3
+        beq @SkipGameplayNMI
+
+
 
         ; 6. Configura HDMA e Color Math para o frame que vai começar
         jsr ApplyEffectsHDMA

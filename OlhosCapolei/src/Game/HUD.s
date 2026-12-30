@@ -41,7 +41,9 @@
 ;----- Includes ----------------------------------------------------------------
 .include    "GameConstants.inc"
 .include    "MemoryMapWRAM.inc"
-.include    "Registers.inc"
+.INCLUDE    "Registers.inc"
+.INCLUDE "SkyArena.inc"
+
 
 .segment "RODATA"
 
@@ -114,8 +116,9 @@ CHR_EXCL      = $1B             ; '!'
 CHR_QUEST     = $1C             ; '?'
 CHR_COMMA     = $1F             ; ','
 CHR_PERCENT   = $2F             ; '%'
-CHR_1         = $1D             ; '1'
-CHR_2         = $1E             ; '2'
+CHR_1         = $49             ; '1'
+CHR_2         = $4A             ; '2'
+CHR_3         = $4B             ; '2'
 
 
 TILE_BAR_EMPTY  = $28           ; Barra vazia
@@ -265,10 +268,13 @@ Menu_Text_Stage2:
         .byte CHR_F, CHR_A, CHR_S, CHR_E, CHR_SPACE, CHR_2
 Menu_Text_Stage2_5:
         .byte CHR_F, CHR_A, CHR_S, CHR_E, CHR_SPACE, CHR_2, CHR_SPACE, CHR_2
+Menu_Text_Stage3:
+        .byte CHR_F, CHR_A, CHR_S, CHR_E, CHR_SPACE, CHR_3
 
-; Posição Y da cabeça do BigHero no menu (0=Tutorial, 1=Fase 1, 2=Fase 1.5, 3=Fase 2, 4=Fase 2.5)
+; Posição Y da cabeça do BigHero no menu (0=Tutorial, 1=Fase 1, 2=Fase 1.5, 3=Fase 2, 4=Fase 2.5, 5=Fase 3)
 Menu_Cursor_Y_Table:
-        .byte 80, 96, 112, 128, 144
+        .byte 80, 96, 112, 128, 144, 160
+
 
 
 
@@ -653,6 +659,21 @@ Techno_Bot_Tiles:
         bcc @WriteStage2_5Loop
 
 
+        ; --- ESCREVE "FASE 3" NA LINHA 20, COLUNA 13 ($528D) ---
+        ldx #$528D
+        stx VMADDL
+        ldy #0
+@WriteStage3Loop:
+        lda a:Menu_Text_Stage3, y
+        sta VMDATAL
+        lda #$2C
+        sta VMDATAH
+        iny
+        cpy #6
+        bcc @WriteStage3Loop
+
+
+
         ; --- ATIVA APENAS OBJ ($10) + BG3 ($04) = $14 NO MENU ---
         lda #$14
         sta TM
@@ -691,7 +712,7 @@ Techno_Bot_Tiles:
         .a8
         inc Current_Stage
         lda Current_Stage
-        cmp #5
+        cmp #6
         bcc @DrawMenuCursor
         stz Current_Stage
         bra @DrawMenuCursor
@@ -701,7 +722,7 @@ Techno_Bot_Tiles:
         .a8
         lda Current_Stage
         bne @DecStage
-        lda #4
+        lda #5
         sta Current_Stage
         bra @DrawMenuCursor
 @DecStage:
@@ -725,19 +746,27 @@ Techno_Bot_Tiles:
         ; Se escolheu a opção 4 (FASE 2.5), entra direto na Arena 2.5!
         lda Current_Stage
         cmp #4
-        bne @StartNormalStage
+        bne @CheckStage3Menu
 
         lda #STAGE_2
         sta Current_Stage
         jsr InitDemo
-        ; lda #1
-        ; sta Boss_Transition_Timer
         lda #GAME_STATE_BOSS_TRANSITION
         sta Game_State
         plp
         rts
 
+@CheckStage3Menu:
+        ; Se escolheu a opção 5 (FASE 3), seta Current_Stage = STAGE_3 (#4)
+        lda Current_Stage
+        cmp #5
+        bne @StartNormalStage
+        lda #STAGE_3
+        sta Current_Stage
+
 @StartNormalStage:
+
+
         lda #GAME_STATE_PLAYING
         sta Game_State
         jsr InitDemo                    ; InitDemo religa INIDISP e NMITIMEN

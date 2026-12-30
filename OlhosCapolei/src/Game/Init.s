@@ -38,7 +38,9 @@
 .INCLUDE "Weapon2.inc"
 .include "SpecialItems.inc"
 
-.include "MediumCrab.inc"
+.INCLUDE "MediumCrab.inc"
+.INCLUDE "SkyArena.inc"
+
 ;-------------------------------------------------------------------------------
 
 
@@ -289,6 +291,31 @@ Britney_Layout_64x128:
 
 
 
+        ; Fase 3: pula script/inimigos 2.5D e inicializa arena de queda livre
+        lda Current_Stage
+        cmp #STAGE_3
+        bne @InitNormal25DStage
+
+        lda #%01100000
+        sta OBJSEL
+        jsr initBG
+        jsl SkyArena_Init
+        jsr InitAudio
+
+        lda #$00
+        sta INIDISP
+        lda #1
+        sta Stage_Fade_In
+
+        lda #$81
+        sta NMITIMEN
+        plp
+        rts
+
+@InitNormal25DStage:
+
+
+
         ; Aponta Stage_Script_Ptr conforme a fase escolhida (0 = Fase 1, 1 = Fase 2)
         rep #$20
         .a16
@@ -498,6 +525,12 @@ Britney_Layout_64x128:
         rep #$10
         .a8
         .i16
+
+        LDA Current_Stage
+        cmp #STAGE_3
+        beq @SkipNightSky
+
+
 
              ; --- 1. CARGA DIRETA DAS PALETAS DE BG (ÍNDICE $00 DA CGRAM) ---
         stz CGADD                       ; Começa no índice 0 da CGRAM

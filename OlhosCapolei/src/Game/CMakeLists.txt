@@ -25,4 +25,5 @@ target_sources( ${PROJECT_NAME}
     PRIVATE CrateEnemy.s
     PRIVATE BossArena.s
     PRIVATE ChemicalBoss.s
-    PRIVATE Altern8Boss.s)
+    PRIVATE Altern8Boss.s
+    PRIVATE SkyArena.s)
