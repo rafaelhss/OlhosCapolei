@@ -10,6 +10,15 @@ SKY_HERO_START_X     = 112
 SKY_HERO_START_Y     = 56
 SKY_HERO_SPEED_X     = 2
 
+SKY_HERO_POSE_NORMAL = 0                ; Tiles $00/$02
+SKY_HERO_POSE_BRAKE  = 1                ; Tiles $04/$06 (Botao X / Pouso)
+SKY_HERO_POSE_DIVE   = 2                ; Tiles $08/$0A (Botao A)
+
+SKY_HERO_LAND_Y      = 176              ; Posicao Y final do pouso no chao
+
+.global SkyHero_Y
+.global SkyHero_Pose
+
 
 
 .endif

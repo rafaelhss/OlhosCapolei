@@ -10,14 +10,26 @@
 .INCLUDE "MemoryMapWRAM.inc"
 .INCLUDE "SkyArena.inc"
 .INCLUDE "Assets.inc"
+.include "SkyMiniHero.inc"
 
 .import SkyData
 
 .import     SkyMiniHero_Draw
 .import     SkyMiniHero_Update
 .import     SkyMiniHero_Init
+.import Game_State
 
 .import ClearOAMHighTable
+
+
+
+
+.segment "BSS"
+Sky_State:          .res 1              ; 0 = Falling, 1 = Landing, 2 = Complete
+Sky_Timer:          .res 2              ; Contador regressivo de 3600 frames
+Sky_Landing_Timer:  .res 1              ; Pausa apos tocar o chao
+Sky_BG1_Scroll_Y:   .res 2              ; Scroll vertical do BG1 (paredes)
+Sky_BG2_Scroll_Y:   .res 2              ; Scroll vertical do BG2 (parallax)
 
 
 .segment "SKYDATA"
@@ -72,6 +84,18 @@ SKY_TILE_BG2_BLOCK  = $0002             ; Quadradinho de referencia parallax (BG
 
     jsr LoadSkySpritesVRAM
     JSR SkyMiniHero_Init
+
+
+    stz Sky_State
+    stz Sky_Landing_Timer
+    rep #$20
+    .a16
+    lda #SKY_STAGE_FRAMES
+    sta Sky_Timer
+    stz Sky_BG1_Scroll_Y
+    stz Sky_BG2_Scroll_Y
+    sep #$20
+    .a8
 
     plp
     rtl
@@ -187,6 +211,9 @@ SKY_TILE_BG2_BLOCK  = $0002             ; Quadradinho de referencia parallax (BG
 ; -----------------------------------------------------------------------------
 ; SkyArena_Update (far - chamar via JSL a partir de GameLoop)
 ; -----------------------------------------------------------------------------
+; -----------------------------------------------------------------------------
+; SkyArena_Update (far - chamar via JSL a partir de GameLoop)
+; -----------------------------------------------------------------------------
 .proc SkyArena_Update
     php
     sep #$20
@@ -194,8 +221,20 @@ SKY_TILE_BG2_BLOCK  = $0002             ; Quadradinho de referencia parallax (BG
     .a8
     .i16
 
-    jsr SkyMiniHero_Update
+    lda Sky_State
+    cmp #SKY_STATE_FALLING
+    bne @CheckLanding
 
+    jsr UpdateSkyFalling
+    bra @RenderFrame
+
+@CheckLanding:
+    cmp #SKY_STATE_LANDING
+    bne @RenderFrame
+
+    jsr UpdateSkyLanding
+
+@RenderFrame:
     jsr ClearSkyOAMHighTable
     ldx #$0000
     jsr SkyMiniHero_Draw
@@ -204,6 +243,115 @@ SKY_TILE_BG2_BLOCK  = $0002             ; Quadradinho de referencia parallax (BG
     plp
     rtl
 .endproc
+
+; -----------------------------------------------------------------------------
+; UpdateSkyFalling (near - interno ao SKYCODE)
+; Controla queda livre, scroll vertical BG1/BG2 e timer de 1 minuto (3600 frames)
+; -----------------------------------------------------------------------------
+.proc UpdateSkyFalling
+    sep #$20
+    rep #$10
+    .a8
+    .i16
+
+    ; Atualiza movimento horizontal e pose (Normal / X / A) do Mini Hero
+    jsr SkyMiniHero_Update
+
+    ; Seleciona velocidades de scroll conforme a pose ativa
+    lda SkyHero_Pose
+    cmp #SKY_HERO_POSE_BRAKE
+    beq @SpeedBrake
+    cmp #SKY_HERO_POSE_DIVE
+    beq @SpeedDive
+
+@SpeedNormal:
+    ldx #SKY_SCROLL_BG1_NORMAL
+    ldy #SKY_SCROLL_BG2_NORMAL
+    bra @ApplyScroll
+
+@SpeedBrake:
+    ldx #SKY_SCROLL_BG1_BRAKE
+    ldy #SKY_SCROLL_BG2_BRAKE
+    bra @ApplyScroll
+
+@SpeedDive:
+    ldx #SKY_SCROLL_BG1_DIVE
+    ldy #SKY_SCROLL_BG2_DIVE
+
+@ApplyScroll:
+    ; Incrementa Sky_BG1_Scroll_Y e Sky_BG2_Scroll_Y (em 16-bit para wrap suave)
+    rep #$20
+    .a16
+    txa
+    clc
+    adc Sky_BG1_Scroll_Y
+    sta Sky_BG1_Scroll_Y
+
+    tya
+    clc
+    adc Sky_BG2_Scroll_Y
+    sta Sky_BG2_Scroll_Y
+
+    ; Decrementa timer de 3600 frames
+    lda Sky_Timer
+    beq @StartLanding
+    dec a
+    sta Sky_Timer
+    bne @Done
+
+@StartLanding:
+    sep #$20
+    .a8
+    lda #SKY_STATE_LANDING
+    sta Sky_State
+    lda #SKY_HERO_POSE_BRAKE            ; Abre postura de freio/pouso
+    sta SkyHero_Pose
+    lda #SKY_LANDING_WAIT
+    sta Sky_Landing_Timer
+
+@Done:
+    sep #$20
+    .a8
+    rts
+.endproc
+
+; -----------------------------------------------------------------------------
+; UpdateSkyLanding (near - interno ao SKYCODE)
+; Desce o Mini Hero ate SKY_HERO_LAND_Y (176) e encerra a fase apos a pausa.
+; -----------------------------------------------------------------------------
+.proc UpdateSkyLanding
+    sep #$20
+    rep #$10
+    .a8
+    .i16
+
+    lda SkyHero_Y
+    cmp #SKY_HERO_LAND_Y
+    bcs @WaitOnGround
+
+    clc
+    adc #SKY_LANDING_SPEED_Y
+    cmp #SKY_HERO_LAND_Y
+    bcc @SaveHeroY
+    lda #SKY_HERO_LAND_Y
+@SaveHeroY:
+    sta SkyHero_Y
+    rts
+
+@WaitOnGround:
+    lda Sky_Landing_Timer
+    beq @FinishStage
+    dec Sky_Landing_Timer
+    rts
+
+@FinishStage:
+    lda #SKY_STATE_COMPLETE
+    sta Sky_State
+    lda #GAME_STATE_MENU               ; Retorna ao menu inicial ao concluir a Fase 3
+    sta Game_State
+    rts
+.endproc
+
 
 ; -----------------------------------------------------------------------------
 ; ClearSkyOAMHighTable (near - interno ao SKYCODE)

@@ -63,6 +63,39 @@ SkyHero_Pose_Tiles_Left:
     .a8
     .i16
 
+    ; --- Define Pose de queda conforme botoes X (freio) e A (mergulho) ---
+    rep #$20
+    .a16
+    lda JOYHELD1
+    and #X_BUTTON
+    sep #$20
+    .a8
+    beq @CheckDiveButton
+
+    lda #SKY_HERO_POSE_BRAKE
+    sta SkyHero_Pose
+    bra @CheckHorizontalInput
+
+@CheckDiveButton:
+    rep #$20
+    .a16
+    lda JOYHELD1
+    and #A_BUTTON
+    sep #$20
+    .a8
+    beq @SetNormalPose
+
+    lda #SKY_HERO_POSE_DIVE
+    sta SkyHero_Pose
+    bra @CheckHorizontalInput
+
+@SetNormalPose:
+    lda #SKY_HERO_POSE_NORMAL
+    sta SkyHero_Pose
+
+@CheckHorizontalInput:
+
+
     rep #$20
     .a16
     lda JOYHELD1

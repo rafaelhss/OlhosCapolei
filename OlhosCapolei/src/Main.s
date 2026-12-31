@@ -66,7 +66,7 @@
 .import DrawBossVictorySummary
 .import ClearBG3Tilemap
 .import ApplyBossVictoryDimEffect
-.import UpdateStageFadeIn
+.import UpdateStageFadeIn, Sky_BG1_Scroll_Y, Sky_BG2_Scroll_Y
 
 
 ;-------------------------------------------------------------------------------
@@ -458,7 +458,19 @@ _ResetAlign:
 
         LDA Current_Stage
         cmp #STAGE_3
-        beq @SkipGameplayNMI
+        bne @NormalGameplayNMI
+
+        lda Sky_BG1_Scroll_Y
+        sta BG1VOFS
+        lda Sky_BG1_Scroll_Y+1
+        sta BG1VOFS
+        lda Sky_BG2_Scroll_Y
+        sta BG2VOFS
+        lda Sky_BG2_Scroll_Y+1
+        sta BG2VOFS
+        jmp @SkipGameplayNMI
+
+@NormalGameplayNMI:
 
 
 
