@@ -166,13 +166,11 @@ _ResetAlign:
 
         jsr UpdateStageTimer
         jsl SkyArena_Update
-        jsr ClearOAMHighTable
-        ldx #$0000
-        jsr HideUnusedOAMSlots
         jmp GameLoop
 
 @Run25DGameplay:
         jsr UpdateFloorHDMA
+
 
 
 

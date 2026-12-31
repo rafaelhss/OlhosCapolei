@@ -30,6 +30,10 @@
 
 ;----- Assset Data -------------------------------------------------------------
 
+.segment "SKYDATA"
+SkyData: .INCBIN "SkySprites.vra" ;Usar a mesma paleta do hero normal.
+
+
 .segment "BOSSDATA" 
 RobotsData: .INCBIN "Robots.vra"
 Altern8Data: .INCBIN "Woofers.vra"

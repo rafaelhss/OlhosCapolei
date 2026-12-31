@@ -1,0 +1,15 @@
+.IFNDEF SKY_MINI_HERO_INC
+SKY_MINI_HERO_INC = 1
+
+; --- Mini Hero (16x32) ---
+SKY_HERO_WIDTH       = 32
+SKY_HERO_HEIGHT      = 16
+SKY_HERO_MIN_X       = SKY_PLAYFIELD_MIN_X                      ; 40
+SKY_HERO_MAX_X       = (SKY_PLAYFIELD_MAX_X - SKY_HERO_WIDTH)   ; 184
+SKY_HERO_START_X     = 112
+SKY_HERO_START_Y     = 56
+SKY_HERO_SPEED_X     = 2
+
+
+
+.endif

@@ -8,13 +8,22 @@
 .include "GameConstants.inc"
 .include "DirectPage.inc"
 .include "MemoryMapWRAM.inc"
-.include "SkyArena.inc"
+.INCLUDE "SkyArena.inc"
+
+
+.import     SkyMiniHero_Draw
+.import     SkyMiniHero_Update
+.import     SkyMiniHero_Init
+
+.import ClearOAMHighTable
+
 
 .segment "SKYDATA"
-; Tiles 16-bit do BG1 (VRAM $4000, charbase $2000, Test_BG_Tiles $00..$02)
-SKY_TILE_EMPTY      = $0000             ; Fundo vazio escuro (cor $00 da CGRAM)
-SKY_TILE_WALL_SOLID = $0001             ; Bloco solido da parede (Paleta 0)
-SKY_TILE_WALL_EDGE  = $0002             ; Borda interna do poco (Paleta 0)
+; Tiles 16-bit do BG1/BG2 (VRAM $4000 / $4800, charbase $2000)
+SKY_TILE_EMPTY      = $0000             ; Fundo transparente/vazio
+SKY_TILE_WALL_SOLID = $0001             ; Bloco solido da parede (BG1)
+SKY_TILE_WALL_EDGE  = $0002             ; Borda interna do poco (BG1)
+SKY_TILE_BG2_BLOCK  = $0002             ; Quadradinho de referencia parallax (BG2)
 
 .segment "SKYCODE"
 
@@ -35,22 +44,32 @@ SKY_TILE_WALL_EDGE  = $0002             ; Borda interna do poco (Paleta 0)
     lda #$18
     sta CGDATA
 
-    ; Configura BG1 (32x32 em $4000, tiles em $2000) e ativa BG1 + OBJ ($11)
+    ; Configura BG1 ($4000) e BG2 ($4800) 32x32, tiles em $2000, ativa BG1+BG2+OBJ ($13)
     lda #$40
     sta BG1SC
+    lda #$48
+    sta BG2SC
     lda #$22
     sta BG12NBA
-    lda #$11
+    lda #$13
     sta TM
 
-    ; Preenche o mapa 32x32 do BG1 na VRAM ($4000) com as paredes da caverna
+    ; Preenche BG1 (paredes do poco) e BG2 (quadradinhos de parallax)
     jsr BuildSkyShaftTilemap
+    jsr BuildSkyBG2ParallaxMap
 
-    ; Zera scrolls da PPU
+    ; Zera scrolls da PPU (BG1 e BG2)
     stz BG1HOFS
     stz BG1HOFS
     stz BG1VOFS
     stz BG1VOFS
+    stz BG2HOFS
+    stz BG2HOFS
+    stz BG2VOFS
+    stz BG2VOFS
+
+
+    JSR SkyMiniHero_Init
 
     plp
     rtl
@@ -116,6 +135,54 @@ SKY_TILE_WALL_EDGE  = $0002             ; Borda interna do poco (Paleta 0)
 .endproc
 
 ; -----------------------------------------------------------------------------
+; BuildSkyBG2ParallaxMap (near - interno ao SKYCODE)
+; Desenha quadradinhos esparsos em VRAM $4800 para referencia visual de parallax
+; -----------------------------------------------------------------------------
+.proc BuildSkyBG2ParallaxMap
+    sep #$20
+    rep #$10
+    .a8
+    .i16
+
+    lda #$80
+    sta VMAINC
+    ldx #$4800
+    stx VMADDL
+
+    ldy #$0000
+@Loop:
+    tya
+    and #$0003                          ; Coluna mod 4 == 2?
+    cmp #$0002
+    bne @Empty
+
+    tya
+    and #$0060                          ; Linha mod 4 == 2? (bits 5..6)
+    cmp #$0040
+    bne @Empty
+
+    rep #$20
+    .a16
+    lda #SKY_TILE_BG2_BLOCK
+    bra @Write
+
+@Empty:
+    rep #$20
+    .a16
+    lda #SKY_TILE_EMPTY
+
+@Write:
+    sta VMDATAL
+    sep #$20
+    .a8
+    iny
+    cpy #1024
+    bcc @Loop
+
+    rts
+.endproc
+
+; -----------------------------------------------------------------------------
 ; SkyArena_Update (far - chamar via JSL a partir de GameLoop)
 ; -----------------------------------------------------------------------------
 .proc SkyArena_Update
@@ -125,9 +192,60 @@ SKY_TILE_WALL_EDGE  = $0002             ; Borda interna do poco (Paleta 0)
     .a8
     .i16
 
-    ; Etapa 1: fundo estatico de teste
+    jsr SkyMiniHero_Update
+
+    jsr ClearSkyOAMHighTable
+    ldx #$0000
+    jsr SkyMiniHero_Draw
+    jsr HideSkyUnusedOAMSlots
 
     plp
     rtl
 .endproc
 
+; -----------------------------------------------------------------------------
+; ClearSkyOAMHighTable (near - interno ao SKYCODE)
+; Zera os 32 bytes da tabela alta da OAM (OAMMIRROR + 512)
+; -----------------------------------------------------------------------------
+.proc ClearSkyOAMHighTable
+    sep #$20
+    rep #$10
+    .a8
+    .i16
+
+    ldx #$0000
+@Loop:
+    stz OAMMIRROR + 512, x
+    inx
+    cpx #32
+    bcc @Loop
+
+    rts
+.endproc
+
+
+
+; -----------------------------------------------------------------------------
+; HideSkyUnusedOAMSlots (near - interno ao SKYCODE)
+; Entrada: X = offset atual no OAMMIRROR (multiplo de 4, ate 512)
+; Coloca Y = $F0 (fora da tela) em todos os slots OAM restantes.
+; -----------------------------------------------------------------------------
+.proc HideSkyUnusedOAMSlots
+    sep #$20
+    rep #$10
+    .a8
+    .i16
+
+    lda #$F0
+@Loop:
+    cpx #512
+    bcs @Done
+    sta OAMMIRROR + 1, x
+    inx
+    inx
+    inx
+    inx
+    bra @Loop
+@Done:
+    rts
+.endproc
