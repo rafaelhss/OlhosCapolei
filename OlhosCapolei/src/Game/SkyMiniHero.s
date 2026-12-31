@@ -1,5 +1,5 @@
 ; =============================================================================
-; SkyMiniHero.s - Mini Hero (16x32) da Fase 3 (Banco ROM4)
+; SkyMiniHero.s - Mini Hero (32x16) da Fase 3 (Banco ROM4)
 ; =============================================================================
 .p816
 .smart
@@ -8,31 +8,29 @@
 .include "GameConstants.inc"
 .include "DirectPage.inc"
 .INCLUDE "MemoryMapWRAM.inc"
-.INCLUDE "SkyArena.inc"
-
 .INCLUDE "SkyMiniHero.inc"
 
-.export     SkyMiniHero_Draw
-.export     SkyMiniHero_Update
-.export     SkyMiniHero_Init
+.INCLUDE "SkyArena.inc"
+
+.include "Assets.inc"
 
 .segment "BSS"
 SkyHero_X:      .res 1
 SkyHero_Y:      .res 1
 SkyHero_Facing: .res 1                  ; 0 = Direita, 1 = Esquerda
+SkyHero_Pose:   .res 1                  ; 0 = Normal ($00/$02), 1 = Freio ($04/$06), 2 = Mergulho ($08/$0A)
 
 .segment "SKYDATA"
-; Placeholder 32x16 (paraquedista horizontal):
-; Direita  (Facing=0): bloco 0 em X+0,  bloco 1 em X+16
-; Esquerda (Facing=1): bloco 0 em X+16, bloco 1 em X+0 (com H-Flip $40)
-SkyHero_Layout_Right:
-    .byte  0, 0, $00, $30               ; Esquerda 16x16
-    .byte 16, 0, $02, $30               ; Direita  16x16
+; Tiles base de cada pose (2 sprites 16x16 lado a lado: esquerda e direita)
+SkyHero_Pose_Tiles_Right:
+    .byte $00, $02                      ; Pose 0: Normal
+    .byte $04, $06                      ; Pose 1: Freando (X)
+    .byte $08, $0A                      ; Pose 2: Mergulho (A)
 
-SkyHero_Layout_Left:
-    .byte 16, 0, $00, $70               ; Direita  16x16 (H-Flip)
-    .byte  0, 0, $02, $70               ; Esquerda 16x16 (H-Flip)
-
+SkyHero_Pose_Tiles_Left:
+    .byte $02, $00                      ; Pose 0: Normal (invertido para H-Flip)
+    .byte $06, $04                      ; Pose 1: Freando (invertido para H-Flip)
+    .byte $0A, $08                      ; Pose 2: Mergulho (invertido para H-Flip)
 
 .segment "SKYCODE"
 
@@ -50,6 +48,7 @@ SkyHero_Layout_Left:
     lda #SKY_HERO_START_Y
     sta SkyHero_Y
     stz SkyHero_Facing
+    stz SkyHero_Pose
 
     rts
 .endproc
@@ -119,70 +118,85 @@ SkyHero_Layout_Left:
     .a8
     .i16
 
-    stx z:DP_TEMP_02                    ; Salva ponteiro OAM atual
-    ldy #$0000                          ; Y = indice na tabela (0..7)
-@DrawLoop:
-    ; Byte 0: Posicao X
-    tyx
+    ; Calcula indice base na tabela de tiles: Pose * 2
+    lda SkyHero_Pose
+    asl a
+    sta z:DP_TEMP_00                    ; DP_TEMP_00 = Pose * 2
+
+    ; Define atributo OAM ($30 = direita, $70 = esquerda com H-Flip)
     lda SkyHero_Facing
-    bne @ReadXLeft
-    lda f:SkyHero_Layout_Right, x
-    bra @AddHeroX
-@ReadXLeft:
-    lda f:SkyHero_Layout_Left, x
-@AddHeroX:
+    beq @AttrRight
+    lda #$70
+    bra @StoreAttr
+@AttrRight:
+    lda #$30
+@StoreAttr:
+    sta z:DP_TEMP_01                    ; DP_TEMP_01 = Atributo OAM
+
+    ; --- SPRITE 0 (Bloco Esquerdo 16x16: X + 0) ---
+    lda SkyHero_X
+    sta OAMMIRROR, x
+    inx
+    lda SkyHero_Y
+    sta OAMMIRROR, x
+    inx
+
+    stx z:DP_TEMP_02
+    lda z:DP_TEMP_00
+    rep #$30
+    .a16
+    and #$00FF
+    tax
+    sep #$20
+    .a8
+    lda SkyHero_Facing
+    bne @Tile0Left
+    lda f:SkyHero_Pose_Tiles_Right, x
+    bra @WriteTile0
+@Tile0Left:
+    lda f:SkyHero_Pose_Tiles_Left, x
+@WriteTile0:
+    ldx z:DP_TEMP_02
+    sta OAMMIRROR, x
+    inx
+
+    lda z:DP_TEMP_01
+    sta OAMMIRROR, x
+    inx
+
+    ; --- SPRITE 1 (Bloco Direito 16x16: X + 16) ---
+    lda SkyHero_X
     clc
-    adc SkyHero_X
-    ldx z:DP_TEMP_02
+    adc #16
     sta OAMMIRROR, x
     inx
-    stx z:DP_TEMP_02
-    iny
-
-    ; Byte 1: Posicao Y
-    tyx
-    lda f:SkyHero_Layout_Right, x
-    clc
-    adc SkyHero_Y
-    ldx z:DP_TEMP_02
+    lda SkyHero_Y
     sta OAMMIRROR, x
     inx
-    stx z:DP_TEMP_02
-    iny
 
-    ; Byte 2: Tile ID
-    tyx
+    stx z:DP_TEMP_02
+    lda z:DP_TEMP_00
+    inc a                               ; Pose * 2 + 1
+    rep #$30
+    .a16
+    and #$00FF
+    tax
+    sep #$20
+    .a8
     lda SkyHero_Facing
-    bne @ReadTileLeft
-    lda f:SkyHero_Layout_Right, x
-    bra @WriteTile
-@ReadTileLeft:
-    lda f:SkyHero_Layout_Left, x
-@WriteTile:
+    bne @Tile1Left
+    lda f:SkyHero_Pose_Tiles_Right, x
+    bra @WriteTile1
+@Tile1Left:
+    lda f:SkyHero_Pose_Tiles_Left, x
+@WriteTile1:
     ldx z:DP_TEMP_02
     sta OAMMIRROR, x
     inx
-    stx z:DP_TEMP_02
-    iny
 
-    ; Byte 3: Atributos
-    tyx
-    lda SkyHero_Facing
-    bne @ReadAttrLeft
-    lda f:SkyHero_Layout_Right, x
-    bra @WriteAttr
-@ReadAttrLeft:
-    lda f:SkyHero_Layout_Left, x
-@WriteAttr:
-    ldx z:DP_TEMP_02
+    lda z:DP_TEMP_01
     sta OAMMIRROR, x
     inx
-    stx z:DP_TEMP_02
-    iny
 
-    cpy #8                              ; 2 blocos * 4 bytes = 8 bytes
-    bcc @DrawLoop
-
-    ldx z:DP_TEMP_02                    ; Retorna X atualizado
     rts
 .endproc

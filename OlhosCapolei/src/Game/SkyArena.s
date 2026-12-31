@@ -7,9 +7,11 @@
 .include "Registers.inc"
 .include "GameConstants.inc"
 .include "DirectPage.inc"
-.include "MemoryMapWRAM.inc"
+.INCLUDE "MemoryMapWRAM.inc"
 .INCLUDE "SkyArena.inc"
+.INCLUDE "Assets.inc"
 
+.import SkyData
 
 .import     SkyMiniHero_Draw
 .import     SkyMiniHero_Update
@@ -68,7 +70,7 @@ SKY_TILE_BG2_BLOCK  = $0002             ; Quadradinho de referencia parallax (BG
     stz BG2VOFS
     stz BG2VOFS
 
-
+    jsr LoadSkySpritesVRAM
     JSR SkyMiniHero_Init
 
     plp
@@ -247,5 +249,39 @@ SKY_TILE_BG2_BLOCK  = $0002             ; Quadradinho de referencia parallax (BG
     inx
     bra @Loop
 @Done:
+    rts
+.endproc
+
+; -----------------------------------------------------------------------------
+; LoadSkySpritesVRAM (near - interno ao SKYCODE)
+; Carrega SkyData (8 KB = $2000 bytes) para VRAM $0000 (pagina 00 de OBJ) via DMA0
+; -----------------------------------------------------------------------------
+.proc LoadSkySpritesVRAM
+    sep #$20
+    rep #$10
+    .a8
+    .i16
+
+    lda #$80
+    sta VMAINC
+    ldx #$0000
+    stx VMADDL
+
+    lda #$01
+    sta DMAP0
+    lda #$18                            ; $2118 = VMDATAL
+    sta BBAD0
+
+    ldx #.loword(SkyData)
+    stx A1T0L
+    lda #^SkyData
+    sta A1T0B
+
+    ldx #$2000                          ; 1 pagina OBJ = 8192 bytes ($2000)
+    stx DAS0L
+
+    lda #$01
+    sta MDMAEN
+
     rts
 .endproc
