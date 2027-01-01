@@ -4,21 +4,21 @@ import os
 # ==========================================
 # CONFIGURAÇÕES PRINCIPAIS
 # ==========================================
-ARQUIVO_ENTRADA = "SpritesBig10.vra"
-ARQUIVO_SAIDA = "SpritesBig10_rotacionado.vra"
+ARQUIVO_ENTRADA = "SkySprites.vra"
+ARQUIVO_SAIDA = "SkySprites_rotacionado2.vra"
 
-ANGULO_GRAUS = 30      # Positivo = sentido horário | Negativo = anti-horário
-ESCALA = 0.9           # Ex: 0.90 reduz 10% para não cortar os cantos ao girar
+ANGULO_GRAUS = 90      # Positivo = sentido horário | Negativo = anti-horário
+ESCALA = 0.5           # Ex: 0.90 reduz 10% para não cortar os cantos ao girar
 OFFSET_X = 0           # Ajuste fino horizontal em pixels (+ direita, - esquerda)
 OFFSET_Y = 0           # Ajuste fino vertical em pixels (+ baixo, - cima)
 
 # Bloco 1: 4x4 tiles de 8x8 (32x32 pixels)
-BLOCO_1_ORIGEM  = [[0x00, 0x02], [0x20, 0x22]]
-BLOCO_1_DESTINO = [[0x04, 0x06], [0x24, 0x26]]
+BLOCO_1_ORIGEM  = [[0x80, 0x82], [0xA0, 0xA2]]
+BLOCO_1_DESTINO = [[0x80, 0x82], [0xA0, 0xA2]]
 
 # Bloco 2: 4x4 tiles de 8x8 (32x32 pixels)
-BLOCO_2_ORIGEM  = [[0x40, 0x42], [0x60, 0x62]]
-BLOCO_2_DESTINO = [[0x44, 0x46], [0x64, 0x66]]
+BLOCO_2_ORIGEM  = [[0x84, 0x86], [0xA4, 0xA6]]
+BLOCO_2_DESTINO = [[0x84, 0x86], [0xA4, 0xA6]]
 # ==========================================
 
 def decodificar_tile_4bpp(tile_bytes):
