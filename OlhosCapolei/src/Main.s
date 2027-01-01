@@ -166,7 +166,11 @@ _ResetAlign:
 
         jsr UpdateStageTimer
         jsl SkyArena_Update
+        lda BigHero + BigHeroStruct::State
+        cmp #STATE_DEAD
+        beq @DoGameOver
         jmp GameLoop
+
 
 @Run25DGameplay:
         jsr UpdateFloorHDMA

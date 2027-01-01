@@ -4,12 +4,16 @@
 .p816
 .smart
 
+.export SkyMiniCrab_CheckHeroCollision
+
 .include "Registers.inc"
 .include "GameConstants.inc"
 .include "DirectPage.inc"
 .include "MemoryMapWRAM.inc"
 .include "SkyMiniCrab.inc"
 .include "SkyMiniHero.inc"
+
+.import BigHero
 
 ; Atributos OAM1 (bit 0 = 0 para OAM1, prioridade 3 + paleta OBJ)
 SKY_CRAB_BODY_ATTR   = $30
@@ -392,3 +396,97 @@ SkyCrab_WindJitter_Table:
     ldx SkyCrab_OAMPtr                  ; Retorna X atualizado para o proximo modulo
     rts
 .endproc
+
+
+; -----------------------------------------------------------------------------
+; SkyMiniCrab_CheckHeroCollision (near - chamar via JSR dentro de SKYCODE)
+; Testa colisao AABB do Mini Hero (32x16) contra todos os MiniCrabs ativos.
+; Qualquer toque (em qualquer pose) aplica dano via SkyMiniHero_TakeDamage.
+
+; • Como SkyMiniHero.s, SkyMiniCrab.s e SkyArena.s estão no banco ROM4 (SKYCODE), e ApplyGenericHeroHit / PlaySFX / DrawHUDPortraits / UpdateBG3HUD estão no banco ROM0 (CODE), não podemos chamar JSR ApplyGenericHeroHit nem jsr PlaySFX direto do ROM4 (pois são rotinas near que terminam com RTS no ROM0).
+; • Em vez disso, fazemos toda a verificação de colisão e desconto de HP diretamente no ROM4 (onde BigHero em WRAM $7E:xxxx é acessível diretamente!) e, se quiser mostrar o HUD do BG3 na Fase 3 (barra de vida do herói!), é só ativar o BG3 no TM ($17 = BG1+BG2+BG3+OBJ) e chamar DrawHUDPortraits no Main.s se quiser — ou manter o HUD limpo e apenas atualizar BigHero + BigHeroStruct::HP, HurtTimer (com piscada visual no SkyMiniHero_Draw), Stage_Damage_Taken e transição para Game Over quando HP == 0!
+; -----------------------------------------------------------------------------
+.proc SkyMiniCrab_CheckHeroCollision
+    sep #$20
+    rep #$10
+    .a8
+    .i16
+
+    ; Se heroi ja esta invulneravel ou morto, sai rapido
+    lda BigHero + BigHeroStruct::HurtTimer
+    bne @Exit
+    lda BigHero + BigHeroStruct::State
+    cmp #STATE_DEAD
+    beq @Exit
+
+    ; Calcula AABB do Mini Hero com margem justa de 2px:
+    ; DP_TEMP_00 = Hero_X1, DP_TEMP_01 = Hero_X2
+    ; DP_TEMP_02 = Hero_Y1, DP_TEMP_03 = Hero_Y2
+    lda SkyHero_X
+    clc
+    adc #2
+    sta z:DP_TEMP_00
+    lda SkyHero_X
+    clc
+    adc #(SKY_HERO_WIDTH - 2)           ; +30
+    sta z:DP_TEMP_01
+
+    lda SkyHero_Y
+    clc
+    adc #2
+    sta z:DP_TEMP_02
+    lda SkyHero_Y
+    clc
+    adc #(SKY_HERO_HEIGHT - 2)          ; +14
+    sta z:DP_TEMP_03
+
+    ldx #$0000
+@CheckLoop:
+    lda SkyCrab_Active, x
+    beq @NextCrab
+
+    ; Ignora se estiver fora da janela visivel (Y_Hi != 0)
+    lda SkyCrab_Y_Hi, x
+    bne @NextCrab
+
+    ; --- Eixo X: Hero_X2 > Crab_X1 && Hero_X1 < Crab_X2 ---
+    lda SkyCrab_X, x
+    clc
+    adc #2                              ; Crab_X1
+    cmp z:DP_TEMP_01                    ; Crab_X1 >= Hero_X2?
+    bcs @NextCrab
+
+    lda SkyCrab_X, x
+    clc
+    adc #(SKY_CRAB_WIDTH - 2)           ; Crab_X2 (+30)
+    cmp z:DP_TEMP_00                    ; Crab_X2 <= Hero_X1?
+    bcc @NextCrab
+    beq @NextCrab
+
+    ; --- Eixo Y: Hero_Y2 > Crab_Y1 && Hero_Y1 < Crab_Y2 ---
+    lda SkyCrab_Y, x
+    clc
+    adc #2                              ; Crab_Y1
+    cmp z:DP_TEMP_03                    ; Crab_Y1 >= Hero_Y2?
+    bcs @NextCrab
+
+    lda SkyCrab_Y, x
+    clc
+    adc #(SKY_CRAB_HEIGHT - 2)          ; Crab_Y2 (+17)
+    cmp z:DP_TEMP_02                    ; Crab_Y2 <= Hero_Y1?
+    bcc @NextCrab
+    beq @NextCrab
+
+    ; --- COLISAO CONFIRMADA! ---
+    jsr SkyMiniHero_TakeDamage
+    rts                                 ; Ja tomou hit neste frame, encerra loop
+
+@NextCrab:
+    inx
+    cpx #SKY_MAX_CRABS
+    bcc @CheckLoop
+
+@Exit:
+    rts
+.endproc
+

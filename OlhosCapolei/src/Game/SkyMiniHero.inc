@@ -16,9 +16,10 @@ SKY_HERO_POSE_DIVE   = 2                ; Tiles $08/$0A (Botao A)
 
 SKY_HERO_LAND_Y      = 176              ; Posicao Y final do pouso no chao
 
+.global SkyHero_X
 .global SkyHero_Y
 .global SkyHero_Pose
-
+.global SkyMiniHero_TakeDamage
 
 
 .endif

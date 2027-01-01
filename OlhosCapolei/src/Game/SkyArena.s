@@ -20,7 +20,8 @@
 .import     SkyMiniHero_Init
 .import Game_State
 
-.import ClearOAMHighTable
+.import ClearOAMHighTable, SkyMiniCrab_CheckHeroCollision
+.import BigHero
 
 
 
@@ -66,7 +67,7 @@ SKY_TILE_BG2_BLOCK  = $0002             ; Quadradinho de referencia parallax (BG
     sta BG2SC
     lda #$22
     sta BG12NBA
-    lda #$13
+    lda #$17
     sta TM
 
     ; Preenche BG1 (paredes do poco) e BG2 (quadradinhos de parallax)
@@ -261,6 +262,16 @@ SKY_TILE_BG2_BLOCK  = $0002             ; Quadradinho de referencia parallax (BG
     ; Atualiza movimento horizontal e pose (Normal / X / A) do Mini Hero
     jsr SkyMiniHero_Update
     JSR SkyMiniCrab_Update
+    jsr SkyMiniCrab_CheckHeroCollision
+
+    ; Se o HP do heroi zerou durante a queda, encerra a arena para Game Over
+    lda BigHero + BigHeroStruct::State
+    cmp #STATE_DEAD
+    bne @ContinueFalling
+    rts
+
+@ContinueFalling:
+
 
     ; Seleciona velocidades de scroll conforme a pose ativa
     lda SkyHero_Pose
