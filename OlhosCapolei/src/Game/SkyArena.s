@@ -10,7 +10,8 @@
 .INCLUDE "MemoryMapWRAM.inc"
 .INCLUDE "SkyArena.inc"
 .INCLUDE "Assets.inc"
-.include "SkyMiniHero.inc"
+.INCLUDE "SkyMiniHero.inc"
+.include "SkyMiniCrab.inc"
 
 .import SkyData
 
@@ -84,6 +85,8 @@ SKY_TILE_BG2_BLOCK  = $0002             ; Quadradinho de referencia parallax (BG
 
     jsr LoadSkySpritesVRAM
     JSR SkyMiniHero_Init
+    JSR SkyMiniCrab_Init
+
 
 
     stz Sky_State
@@ -237,7 +240,8 @@ SKY_TILE_BG2_BLOCK  = $0002             ; Quadradinho de referencia parallax (BG
 @RenderFrame:
     jsr ClearSkyOAMHighTable
     ldx #$0000
-    jsr SkyMiniHero_Draw
+    JSR SkyMiniHero_Draw
+    JSR SkyMiniCrab_Draw
     jsr HideSkyUnusedOAMSlots
 
     plp
@@ -256,6 +260,7 @@ SKY_TILE_BG2_BLOCK  = $0002             ; Quadradinho de referencia parallax (BG
 
     ; Atualiza movimento horizontal e pose (Normal / X / A) do Mini Hero
     jsr SkyMiniHero_Update
+    JSR SkyMiniCrab_Update
 
     ; Seleciona velocidades de scroll conforme a pose ativa
     lda SkyHero_Pose
@@ -293,11 +298,23 @@ SKY_TILE_BG2_BLOCK  = $0002             ; Quadradinho de referencia parallax (BG
     sta Sky_BG2_Scroll_Y
 
     ; Decrementa timer de 3600 frames
+;     lda Sky_Timer
+;     beq @StartLanding
+;     dec a
+;     sta Sky_Timer
+;     BNE @Done
+    
+
+    ; Subtrai a distancia percorrida neste frame (X = 2, 4 ou 8) da profundidade restante
+    stx z:DP_TEMP_00
     lda Sky_Timer
-    beq @StartLanding
-    dec a
+    sec
+    sbc z:DP_TEMP_00
+    bcc @StartLanding                   ; Se deu underflow (< 0), chegou no fundo!
+    beq @StartLanding                   ; Se chegou exatamente a 0, chegou no fundo!
     sta Sky_Timer
-    bne @Done
+    bra @Done
+
 
 @StartLanding:
     sep #$20
@@ -425,7 +442,7 @@ SKY_TILE_BG2_BLOCK  = $0002             ; Quadradinho de referencia parallax (BG
     lda #^SkyData
     sta A1T0B
 
-    ldx #$2000                          ; 1 pagina OBJ = 8192 bytes ($2000)
+    ldx #$4000                         
     stx DAS0L
 
     lda #$01

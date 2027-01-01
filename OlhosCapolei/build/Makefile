@@ -305,6 +305,14 @@ src/Game/SkyArena.s.o:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/OlhosCapolei.dir/build.make CMakeFiles/OlhosCapolei.dir/src/Game/SkyArena.s.o
 .PHONY : src/Game/SkyArena.s.o
 
+src/Game/SkyMiniCrab.o: src/Game/SkyMiniCrab.s.o
+.PHONY : src/Game/SkyMiniCrab.o
+
+# target to build an object file
+src/Game/SkyMiniCrab.s.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/OlhosCapolei.dir/build.make CMakeFiles/OlhosCapolei.dir/src/Game/SkyMiniCrab.s.o
+.PHONY : src/Game/SkyMiniCrab.s.o
+
 src/Game/SkyMiniHero.o: src/Game/SkyMiniHero.s.o
 .PHONY : src/Game/SkyMiniHero.o
 
@@ -432,6 +440,7 @@ help:
 	@echo "... src/Game/MiniCrabSwarm.o"
 	@echo "... src/Game/ShooterCrab.o"
 	@echo "... src/Game/SkyArena.o"
+	@echo "... src/Game/SkyMiniCrab.o"
 	@echo "... src/Game/SkyMiniHero.o"
 	@echo "... src/Game/SpecialItems.o"
 	@echo "... src/Game/Stage.o"

@@ -13,7 +13,9 @@ SKY_PLAYFIELD_MAX_X  = 216              ; Limite direito jogavel (px)
 
 
 ; --- Duracao da fase ---
-SKY_STAGE_FRAMES     = 180             ; 60 segundos a 60 FPS
+;SKY_STAGE_FRAMES     = 3600             ; 60 segundos a 60 FPS
+SKY_STAGE_FRAMES     = 14400            ; Profundidade total (60s em velocidade normal 4px/frame)
+
 
 
 ; --- Estados da Fase 3 ---
