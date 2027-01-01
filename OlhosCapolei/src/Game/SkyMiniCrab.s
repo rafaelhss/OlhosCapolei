@@ -18,7 +18,9 @@ SKY_CRAB_HEAD_ATTR   = $30
 .segment "BSS"
 SkyCrab_Active:      .res SKY_MAX_CRABS ; 0 = livre, 1 = ativo
 SkyCrab_X:           .res SKY_MAX_CRABS ; Posicao X (40..184)
-SkyCrab_Y:           .res SKY_MAX_CRABS ; Posicao Y na tela (0..224)
+SkyCrab_Y:           .res SKY_MAX_CRABS ; Byte baixo de Y relativo ao heroi
+SkyCrab_Y_Hi:        .res SKY_MAX_CRABS ; Byte alto com sinal ($00 = tela, $FF = acima)
+
 SkyCrab_HeadTile:    .res SKY_MAX_CRABS ; Tile da cabeca ($4C, $4E, $8A, $E0)
 SkyCrab_DirX:        .res SKY_MAX_CRABS ; 0 = Direita (+1), 1 = Esquerda (-1)
 SkyCrab_AnimTick:    .res 1             ; Contador global de frames para vento/movimento
@@ -100,14 +102,32 @@ SkyCrab_WindJitter_Table:
     and #$01
     sta SkyCrab_DirX, x
 
-    ; --- 1. Controle de Spawn ---
+    ; --- 1. Controle de Spawn baseado na distancia percorrida ---
+    lda SkyHero_Pose
+    cmp #SKY_HERO_POSE_BRAKE
+    beq @StepBrake
+    cmp #SKY_HERO_POSE_DIVE
+    beq @StepDive
+    lda #4                              ; Normal: avanca 4 unidades por frame
+    bra @SubSpawnTimer
+@StepBrake:
+    lda #2                              ; Freio: avanca 2 unidades por frame
+    bra @SubSpawnTimer
+@StepDive:
+    lda #8                              ; Mergulho: avanca 8 unidades por frame
+
+@SubSpawnTimer:
+    sta z:DP_TEMP_00
     lda SkyCrab_SpawnTimer
-    beq @TrySpawn
-    dec SkyCrab_SpawnTimer
+    sec
+    sbc z:DP_TEMP_00
+    bcc @TriggerSpawn
+    beq @TriggerSpawn
+    sta SkyCrab_SpawnTimer
     bra @MoveCrabs
 
-@TrySpawn:
-    lda #SKY_CRAB_SPAWN_RATE
+@TriggerSpawn:
+    lda #180                            ; Intervalo de distancia (180 / 4 = 45 frames no normal, 22 frames no A)
     sta SkyCrab_SpawnTimer
 
     ldx #$0000
@@ -122,8 +142,26 @@ SkyCrab_WindJitter_Table:
 @SpawnInSlot:
     lda #1
     sta SkyCrab_Active, x
-    lda #SKY_CRAB_SPAWN_Y               ; Nasce em Y = 224 (base da tela)
+
+    ; Se estiver freando (X), inimigo vem de CIMA (-16 = $FFF0); senao vem de BAIXO (224 = $00E0)
+    lda SkyHero_Pose
+    cmp #SKY_HERO_POSE_BRAKE
+    beq @SpawnAtTop
+
+@SpawnAtBottom:
+    lda #SKY_CRAB_SPAWN_Y               ; $E0 (224)
     sta SkyCrab_Y, x
+    stz SkyCrab_Y_Hi, x                 ; $00
+    bra @PickSpawnX
+
+@SpawnAtTop:
+    lda #$F0                            ; -16 ($FFF0)
+    sta SkyCrab_Y, x
+    lda #$FF
+    sta SkyCrab_Y_Hi, x
+
+@PickSpawnX:
+
 
     ; Sorteia X dentro da area jogavel (48..175, dentro de 40..184)
     jsr NextSkyRNG
@@ -156,33 +194,52 @@ SkyCrab_WindJitter_Table:
     beq @RelativeDive
 
 @RelativeNormal:
-    lda #$FF                            ; V_hero(4) - V_crab(3) = +1 px subindo (delta Y = -1)
+    ldy #$FFFF                          ; -1 px (sobe 1px/frame)
     bra @StoreDeltaY
 @RelativeBrake:
-    lda #$01                            ; V_hero(2) - V_crab(3) = -1 px descendo (delta Y = +1)
+    ldy #$0001                          ; +1 px (desce 1px/frame)
     bra @StoreDeltaY
 @RelativeDive:
-    lda #$FB                            ; V_hero(8) - V_crab(3) = +5 px subindo (delta Y = -5)
+    ldy #$FFFB                          ; -5 px (sobe 5px/frame)
 @StoreDeltaY:
-    sta z:DP_TEMP_01                    ; Delta Y com sinal (-5, -1 ou +1)
+    sty z:DP_TEMP_01                    ; DP_TEMP_01..02 = Delta Y 16-bit com sinal
 
     ldx #$0000
 @MoveLoop:
     lda SkyCrab_Active, x
     beq @NextCrab
 
+    ; Soma 16-bit: Y_16 = Y_16 + DeltaY_16
     lda SkyCrab_Y, x
     clc
     adc z:DP_TEMP_01
     sta SkyCrab_Y, x
+    lda SkyCrab_Y_Hi, x
+    adc z:DP_TEMP_02
+    sta SkyCrab_Y_Hi, x
 
-    ; Nasce em Y=224. Se sair pelo topo (wrap -> 251..255) ou pela base (225..240), desativa!
+    ; Verifica limites: se Hi == $00, desativa se Lo >= 225 (saiu por baixo)
+    bne @CheckTopLimit
+    lda SkyCrab_Y, x
     cmp #(SKY_CRAB_SPAWN_Y + 1)
     bcc @DriftHorizontal
     stz SkyCrab_Active, x
     bra @NextCrab
 
+@CheckTopLimit:
+    ; Se Hi == $FF (acima da tela), mantem vivo ate Y < -120 (Lo < $88)
+    cmp #$FF
+    bne @DeactivateTop
+    lda SkyCrab_Y, x
+    cmp #$88                            ; Margem de 120px acima da borda superior
+    bcs @DriftHorizontal
+
+@DeactivateTop:
+    stz SkyCrab_Active, x
+    bra @NextCrab
+
 @DriftHorizontal:
+
 
     
 
@@ -245,10 +302,23 @@ SkyCrab_WindJitter_Table:
 @DrawLoop:
     tyx
     lda SkyCrab_Active, x
-    bne @RenderCrab
+    bne @CheckVisibleY
+    jmp @NextCrab
+
+@CheckVisibleY:
+    lda SkyCrab_Y_Hi, x
+    beq @RenderCrab                     ; Hi == $00 (dentro da tela 0..224): desenha!
+    cmp #$FF
+    bne @SkipDraw                       ; Hi diferente de $00 e $FF: fora da tela
+    lda SkyCrab_Y, x
+    cmp #240                            ; Entre -16 e -1 px (240..255): ainda visivel no topo!
+    bcs @RenderCrab
+
+@SkipDraw:
     jmp @NextCrab
 
 @RenderCrab:
+
     lda SkyCrab_X, x
     sta z:DP_TEMP_00                    ; X base do MiniCrab
     lda SkyCrab_Y, x
