@@ -155,9 +155,20 @@ _ResetAlign:
 @CheckVictory:
         CMP #GAME_STATE_BOSS_VICTORY
         BNE @RunGameplay
+
+        lda Current_Stage
+        cmp #STAGE_3
+        beq @RunStage3Victory
+
         JSR MoveBigHero
         jsr UpdateBossVictory
         JMP GameLoop
+
+@RunStage3Victory:
+        jsl SkyArena_Update
+        jsr UpdateStage3Victory
+        JMP GameLoop
+
 
 @RunGameplay:
         lda Current_Stage
@@ -343,6 +354,40 @@ _ResetAlign:
         sta INIDISP
 
 @ReturnToMenu:
+        stz Current_Stage
+        stz Game_State
+        jsr InitMenuScreen
+@Done:
+        rts
+.endproc
+
+; -----------------------------------------------------------------------------
+; UpdateStage3Victory (near - aguarda START no sumario da Fase 3 e volta ao menu)
+; -----------------------------------------------------------------------------
+.proc UpdateStage3Victory
+        sep #$20
+        rep #$10
+        .a8
+        .i16
+
+        rep #$20
+        .a16
+        lda JOYTRIGGER1
+        bit #START_BUTTON
+        sep #$20
+        .a8
+        beq @Done
+
+        stz Go_Sign_Timer
+        stz Go_Sign_Dirty
+        stz Victory_Summary_Drawn
+        lda #$E0
+        sta COLDATA
+        stz BG1VOFS
+        stz BG1VOFS
+        stz BG2VOFS
+        stz BG2VOFS
+
         stz Current_Stage
         stz Game_State
         jsr InitMenuScreen

@@ -22,6 +22,8 @@
 
 .import ClearOAMHighTable, SkyMiniCrab_CheckHeroCollision, SkyMiniCrab_UpdateGameOver
 .import BigHero
+.import Go_Quote_Mode, Go_Sign_Timer, Go_Sign_Dirty
+
 
 
 
@@ -375,9 +377,19 @@ SKY_TILE_BG2_BLOCK  = $0002             ; Quadradinho de referencia parallax (BG
 @FinishStage:
     lda #SKY_STATE_COMPLETE
     sta Sky_State
-    lda #GAME_STATE_MENU               ; Retorna ao menu inicial ao concluir a Fase 3
+
+    ; Dispara a tela de sumario (mesmo fluxo do BossVictory)
+    lda #7
+    sta Go_Quote_Mode
+    lda #$FF
+    sta Go_Sign_Timer
+    lda #1
+    sta Go_Sign_Dirty
+
+    lda #GAME_STATE_BOSS_VICTORY
     sta Game_State
     rts
+
 .endproc
 
 
