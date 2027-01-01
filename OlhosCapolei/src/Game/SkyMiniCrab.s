@@ -4,7 +4,7 @@
 .p816
 .smart
 
-.export SkyMiniCrab_CheckHeroCollision
+.export SkyMiniCrab_CheckHeroCollision, SkyMiniCrab_UpdateGameOver
 
 .include "Registers.inc"
 .include "GameConstants.inc"
@@ -490,3 +490,41 @@ SkyCrab_WindJitter_Table:
     rts
 .endproc
 
+; -----------------------------------------------------------------------------
+; SkyMiniCrab_UpdateGameOver (near - chamar via JSR dentro de SKYCODE)
+; Faz os MiniCrabs remanescentes cairem para baixo (+3 px/frame) ate sumirem.
+; -----------------------------------------------------------------------------
+.proc SkyMiniCrab_UpdateGameOver
+    sep #$20
+    rep #$10
+    .a8
+    .i16
+
+    ldx #$0000
+@Loop:
+    lda SkyCrab_Active, x
+    beq @Next
+
+    ; Soma +3 (16-bit com sinal) na posicao Y do caranguejo
+    lda SkyCrab_Y, x
+    clc
+    adc #3
+    sta SkyCrab_Y, x
+    lda SkyCrab_Y_Hi, x
+    adc #$00
+    sta SkyCrab_Y_Hi, x
+
+    ; Se Hi == $00 e Lo >= 225 (saiu pela base da tela), desativa
+    bne @Next
+    lda SkyCrab_Y, x
+    cmp #(SKY_CRAB_SPAWN_Y + 1)
+    bcc @Next
+    stz SkyCrab_Active, x
+
+@Next:
+    inx
+    cpx #SKY_MAX_CRABS
+    bcc @Loop
+
+    rts
+.endproc

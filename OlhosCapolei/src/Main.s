@@ -164,12 +164,15 @@ _ResetAlign:
         cmp #STAGE_3
         bne @Run25DGameplay
 
-        jsr UpdateStageTimer
-        jsl SkyArena_Update
+        ; Se o heroi ja morreu na Fase 3, executa o fluxo normal de Game Over!
         lda BigHero + BigHeroStruct::State
         cmp #STATE_DEAD
         beq @DoGameOver
+
+        jsr UpdateStageTimer
+        jsl SkyArena_Update
         jmp GameLoop
+
 
 
 @Run25DGameplay:
@@ -289,9 +292,7 @@ _ResetAlign:
         rts
 .endproc
 
-;-------------------------------------------------------------------------------
-;   UpdateGameOverState
-;-------------------------------------------------------------------------------
+
 .proc UpdateGameOverState
         lda GameOver_Shown
         bne @WaitStart
@@ -301,6 +302,18 @@ _ResetAlign:
 
 @WaitStart:
         jsr UpdateGameOverMosaic
+
+        ; Na Fase 3, mantem os MiniCrabs remanescentes caindo ate sairem da tela
+        lda Current_Stage
+        cmp #STAGE_3
+        bne @CheckStartButton
+
+        jsr ClearOAMHighTable
+        ldx #$0000
+        jsl SkyArena_UpdateGameOver
+        jsr HideUnusedOAMSlots
+
+@CheckStartButton:
         rep #$20
         .a16
         lda JOYTRIGGER1
@@ -308,6 +321,29 @@ _ResetAlign:
         sep #$20
         .a8
         beq @Done
+
+        ; Limpa mosaico e scrolls residuais antes de voltar ao menu
+        stz Mosaic_Level
+        stz Mosaic_Timer
+        stz MOSAIC
+        stz BG1VOFS
+        stz BG1VOFS
+        stz BG2VOFS
+        stz BG2VOFS
+
+        lda Current_Stage
+        cmp #STAGE_3
+        bne @ReturnToMenu
+
+        ; Restaura os sprites originais na VRAM (cabeca do BigHero usada de cursor no menu)
+        lda #$80
+        sta INIDISP
+        ;jsr LoadAssets
+        lda #$0F
+        sta INIDISP
+
+@ReturnToMenu:
+        stz Current_Stage
         stz Game_State
         jsr InitMenuScreen
 @Done:

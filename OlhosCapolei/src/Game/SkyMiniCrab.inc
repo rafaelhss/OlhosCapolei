@@ -18,5 +18,6 @@ SKY_CRAB_SPAWN_RATE  = 45               ; Intervalo entre spawns (frames)
 .global SkyMiniCrab_Init
 .global SkyMiniCrab_Update
 .global SkyMiniCrab_Draw
+.global SkyArena_UpdateGameOver
 
 .endif

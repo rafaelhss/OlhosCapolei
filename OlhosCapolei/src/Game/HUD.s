@@ -905,6 +905,10 @@ Techno_Bot_Tiles:
 
 
         ; --- RODAPÉ: MEDIDOR "TECHNO PARTY" (11 letras + 1 espaço, Linha 26) ---
+        LDA Current_Stage
+        cmp #STAGE_3
+        beq @SkipSuperPartyHUD
+
         ldx #$5342                      ; Linha 26, Coluna 2
         stx VMADDL
 
@@ -941,6 +945,7 @@ Techno_Bot_Tiles:
         cpy #12                         ; Total de 12 caracteres ("TECHNO PARTY")
         bcc @HeroSuperPartyLoop
 
+@SkipSuperPartyHUD:
 
 
         ; =====================================================================

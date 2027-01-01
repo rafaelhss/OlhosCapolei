@@ -20,7 +20,7 @@
 .import     SkyMiniHero_Init
 .import Game_State
 
-.import ClearOAMHighTable, SkyMiniCrab_CheckHeroCollision
+.import ClearOAMHighTable, SkyMiniCrab_CheckHeroCollision, SkyMiniCrab_UpdateGameOver
 .import BigHero
 
 
@@ -460,4 +460,24 @@ SKY_TILE_BG2_BLOCK  = $0002             ; Quadradinho de referencia parallax (BG
     sta MDMAEN
 
     rts
+.endproc
+
+; -----------------------------------------------------------------------------
+; SkyArena_UpdateGameOver (far - chamar via JSL a partir de UpdateGameOverState)
+; Entrada/Saida: X = ponteiro OAMMIRROR atualizado para HideUnusedOAMSlots
+; -----------------------------------------------------------------------------
+.proc SkyArena_UpdateGameOver
+    php
+    sep #$20
+    rep #$10
+    .a8
+    .i16
+
+    jsr SkyMiniCrab_UpdateGameOver
+
+    ldx #$0000
+    jsr SkyMiniCrab_Draw
+
+    plp
+    rtl
 .endproc

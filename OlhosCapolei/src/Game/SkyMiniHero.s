@@ -57,6 +57,7 @@ SkyHero_Pose_Tiles_Left:
     stz SkyHero_Facing
     stz SkyHero_Pose
 
+    stz BigHero + BigHeroStruct::State
     stz BigHero + BigHeroStruct::HurtTimer
     lda BigHero + BigHeroStruct::Max_HP
     sta BigHero + BigHeroStruct::HP

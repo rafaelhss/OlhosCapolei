@@ -50,5 +50,7 @@ SKY_LANDING_WAIT      = 90              ; 1.5s parado apos pousar
 .global Sky_BG1_Scroll_Y
 .global Sky_BG2_Scroll_Y
 
+.global SkyArena_UpdateGameOver
+
 
 .endif
