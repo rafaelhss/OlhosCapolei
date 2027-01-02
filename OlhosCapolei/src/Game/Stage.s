@@ -351,22 +351,59 @@ Stage2_Script:
     .word $FFFF
 
 
+; =============================================================================
+; SCRIPT DA FASE 4: CAVERNA (Estrutura Base de Teste)
+; =============================================================================
+Stage4_Script:
+    ; --- BLOCO 1 (Cam_X = 0): Armas iniciais + 2 VaderCrabs na entrada da caverna ---
+    .word 0, 120
+    .byte 150, (SPAWN_KIND_WEAPON | WEAPON_ID_ROCK), $6D, $01
+
+    .word 0, 220
+    .byte 135, (ENEMY_TYPE_VADER | ENEMY_DROP_POWERUP), $00, 0
+
+    .word 0, 250
+    .byte 170, ENEMY_TYPE_VADER, $01, 20
+
+    .word ($8000 | 80), 0
+    .byte 0, 0, 0, 0
+
+    ; --- BLOCO 2 (Cam_X = 220): DengueCrab + RapaNuiCrab ---
+    .word 220, 440
+    .byte 130, ENEMY_TYPE_DENGUE, $02, 0
+
+    .word 220, 470
+    .byte 165, ENEMY_TYPE_RAPA, $03, 30
+
+    .word ($8000 | 260), 0
+    .byte 0, 0, 0, 0
+
+    ; Fim do trecho de teste da Fase 4
+    .word $FFFF
+
+
 Stage_Scripts_Table:
-    .word .loword(Tutorial_Script)
-    .word .loword(Stage1_Script)
-    .word .loword(Stage1_5_Direct_Script)
-    .word .loword(Stage2_Script)
-    .word .loword(Stage1_Script)        ; 4: STAGE_3 (temporário até criar Fase 3)
+        .word Tutorial_Script       ; 0: STAGE_TUTORIAL
+        .word Stage1_Script         ; 1: STAGE_1
+        .word Stage1_5_Direct_Script ; 2: STAGE_1_5
+        .word Stage2_Script         ; 3: STAGE_2
+        .word Stage1_Script         ; 4: STAGE_3 (SkyArena não usa, placeholder seguro)
+        .word Stage4_Script         ; 5: STAGE_4 (Caverna)
+
+
 
 
 ; Cores do céu (Índice $00 da CGRAM em RGB555) por fase:
+; =============================================================================
+; CORES DO CÉU POR FASE (BGR555)
+; =============================================================================
 Stage_Sky_Colors_Table:
-    .word $651F                         ; 0: Tutorial - Rosa vibrante
-    .word $7E90                         ; 1: Fase 1   - Azul claro padrão
-    .word $651F                         ; 2: Fase 1.5 - Rosa da Boate
-    .word $2406                         ; 3: Fase 2   - Azul-arroxeado escuro (Anoitecer)
-    .word $7E90                         ; 4: Fase 3   - Azul claro padrão (temporário)
-
+        .word $7E10     ; 0: Tutorial (Céu azul claro)
+        .word $7E10     ; 1: Fase 1   (Céu azul claro)
+        .word $2C61     ; 2: Fase 1.5 (Céu noturno azul escuro)
+        .word $7E10     ; 3: Fase 2   (Céu azul claro)
+        .word $0000     ; 4: Fase 3   (SkyArena - não usado)
+        .word $2462     ; 5: Fase 4   (Caverna profunda - azul-ardósia escuro)
 
 
 

@@ -118,7 +118,9 @@ CHR_COMMA     = $1F             ; ','
 CHR_PERCENT   = $2F             ; '%'
 CHR_1         = $49             ; '1'
 CHR_2         = $4A             ; '2'
-CHR_3         = $4B             ; '2'
+CHR_3         = $4B             ; '3'
+CHR_4         = $4C             ; '4'
+
 
 
 TILE_BAR_EMPTY  = $28           ; Barra vazia
@@ -270,10 +272,12 @@ Menu_Text_Stage2_5:
         .byte CHR_F, CHR_A, CHR_S, CHR_E, CHR_SPACE, CHR_2, CHR_SPACE, CHR_2
 Menu_Text_Stage3:
         .byte CHR_F, CHR_A, CHR_S, CHR_E, CHR_SPACE, CHR_3
+Menu_Text_Stage4:
+        .byte CHR_F, CHR_A, CHR_S, CHR_E, CHR_SPACE, CHR_4
 
-; Posição Y da cabeça do BigHero no menu (0=Tutorial, 1=Fase 1, 2=Fase 1.5, 3=Fase 2, 4=Fase 2.5, 5=Fase 3)
+; Posição Y da cabeça do BigHero no menu (0=Tutorial, 1=Fase 1, 2=Fase 1.5, 3=Fase 2, 4=Fase 2.5, 5=Fase 3, 6=Fase 4)
 Menu_Cursor_Y_Table:
-        .byte 80, 96, 112, 128, 144, 160
+        .byte 80, 96, 112, 128, 144, 160, 176
 
 
 
@@ -673,6 +677,19 @@ Techno_Bot_Tiles:
         bcc @WriteStage3Loop
 
 
+        ; --- ESCREVE "FASE 4" NA LINHA 22, COLUNA 13 ($52CD) ---
+        ldx #$52CD
+        stx VMADDL
+        ldy #0
+@WriteStage4Loop:
+        lda a:Menu_Text_Stage4, y
+        sta VMDATAL
+        lda #$2C
+        sta VMDATAH
+        iny
+        cpy #6
+        bcc @WriteStage4Loop
+
 
         ; --- ATIVA APENAS OBJ ($10) + BG3 ($04) = $14 NO MENU ---
         lda #$14
@@ -712,7 +729,7 @@ Techno_Bot_Tiles:
         .a8
         inc Current_Stage
         lda Current_Stage
-        cmp #6
+        cmp #7
         bcc @DrawMenuCursor
         stz Current_Stage
         bra @DrawMenuCursor
@@ -722,12 +739,13 @@ Techno_Bot_Tiles:
         .a8
         lda Current_Stage
         bne @DecStage
-        lda #5
+        lda #6
         sta Current_Stage
         bra @DrawMenuCursor
 @DecStage:
         dec Current_Stage
         bra @DrawMenuCursor
+
 
 @CheckStartMenu:
         rep #$20
@@ -760,11 +778,21 @@ Techno_Bot_Tiles:
         ; Se escolheu a opção 5 (FASE 3), seta Current_Stage = STAGE_3 (#4)
         lda Current_Stage
         cmp #5
-        bne @StartNormalStage
+        bne @CheckStage4Menu
         lda #STAGE_3
+        sta Current_Stage
+        bra @StartNormalStage
+
+@CheckStage4Menu:
+        ; Se escolheu a opção 6 (FASE 4), seta Current_Stage = STAGE_4 (#5)
+        lda Current_Stage
+        cmp #6
+        bne @StartNormalStage
+        lda #STAGE_4
         sta Current_Stage
 
 @StartNormalStage:
+
 
 
         lda #GAME_STATE_PLAYING

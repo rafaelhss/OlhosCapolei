@@ -25,7 +25,10 @@
 
 .INCLUDE "Registers.inc"
 .INCLUDE "PPU.inc"
-.include "GameConstants.inc"
+.INCLUDE "GameConstants.inc"
+
+.import Current_Stage
+
 
 
 
@@ -164,6 +167,16 @@ Test_BG_Tiles:
         .a8
         .i16
 
+
+        LDA Current_Stage
+        cmp #STAGE_4
+        bne @BuildOutdoorBG
+        jsr BuildCaveTestBackgrounds
+        plp
+        rts
+
+@BuildOutdoorBG:
+
         lda #$80
         sta VMAINC
 
@@ -258,5 +271,133 @@ Test_BG_Tiles:
         inx
         cpx #(32 * 10)
         bcc @BG2_Loop
+        rts
+.endproc
+
+
+; =============================================================================
+; BuildCaveTestBackgrounds - Cenário de Caverna de Teste para Fase 4
+; BG1 ($4000): Teto rochoso (linhas 0..2), estalactites e parede rochosa (linhas 12..15)
+; BG2 ($4800): Pilares rochosos distantes em parallax (linhas 3..15)
+; =============================================================================
+.proc BuildCaveTestBackgrounds
+        sep #$20
+        rep #$10
+        .a8
+        .i16
+
+        ; --- 1. PREENCHE BG1 ($4000 - TETO DE CAVERNA, ESTALACTITES E PAREDE) ---
+        lda #$80
+        sta VMAINC
+        ldx #$4000
+        stx VMADDL
+
+        ldy #0
+@BG1Loop:
+        tya
+        lsr
+        lsr
+        lsr
+        lsr
+        lsr
+        and #$001F                      ; A = Linha (0..31)
+        rep #$20
+        .a16
+
+        ; Linhas 0..2: Teto rochoso sólido da caverna
+        cmp #3
+        bcc @CaveStoneDark
+
+        ; Linha 3: Borda irregular do teto
+        cmp #3
+        beq @CaveStoneEdge
+
+        ; Linhas 4..6: Estalactites penduradas a cada 4 colunas
+        cmp #7
+        bcs @CheckCaveWall
+        tya
+        and #$0003
+        cmp #1
+        beq @CaveStoneEdge
+        bra @CaveEmpty
+
+@CheckCaveWall:
+        ; Linhas 13..15: Parede rochosa baixa no horizonte (acima do chão 2.5D na linha 16)
+        cmp #13
+        beq @CaveStoneEdge
+        cmp #14
+        beq @CaveStoneDark
+        cmp #15
+        beq @CaveStoneDark
+        bra @CaveEmpty
+
+@CaveStoneDark:
+        lda #$0401                      ; Tile $01 (Sólido) + Paleta 1 (Tom escuro/rochoso)
+        bra @WriteBG1
+
+@CaveStoneEdge:
+        lda #$0402                      ; Tile $02 (Borda/Detalhe) + Paleta 1
+        bra @WriteBG1
+
+@CaveEmpty:
+        lda #$0000                      ; Transparente (mostra BG2 e cor de fundo)
+
+@WriteBG1:
+        sta VMDATAL
+        sep #$20
+        .a8
+        iny
+        cpy #1024
+        bcc @BG1Loop
+
+        ; --- 2. PREENCHE BG2 ($4800 - PILARES DISTANTES DA CAVERNA EM PARALLAX) ---
+        ldx #$4800
+        stx VMADDL
+
+        ldy #0
+@BG2Loop:
+        tya
+        lsr
+        lsr
+        lsr
+        lsr
+        lsr
+        and #$001F                      ; A = Linha (0..31)
+        rep #$20
+        .a16
+
+        ; Pilares rochosos de fundo entre as linhas 3 e 15 (a cada 8 colunas)
+        cmp #3
+        bcc @BG2Empty
+        cmp #16
+        bcs @BG2Empty
+
+        tya
+        and #$0007
+        cmp #3
+        beq @BG2PillarEdge
+        cmp #4
+        beq @BG2PillarSolid
+        bra @BG2Empty
+
+@BG2PillarEdge:
+        lda #$0C02                      ; Tile $02 + Paleta 3 (Fundo distante)
+        bra @WriteBG2
+
+@BG2PillarSolid:
+        lda #$0C01                      ; Tile $01 + Paleta 3
+        bra @WriteBG2
+
+@BG2Empty:
+        lda #$0000
+
+@WriteBG2:
+        sta VMDATAL
+        sep #$20
+        .a8
+        iny
+        cpy #1024
+        bcc @BG2Loop
+
         rts
 .endproc

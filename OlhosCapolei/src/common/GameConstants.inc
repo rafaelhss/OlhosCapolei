@@ -26,7 +26,9 @@ STAGE_1            = 1
 STAGE_1_5          = 2
 STAGE_2            = 3
 STAGE_3            = 4
-STAGE_COUNT        = 4
+STAGE_4            = 5
+STAGE_COUNT        = 5
+
 
 
 ; --- Máquina de Estados Geral ---
